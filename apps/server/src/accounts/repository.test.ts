@@ -26,13 +26,19 @@ describe('accounts repository', () => {
     });
   });
 
-  it('gives accounts time-ordered ids', () => {
+  it('gives accounts ids that start with their creation time', () => {
     const { db } = openMigratedTestDatabase();
-    const input = { type: 'checking', currency: 'BRL' } as const;
 
-    const first = createAccount(db, { ...input, name: 'Primeira' });
-    const second = createAccount(db, { ...input, name: 'Segunda' });
+    const before = Date.now();
+    const account = createAccount(db, { name: 'Nubank', type: 'checking', currency: 'BRL' });
+    const after = Date.now();
 
-    expect(first.id < second.id).toBe(true);
+    // A version 7 UUID starts with its creation time in milliseconds, so ids sort by when they
+    // were made. Two ids from the same millisecond can come out in either order.
+    const hex = account.id.replaceAll('-', '');
+    expect(hex[12]).toBe('7');
+    const millis = Number.parseInt(hex.slice(0, 12), 16);
+    expect(millis).toBeGreaterThanOrEqual(before);
+    expect(millis).toBeLessThanOrEqual(after);
   });
 });
