@@ -14,11 +14,47 @@ export const en: Messages = {
   },
   nav: {
     overview: 'Overview',
+    accounts: 'Accounts',
     settings: 'Settings',
   },
   overview: {
     title: 'Overview',
     empty: 'Your accounts and transactions will show up here.',
+  },
+  accounts: {
+    title: 'Accounts',
+    description: 'Bank accounts, credit cards and wallets.',
+    new: 'New account',
+    edit: 'Edit',
+    archive: 'Archive',
+    restore: 'Restore',
+    editNamed: 'Edit {{name}}',
+    archiveNamed: 'Archive {{name}}',
+    restoreNamed: 'Restore {{name}}',
+    noActive: 'No active accounts.',
+    empty: {
+      title: 'No accounts yet',
+      description: 'Create one for each bank, card or wallet you use.',
+    },
+    archived: {
+      title: 'Archived',
+      description: 'Archived accounts leave the lists, but their history is kept.',
+    },
+    types: {
+      checking: 'Checking',
+      savings: 'Savings',
+      credit_card: 'Credit card',
+      cash: 'Cash',
+      other: 'Other',
+    },
+    form: {
+      createTitle: 'New account',
+      editTitle: 'Edit account',
+      name: 'Name',
+      type: 'Type',
+      nameRequired: 'Enter a name.',
+      create: 'Create account',
+    },
   },
   settings: {
     title: 'Settings',
