@@ -22,4 +22,9 @@ export const en: Messages = {
       description: 'The language of the app’s text.',
     },
   },
+  notFound: {
+    title: 'Page not found',
+    description: 'This address doesn’t exist in the app.',
+    back: 'Back to the overview',
+  },
 };

@@ -20,6 +20,11 @@ export const ptBR = {
       description: 'O idioma dos textos do app.',
     },
   },
+  notFound: {
+    title: 'Página não encontrada',
+    description: 'Este endereço não existe no app.',
+    back: 'Voltar para a visão geral',
+  },
 };
 
 /** Every language must provide exactly these keys. */

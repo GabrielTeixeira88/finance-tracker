@@ -37,4 +37,13 @@ describe('AppLayout', () => {
     await user.click(mainMenu().getByRole('link', { name: 'Configurações' }));
     expect(button.getAttribute('aria-expanded')).toBe('false');
   });
+
+  it('shows a not-found page for unknown addresses', async () => {
+    const { router, user } = renderApp('/nothing-here');
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeDefined();
+
+    await user.click(screen.getByRole('link', { name: 'Voltar para a visão geral' }));
+    expect(router.state.location.pathname).toBe('/');
+  });
 });
