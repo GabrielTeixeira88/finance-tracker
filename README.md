@@ -20,13 +20,23 @@ _Em português: [veja abaixo](#em-português)._
 
 ## Roadmap
 
+Steps to the first usable version (MVP), in order:
+
 - [x] Project setup: workspace, API and web app skeletons, translations, CI
 - [x] Exact money type
-- [ ] Accounts, categories, transactions and transfers
-- [ ] Dashboard
-- [ ] Nubank import (CSV/OFX)
-- [ ] Investments and fixed income (CDB, Tesouro Direto)
-- [ ] Docker image for self-hosting
+- [x] Database: SQLite, migrations, transactions
+- [x] Accounts API
+- [ ] Categories API
+- [ ] App layout, with screens for accounts and categories
+- [ ] Transactions: income and expenses, opening balances and account balances
+- [ ] Transfers between accounts
+- [ ] Dashboard: balances, monthly income and expenses, spending by category
+- [ ] Nubank import (CSV and OFX), with a preview and duplicate detection
+- [ ] Everyday use: one command that runs the built app, plus backups
+- [ ] Release v0.1.0
+
+After the MVP: a Docker image for self-hosting, investments and fixed income (CDB, Tesouro
+Direto), and budgets.
 
 ## Tech stack
 
@@ -82,7 +92,7 @@ apps/
   web/      User interface (React + Vite)
 packages/
   core/     Shared domain code, such as the exact Money type
-docs/       Decision log
+docs/       Decision log and API reference
 ```
 
 ## Contributing
