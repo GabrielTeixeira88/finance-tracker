@@ -31,6 +31,7 @@ export const ptBR = {
   transactions: {
     title: 'Transações',
     description: 'Tudo o que entrou e saiu das suas contas.',
+    new: 'Nova transação',
     loadMore: 'Carregar mais',
     empty: {
       title: 'Nenhuma transação ainda',
@@ -38,6 +39,22 @@ export const ptBR = {
         'As receitas e despesas que você lançar aparecem aqui, das mais recentes para as mais antigas.',
     },
     kinds: { income: 'Receita', expense: 'Despesa', opening_balance: 'Saldo inicial' },
+    form: {
+      createTitle: 'Nova transação',
+      kind: 'Tipo',
+      amount: 'Valor (R$)',
+      amountInvalid: 'Digite um valor, como 42,50.',
+      amountNotPositive: 'Digite um valor maior que zero.',
+      date: 'Data',
+      dateInvalid: 'Informe uma data válida.',
+      account: 'Conta',
+      category: 'Categoria',
+      noCategory: 'Sem categoria',
+      description: 'Descrição',
+      create: 'Lançar',
+      noAccounts: 'Toda transação pertence a uma conta. Crie uma conta primeiro.',
+      goToAccounts: 'Ir para Contas',
+    },
   },
   accounts: {
     title: 'Contas',
