@@ -48,6 +48,17 @@ export const en: Messages = {
       allKinds: 'All types',
       allCategories: 'All categories',
       kinds: { expense: 'Expenses', income: 'Income', opening_balance: 'Opening balances' },
+      period: 'Period',
+      allTime: 'All time',
+      periods: {
+        this_month: 'This month',
+        last_month: 'Last month',
+        this_year: 'This year',
+        last_year: 'Last year',
+        custom: 'Custom',
+      },
+      from: 'From',
+      to: 'To',
       clear: 'Clear filters',
       noMatches: {
         title: 'Nothing found',

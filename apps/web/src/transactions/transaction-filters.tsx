@@ -5,16 +5,23 @@ import {
   TRANSACTION_KINDS,
 } from '@finance-tracker/core';
 import { X } from 'lucide-react';
-import { type ReactNode, useId } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/button.tsx';
-import { FIELD_CLASS } from '../components/form-styles.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
-import { hasFilters, isKind, type TransactionListFilters, withKind } from './filters.ts';
+import { FilterSelect } from './filter-select.tsx';
+import {
+  type FiltersChange,
+  hasFilters,
+  isKind,
+  type TransactionListFilters,
+  withKind,
+} from './filters.ts';
+import { PeriodFilter } from './period-filter.tsx';
 
 interface TransactionFiltersProps {
   filters: TransactionListFilters;
-  onChange: (filters: TransactionListFilters) => void;
+  onChange: FiltersChange;
   /** Every account and category, archived ones included, since old transactions use them. */
   accounts: Account[];
   categories: Category[];
@@ -27,6 +34,7 @@ export function TransactionFilters({
   categories,
 }: TransactionFiltersProps) {
   const { t, i18n } = useTranslation();
+  const [customPeriod, setCustomPeriod] = useState(false);
   const optionName = (item: { name: string; archived: boolean }) =>
     item.archived ? t('transactions.form.archived', { name: item.name }) : item.name;
   const categoryOptions = (items: Category[]) =>
@@ -37,8 +45,13 @@ export function TransactionFilters({
     ));
   const { kind } = filters;
 
+  function clear() {
+    setCustomPeriod(false);
+    onChange({});
+  }
+
   return (
-    <div className="mb-6 flex flex-wrap gap-2">
+    <div className="mb-6 flex flex-wrap items-center gap-2">
       <FilterSelect
         label={t('transactions.filters.account')}
         value={filters.accountId ?? ''}
@@ -82,42 +95,18 @@ export function TransactionFilters({
               </optgroup>
             ))}
       </FilterSelect>
-      {hasFilters(filters) && (
-        <Button variant="ghost" onClick={() => onChange({})}>
+      <PeriodFilter
+        filters={filters}
+        onChange={onChange}
+        custom={customPeriod}
+        onCustomChange={setCustomPeriod}
+      />
+      {(hasFilters(filters) || customPeriod) && (
+        <Button variant="ghost" onClick={clear}>
           <X aria-hidden className="size-4" />
           {t('transactions.filters.clear')}
         </Button>
       )}
-    </div>
-  );
-}
-
-interface FilterSelectProps {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  disabled?: boolean;
-  children: ReactNode;
-}
-
-/** A compact select. Its first option ("All accounts", …) says what it filters by. */
-function FilterSelect({ label, value, onChange, disabled, children }: FilterSelectProps) {
-  const id = useId();
-
-  return (
-    <div className="w-full sm:w-48">
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        disabled={disabled}
-        className={`${FIELD_CLASS} disabled:opacity-50`}
-      >
-        {children}
-      </select>
     </div>
   );
 }

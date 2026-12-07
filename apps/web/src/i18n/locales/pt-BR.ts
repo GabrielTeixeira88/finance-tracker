@@ -49,6 +49,18 @@ export const ptBR = {
       allKinds: 'Todos os tipos',
       allCategories: 'Todas as categorias',
       kinds: { expense: 'Despesas', income: 'Receitas', opening_balance: 'Saldos iniciais' },
+      period: 'Período',
+      allTime: 'Todo o período',
+      periods: {
+        this_month: 'Este mês',
+        last_month: 'Mês passado',
+        this_year: 'Este ano',
+        last_year: 'Ano passado',
+        custom: 'Personalizado',
+      },
+      // The first and last days of a custom period.
+      from: 'De',
+      to: 'Até',
       clear: 'Limpar filtros',
       noMatches: {
         title: 'Nada encontrado',

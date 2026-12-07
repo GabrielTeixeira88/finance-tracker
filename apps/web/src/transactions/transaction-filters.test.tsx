@@ -1,5 +1,5 @@
-import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Api } from '../api/client.ts';
 import { renderApp } from '../test-support.tsx';
 
@@ -44,10 +44,10 @@ async function seedTwoAccounts(api: Api) {
 
 /** Each listed transaction's first line, in the order shown. */
 const TITLES = ['Salário', 'Uber', 'Padaria', 'Saldo inicial'];
-function listed() {
+function listed(titles = TITLES) {
   return within(screen.getByRole('main'))
     .queryAllByRole('listitem')
-    .map((row) => TITLES.find((title) => row.textContent?.startsWith(title)));
+    .map((row) => titles.find((title) => row.textContent?.startsWith(title)));
 }
 
 async function openList(path = '/transactions') {
@@ -175,5 +175,125 @@ describe('TransactionFilters', () => {
 
     expect(await screen.findByText('Nenhuma transação ainda')).toBeDefined();
     expect(screen.queryByLabelText('Conta')).toBeNull();
+  });
+});
+
+describe('TransactionFilters, period', () => {
+  // "This month" and the like count from today, so today is fixed.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 7, 12));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  /** One expense last year, one last month, and two this month. */
+  async function seedMonths(api: Api) {
+    const nubank = await api.accounts.create({ name: 'Nubank', type: 'checking' });
+    for (const [date, amount, description] of [
+      ['2025-06-10', '-80', 'Presente'],
+      ['2026-11-15', '-35', 'Farmácia'],
+      ['2026-12-03', '-12', 'Padaria'],
+      ['2026-12-07', '5000', 'Salário'],
+    ] as const) {
+      const kind = amount.startsWith('-') ? 'expense' : 'income';
+      await api.transactions.create({
+        accountId: nubank.id,
+        kind,
+        date,
+        amount: brl(amount),
+        description,
+      });
+    }
+  }
+  const DESCRIPTIONS = ['Salário', 'Padaria', 'Farmácia', 'Presente'];
+  const shown = () => listed(DESCRIPTIONS);
+
+  async function openMonths(path = '/transactions') {
+    const app = await renderApp(path, { seed: seedMonths });
+    await screen.findByLabelText('Período');
+    return app;
+  }
+
+  it('shows last month, keeping its days in the address', async () => {
+    const { router, user } = await openMonths();
+
+    await user.selectOptions(screen.getByLabelText('Período'), 'Mês passado');
+
+    await waitFor(() => expect(shown()).toEqual(['Farmácia']));
+    expect(router.state.location.search).toBe('?from=2026-11-01&to=2026-11-30');
+  });
+
+  it('shows last year', async () => {
+    const { user } = await openMonths();
+
+    await user.selectOptions(screen.getByLabelText('Período'), 'Ano passado');
+
+    await waitFor(() => expect(shown()).toEqual(['Presente']));
+  });
+
+  it('recognizes a ready-made period in the address', async () => {
+    await openMonths('/transactions?from=2026-12-01&to=2026-12-31');
+
+    await waitFor(() => expect(shown()).toEqual(['Salário', 'Padaria']));
+    expect(value('Período')).toBe('this_month');
+    expect(screen.queryByLabelText('De')).toBeNull();
+  });
+
+  it('shows any other days as a custom period', async () => {
+    await openMonths('/transactions?from=2026-11-10');
+
+    await waitFor(() => expect(shown()).toEqual(['Salário', 'Padaria', 'Farmácia']));
+    expect(value('Período')).toBe('custom');
+    expect(value('De')).toBe('2026-11-10');
+    expect(value('Até')).toBe('');
+  });
+
+  it('filters by days typed in, without a history entry for each', async () => {
+    const { router, user } = await openMonths();
+
+    await user.selectOptions(screen.getByLabelText('Período'), 'Personalizado');
+    expect(value('De')).toBe('');
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-11-01' } });
+    await waitFor(() => expect(shown()).toEqual(['Salário', 'Padaria', 'Farmácia']));
+    fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-12-05' } });
+
+    await waitFor(() => expect(shown()).toEqual(['Padaria', 'Farmácia']));
+    expect(router.state.location.search).toBe('?from=2026-11-01&to=2026-12-05');
+    expect(router.state.historyAction).toBe('REPLACE');
+    // Still custom, though no longer empty.
+    expect(value('Período')).toBe('custom');
+  });
+
+  it('moves the other end along rather than end before it starts', async () => {
+    const { router, user } = await openMonths('/transactions?from=2026-12-01&to=2026-12-31');
+    // Custom keeps the days of the period chosen before.
+    await user.selectOptions(screen.getByLabelText('Período'), 'Personalizado');
+    expect(value('De')).toBe('2026-12-01');
+
+    fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-11-20' } });
+
+    await waitFor(() => expect(value('De')).toBe('2026-11-20'));
+    expect(router.state.location.search).toBe('?from=2026-11-20&to=2026-11-20');
+  });
+
+  it('waits for a whole day while a year is being typed', async () => {
+    const { router, user } = await openMonths();
+    await user.selectOptions(screen.getByLabelText('Período'), 'Personalizado');
+
+    // Typing a year digit by digit passes through days such as this one.
+    fireEvent.change(screen.getByLabelText('De'), { target: { value: '0002-11-01' } });
+
+    expect(value('De')).toBe('0002-11-01');
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('clears the period, custom included', async () => {
+    const { user } = await openMonths();
+    await user.selectOptions(screen.getByLabelText('Período'), 'Personalizado');
+
+    await user.click(screen.getByRole('button', { name: 'Limpar filtros' }));
+
+    expect(value('Período')).toBe('');
+    expect(screen.queryByLabelText('De')).toBeNull();
   });
 });
