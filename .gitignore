@@ -1,0 +1,54 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+playwright-report/
+test-results/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+secrets.*
+credentials.*
+*credentials*.json
+*client_secret*.json
+*token*.json
+*api_key*
+*.pem
+*.key
+*.p12
+
+# Financial data: never commit real exports, databases or backups.
+# Only invented sample files under a synthetic fixtures folder may be tracked.
+.data/
+data/
+**/backups/
+*.csv
+*.ofx
+*.qfx
+*.qif
+*.pdf
+*.xlsx
+*.xls
+*.eml
+*.sql
+*.dump
+*.bak
+*.db
+*.db-*
+*.sqlite*
+*.zip
+!**/fixtures/synthetic/**
+!**/migrations/*.sql
+
+# Logs, editors and OS files
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
