@@ -119,6 +119,8 @@ This extends decision 7. Version 1 also includes:
   stores stays on your computer. Synced transactions go through the same preview and duplicate
   checks as file imports, and remember where they came from. Pluggy credentials are never
   committed, logged, sent to the browser or stored as plain text in the database.
-- **A demo with invented data.** One command opens the app filled with fictional accounts and
-  transactions, in its own data folder, so it never touches real data. The same data provides
-  the README screenshots.
+- **An online demo with invented data.** A public link opens the app filled with fictional
+  accounts and transactions, so anyone can try it without installing anything. It is
+  read-only: visitors can look around but not save changes, so they never see each other's
+  edits. It never uses real data, and the same data provides the README screenshots. How it is
+  hosted will be decided when it is built.
