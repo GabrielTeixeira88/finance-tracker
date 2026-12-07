@@ -245,3 +245,16 @@ describe('Money text conversion', () => {
     expect(() => ten > nine).toThrow('Use Money methods');
   });
 });
+
+describe('Money.fitsCurrencyDecimals', () => {
+  it('accepts amounts with at most the decimal places the currency uses', () => {
+    expect(Money.parse('12', 'BRL').fitsCurrencyDecimals()).toBe(true);
+    expect(Money.parse('-12.3', 'BRL').fitsCurrencyDecimals()).toBe(true);
+    expect(Money.parse('12.34', 'BRL').fitsCurrencyDecimals()).toBe(true);
+  });
+
+  it('rejects amounts with more decimal places than the currency uses', () => {
+    expect(Money.parse('12.345', 'BRL').fitsCurrencyDecimals()).toBe(false);
+    expect(Money.parse('-0.000001', 'BRL').fitsCurrencyDecimals()).toBe(false);
+  });
+});

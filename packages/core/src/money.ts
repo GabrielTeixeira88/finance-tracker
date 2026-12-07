@@ -139,6 +139,12 @@ export class Money {
     return this.micros < 0n;
   }
 
+  /** True when the amount has no more decimal places than its currency uses (2 for BRL). */
+  fitsCurrencyDecimals(): boolean {
+    const step = 10n ** BigInt(MICRO_DIGITS - CURRENCIES[this.currency].decimals);
+    return this.micros % step === 0n;
+  }
+
   /** The exact amount as a decimal string, with at least the currency's usual decimal places. */
   toDecimalString(): string {
     const negative = this.micros < 0n;

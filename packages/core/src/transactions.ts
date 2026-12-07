@@ -1,0 +1,110 @@
+import { z } from 'zod';
+import { isoDate, moneyInput } from './inputs.ts';
+import { CURRENCIES, type Money, type MoneyJSON } from './money.ts';
+
+/**
+ * - `income` and `expense` are money coming in and going out. Amounts are signed: income is
+ *   positive and an expense is negative, so an account's balance is the sum of its amounts.
+ * - `opening_balance` is what an account held before its first recorded transaction. It can
+ *   be negative (a card bill, an overdraft) and is never counted as income or expense.
+ */
+export const TRANSACTION_KINDS = ['income', 'expense', 'opening_balance'] as const;
+export type TransactionKind = (typeof TRANSACTION_KINDS)[number];
+
+/** A transaction as the API returns it. */
+export interface Transaction {
+  id: string;
+  accountId: string;
+  kind: TransactionKind;
+  /** The calendar day it happened, such as "2026-12-07". */
+  date: string;
+  amount: MoneyJSON;
+  categoryId: string | null;
+  /** What the bank or the person called it, such as "Padaria Pão Quente". May be empty. */
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** An account's balance: the sum of its transactions up to a date. */
+export interface AccountBalance {
+  accountId: string;
+  balance: MoneyJSON;
+}
+
+/** The fields the rules below look at, whether a transaction is new or being changed. */
+export interface TransactionDraft {
+  kind: TransactionKind;
+  amount: Money;
+  categoryId: string | null;
+}
+
+export interface RuleIssue {
+  path: string[];
+  message: string;
+}
+
+/**
+ * Rules that need no database, shared by the API and the web forms. The server also checks
+ * what needs the database: that the account and category exist, are active and match.
+ */
+export function transactionRuleIssues({ kind, amount, categoryId }: TransactionDraft): RuleIssue[] {
+  const issues: RuleIssue[] = [];
+  if (!amount.fitsCurrencyDecimals()) {
+    const { decimals } = CURRENCIES[amount.currency];
+    issues.push({
+      path: ['amount'],
+      message: `${amount.currency} amounts have at most ${decimals} decimal places`,
+    });
+  }
+  if (kind === 'income' && !amount.isPositive()) {
+    issues.push({ path: ['amount'], message: 'Income must be a positive amount' });
+  }
+  if (kind === 'expense' && !amount.isNegative()) {
+    issues.push({ path: ['amount'], message: 'An expense must be a negative amount' });
+  }
+  if (kind === 'opening_balance' && categoryId !== null) {
+    issues.push({ path: ['categoryId'], message: 'An opening balance has no category' });
+  }
+  return issues;
+}
+
+const id = z.string().min(1);
+const description = z.string().trim().max(200);
+
+export const createTransactionInput = z
+  .strictObject({
+    accountId: id,
+    kind: z.enum(TRANSACTION_KINDS),
+    date: isoDate,
+    amount: moneyInput,
+    categoryId: id.nullable().default(null),
+    description: description.default(''),
+  })
+  .superRefine((draft, ctx) => {
+    for (const issue of transactionRuleIssues(draft)) ctx.addIssue({ code: 'custom', ...issue });
+  });
+
+/**
+ * Any of the fields may change. Only income and expense can swap kinds; an opening balance
+ * stays one. The server checks the rules again on the transaction as it would be saved.
+ */
+export const updateTransactionInput = z
+  .strictObject({
+    accountId: id.optional(),
+    kind: z.enum(['income', 'expense']).optional(),
+    date: isoDate.optional(),
+    amount: moneyInput.optional(),
+    categoryId: id.nullable().optional(),
+    description: description.optional(),
+  })
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
+    message: 'Provide at least one field to change',
+  });
+
+/** What a client sends. */
+export type CreateTransactionInput = z.input<typeof createTransactionInput>;
+export type UpdateTransactionInput = z.input<typeof updateTransactionInput>;
+/** The validated values, with the amount read into Money. */
+export type NewTransaction = z.output<typeof createTransactionInput>;
+export type TransactionChanges = z.output<typeof updateTransactionInput>;
