@@ -1,4 +1,10 @@
-import type { Account, Category, Transaction } from '@finance-tracker/core';
+import type {
+  Account,
+  AccountBalance,
+  Category,
+  Transaction,
+  TransactionPage,
+} from '@finance-tracker/core';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
 import type { ErrorBody } from '../errors.ts';
@@ -256,5 +262,126 @@ describe('DELETE /api/transactions/:id', () => {
     expect(deleted).toEqual({ status: 204, body: undefined });
     expect((await call('GET', `/transactions/${id}`)).status).toBe(404);
     expect((await call('DELETE', `/transactions/${id}`)).status).toBe(404);
+  });
+});
+
+describe('GET /api/transactions', () => {
+  async function setupList() {
+    const context = await setup();
+    const add = (description: string, date: string, fields: object = {}) =>
+      context.post<Transaction>('/transactions', {
+        ...context.expense,
+        description,
+        date,
+        ...fields,
+      });
+    const list = async (query: Record<string, string> = {}) =>
+      (await context.call<TransactionPage>('GET', `/transactions?${new URLSearchParams(query)}`))
+        .body;
+    const descriptions = async (query: Record<string, string> = {}) =>
+      (await list(query)).items.map((transaction) => transaction.description);
+    return { ...context, add, list, descriptions };
+  }
+
+  it('lists newest first, keeping same-day transactions in the order they were created', async () => {
+    const { add, descriptions } = await setupList();
+    await add('first', '2026-12-05');
+    await add('newest', '2026-12-07');
+    await add('second', '2026-12-05');
+
+    expect(await descriptions()).toEqual(['newest', 'second', 'first']);
+  });
+
+  it('filters by account, category, kind and period', async () => {
+    const { add, descriptions, nubank, wallet, groceries, salary } = await setupList();
+    await add('Padaria', '2026-12-05');
+    await add('Feira', '2026-12-06', { accountId: wallet.id, categoryId: null });
+    await add('Salário', '2026-12-07', {
+      kind: 'income',
+      amount: brl('5000'),
+      categoryId: salary.id,
+    });
+
+    expect(await descriptions({ accountId: wallet.id })).toEqual(['Feira']);
+    expect(await descriptions({ categoryId: groceries.id })).toEqual(['Padaria']);
+    expect(await descriptions({ kind: 'income' })).toEqual(['Salário']);
+    expect(await descriptions({ from: '2026-12-06', to: '2026-12-06' })).toEqual(['Feira']);
+    expect(await descriptions({ accountId: nubank.id, kind: 'expense' })).toEqual(['Padaria']);
+  });
+
+  it('pages through every transaction exactly once', async () => {
+    const { add, list } = await setupList();
+    for (const [description, date] of [
+      ['a', '2026-12-05'],
+      ['b', '2026-12-07'],
+      ['c', '2026-12-05'],
+      ['d', '2026-12-07'],
+      ['e', '2026-12-06'],
+    ] as const) {
+      await add(description, date);
+    }
+
+    const pages: string[][] = [];
+    let cursor: string | null = null;
+    do {
+      const page: TransactionPage = await list({ limit: '2', ...(cursor ? { cursor } : {}) });
+      pages.push(page.items.map((transaction) => transaction.description));
+      cursor = page.nextCursor;
+    } while (cursor);
+
+    expect(pages).toEqual([['d', 'b'], ['e', 'c'], ['a']]);
+    expect((await list({ limit: '5' })).nextCursor).toBeNull();
+  });
+
+  it('keeps its place when a transaction before it is deleted', async () => {
+    const { call, add, list, descriptions } = await setupList();
+    for (const description of ['a', 'b', 'c', 'd']) await add(description, '2026-12-05');
+    const first = await list({ limit: '2' });
+
+    await call('DELETE', `/transactions/${first.items[0]?.id}`);
+
+    // Counting from the start instead would now skip b.
+    expect(await descriptions({ limit: '2', cursor: first.nextCursor ?? '' })).toEqual(['b', 'a']);
+  });
+
+  it('refuses invalid filters and unknown cursors', async () => {
+    const { call } = await setupList();
+
+    for (const [query, path] of [
+      ['limit=0', 'limit'],
+      ['kind=transfer', 'kind'],
+      ['cursor=nonsense', 'cursor'],
+    ]) {
+      const response = await call('GET', `/transactions?${query}`);
+      expect([response.status, issuePaths(response)]).toEqual([400, [path]]);
+    }
+  });
+});
+
+describe('GET /api/balances', () => {
+  it('adds up every account, up to and including a day', async () => {
+    const { call, post, archive, expense, opening, nubank, wallet } = await setup();
+    await post('/transactions', opening);
+    await post('/transactions', expense);
+    await post('/transactions', { ...expense, date: '2026-12-08', amount: brl('-0.01') });
+    await archive(`/accounts/${wallet.id}`);
+    const balances = async (query = '') =>
+      (await call<AccountBalance[]>('GET', `/balances${query}`)).body;
+    const both = (nubankBalance: string) => [
+      { accountId: nubank.id, balance: brl(nubankBalance) },
+      { accountId: wallet.id, balance: brl('0.00') },
+    ];
+
+    expect(await balances()).toEqual(both('1457.49'));
+    expect(await balances('?date=2026-12-07')).toEqual(both('1457.50'));
+    expect(await balances('?date=2026-11-30')).toEqual(both('0.00'));
+  });
+
+  it('refuses an invalid day', async () => {
+    const { call } = await setup();
+
+    const response = await call('GET', '/balances?date=2026-02-30');
+
+    expect([response.status, issuePaths(response)]).toEqual([400, ['date']]);
   });
 });

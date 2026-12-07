@@ -42,7 +42,7 @@ is for developers.
 ## Accounts
 
 Accounts are bank accounts, credit cards and wallets. They are archived, not deleted.
-Balances are not stored; they will be calculated from transactions.
+Balances are not stored; they are calculated from transactions (see [Balances](#balances)).
 
 ```json
 {
@@ -129,9 +129,54 @@ A transaction is money coming into or going out of one account.
 - After a change, the whole transaction is checked again. Turning an expense into income
   means sending the new `kind`, a positive `amount` and a matching `categoryId` (or `null`).
 
-| Method   | Path                    | Body                                                           | Answer                         |
-| -------- | ----------------------- | -------------------------------------------------------------- | ------------------------------ |
-| `POST`   | `/api/transactions`     | `{ accountId, kind, date, amount, categoryId?, description? }` | `201` with the new transaction |
-| `GET`    | `/api/transactions/:id` |                                                                | The transaction                |
-| `PATCH`  | `/api/transactions/:id` | Any of the fields above; `kind` only as `income` or `expense`  | The updated transaction        |
-| `DELETE` | `/api/transactions/:id` |                                                                | `204`, no body                 |
+| Method   | Path                    | Body                                                           | Answer                                          |
+| -------- | ----------------------- | -------------------------------------------------------------- | ----------------------------------------------- |
+| `GET`    | `/api/transactions`     |                                                                | A page of transactions, newest first; see below |
+| `POST`   | `/api/transactions`     | `{ accountId, kind, date, amount, categoryId?, description? }` | `201` with the new transaction                  |
+| `GET`    | `/api/transactions/:id` |                                                                | The transaction                                 |
+| `PATCH`  | `/api/transactions/:id` | Any of the fields above; `kind` only as `income` or `expense`  | The updated transaction                         |
+| `DELETE` | `/api/transactions/:id` |                                                                | `204`, no body                                  |
+
+### Listing
+
+`GET /api/transactions` answers one page at a time:
+
+```jsonc
+{
+  "items": [
+    /* up to `limit` transactions, as above */
+  ],
+  "nextCursor": "MjAyNi0xMi0wN18wMWEyNTE1Mi04YzQx…"
+}
+```
+
+Transactions come newest first; those on the same day stay in the order they were created.
+To get the next page, send `nextCursor` back as `cursor` with the same filters. It is `null`
+on the last page. Each page starts after the previous page's last transaction, so adding or
+deleting transactions between requests never repeats one, or skips one that is still there.
+
+| Parameter    | Meaning                                       |
+| ------------ | --------------------------------------------- |
+| `accountId`  | Only this account                             |
+| `categoryId` | Only this category                            |
+| `kind`       | Only `income`, `expense` or `opening_balance` |
+| `from`, `to` | Only these days, `YYYY-MM-DD`, both included  |
+| `limit`      | Page size, 1 to 200; 50 when left out         |
+| `cursor`     | The previous page's `nextCursor`              |
+
+## Balances
+
+`GET /api/balances` answers every account's balance, archived accounts included:
+
+```json
+[
+  {
+    "accountId": "01a25137-e30b-7379-8ab9-5467910e61d5",
+    "balance": { "amount": "1457.50", "currency": "BRL" }
+  }
+]
+```
+
+A balance is the sum of the account's transactions, opening balance included. Add
+`?date=YYYY-MM-DD` for the balance at the end of that day; without it, every transaction
+counts, including any dated in the future. An account with no transactions shows zero.

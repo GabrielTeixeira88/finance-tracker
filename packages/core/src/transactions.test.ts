@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Money } from './money.ts';
 import {
   createTransactionInput,
+  DEFAULT_PAGE_SIZE,
+  listTransactionsQuery,
+  MAX_PAGE_SIZE,
   transactionRuleIssues,
   updateTransactionInput,
 } from './transactions.ts';
@@ -74,6 +77,33 @@ describe('updateTransactionInput', () => {
   it('refuses an empty change and turning anything into an opening balance', () => {
     expect(updateTransactionInput.safeParse({}).success).toBe(false);
     expect(updateTransactionInput.safeParse({ kind: 'opening_balance' }).success).toBe(false);
+  });
+});
+
+describe('listTransactionsQuery', () => {
+  const issuePaths = (query: unknown) => {
+    const result = listTransactionsQuery.safeParse(query);
+    return result.success ? [] : result.error.issues.map((issue) => issue.path.join('.'));
+  };
+
+  it('reads the query string, with a default page size', () => {
+    expect(listTransactionsQuery.parse({})).toEqual({ limit: DEFAULT_PAGE_SIZE });
+    expect(listTransactionsQuery.parse({ kind: 'income', limit: '10' })).toEqual({
+      kind: 'income',
+      limit: 10,
+    });
+  });
+
+  it('refuses page sizes that are not whole numbers from 1 to the maximum', () => {
+    for (const limit of ['0', String(MAX_PAGE_SIZE + 1), '2.5', 'abc', '']) {
+      expect(issuePaths({ limit })).toEqual(['limit']);
+    }
+  });
+
+  it('refuses a period that ends before it starts, and unknown filters', () => {
+    expect(issuePaths({ from: '2026-12-07', to: '2026-12-07' })).toEqual([]);
+    expect(issuePaths({ from: '2026-12-07', to: '2026-12-06' })).toEqual(['to']);
+    expect(issuePaths({ acountId: 'typo' })).toEqual(['']);
   });
 });
 
