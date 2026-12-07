@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { Hono } from 'hono';
+import { accountRoutes } from './accounts/routes.ts';
 import { handleError, handleNotFound } from './errors.ts';
 
 export interface AppDependencies {
@@ -7,10 +8,13 @@ export interface AppDependencies {
 }
 
 export function createApp({ db }: AppDependencies) {
-  const app = new Hono().basePath('/api').get('/health', (c) => {
-    db.prepare('SELECT 1').get();
-    return c.json({ status: 'ok' });
-  });
+  const app = new Hono()
+    .basePath('/api')
+    .get('/health', (c) => {
+      db.prepare('SELECT 1').get();
+      return c.json({ status: 'ok' });
+    })
+    .route('/accounts', accountRoutes(db));
   app.onError(handleError);
   app.notFound(handleNotFound);
   return app;
