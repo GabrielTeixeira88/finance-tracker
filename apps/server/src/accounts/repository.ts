@@ -7,7 +7,7 @@ import type {
   Currency,
   NewAccount,
 } from '@finance-tracker/core';
-import { isUniqueViolation } from '../db/errors.ts';
+import { guardUnique } from '../db/errors.ts';
 import { AppError, notFound } from '../errors.ts';
 
 interface AccountRow {
@@ -35,17 +35,8 @@ function toAccount(row: AccountRow): Account {
   };
 }
 
-/** Runs a write and reports a duplicate name as 409 instead of a database error. */
-function withUniqueName(write: () => void): void {
-  try {
-    write();
-  } catch (error) {
-    if (isUniqueViolation(error)) {
-      throw new AppError(409, 'account_name_taken', 'An account with this name already exists');
-    }
-    throw error;
-  }
-}
+const nameTaken = () =>
+  new AppError(409, 'account_name_taken', 'An account with this name already exists');
 
 /** Active accounts by name, then archived ones when requested. */
 export function listAccounts(db: DatabaseSync, { includeArchived = false } = {}): Account[] {
@@ -67,13 +58,15 @@ export function getAccount(db: DatabaseSync, id: string): Account {
 export function createAccount(db: DatabaseSync, input: NewAccount, now = new Date()): Account {
   const id = randomUUIDv7();
   const timestamp = now.toISOString();
-  withUniqueName(() =>
-    db
-      .prepare(
-        `INSERT INTO account (id, name, type, currency, archived, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 0, ?, ?)`,
-      )
-      .run(id, input.name, input.type, input.currency, timestamp, timestamp),
+  guardUnique(
+    () =>
+      db
+        .prepare(
+          `INSERT INTO account (id, name, type, currency, archived, created_at, updated_at)
+           VALUES (?, ?, ?, ?, 0, ?, ?)`,
+        )
+        .run(id, input.name, input.type, input.currency, timestamp, timestamp),
+    nameTaken,
   );
   return getAccount(db, id);
 }
@@ -88,10 +81,12 @@ export function updateAccount(
   const name = changes.name ?? current.name;
   const type = changes.type ?? current.type;
   const archived = changes.archived ?? current.archived;
-  withUniqueName(() =>
-    db
-      .prepare('UPDATE account SET name = ?, type = ?, archived = ?, updated_at = ? WHERE id = ?')
-      .run(name, type, archived ? 1 : 0, now.toISOString(), id),
+  guardUnique(
+    () =>
+      db
+        .prepare('UPDATE account SET name = ?, type = ?, archived = ?, updated_at = ? WHERE id = ?')
+        .run(name, type, archived ? 1 : 0, now.toISOString(), id),
+    nameTaken,
   );
   return getAccount(db, id);
 }

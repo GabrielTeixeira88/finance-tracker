@@ -8,6 +8,17 @@ export {
   type NewAccount,
   updateAccountInput,
 } from './accounts.ts';
+export {
+  CATEGORY_KINDS,
+  type Category,
+  type CategoryChanges,
+  type CategoryKind,
+  type CreateCategoryInput,
+  createCategoryInput,
+  isCategoryKind,
+  type NewCategory,
+  updateCategoryInput,
+} from './categories.ts';
 export { formatMoney } from './format.ts';
 export {
   CURRENCIES,
