@@ -42,6 +42,51 @@ describe('createApi', () => {
     expect(await api.categories.get(groceries.id)).toMatchObject({ archived: true });
   });
 
+  it('creates, pages through, updates and deletes transactions on the real API', async () => {
+    const api = realApi();
+    const account = await api.accounts.create({ name: 'Nubank', type: 'checking' });
+    const expense = (description: string, date: string) =>
+      api.transactions.create({
+        accountId: account.id,
+        kind: 'expense',
+        date,
+        amount: { amount: '-42.50', currency: 'BRL' },
+        description,
+      });
+    const bakery = await expense('Padaria', '2026-12-05');
+    await expense('Feira', '2026-12-06');
+
+    const first = await api.transactions.list({ limit: 1 });
+    const second = await api.transactions.list({ limit: 1, cursor: first.nextCursor ?? '' });
+    const renamed = await api.transactions.update(bakery.id, { description: 'Padaria Pão Quente' });
+    await api.transactions.delete(bakery.id);
+
+    expect(bakery).toMatchObject({ categoryId: null, amount: { amount: '-42.50' } });
+    expect(first.items.map((t) => t.description)).toEqual(['Feira']);
+    expect(second).toEqual({ items: [bakery], nextCursor: null });
+    expect(renamed.description).toBe('Padaria Pão Quente');
+    expect((await api.transactions.list()).items.map((t) => t.description)).toEqual(['Feira']);
+    await expect(api.transactions.get(bakery.id)).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  it('reads account balances on the real API', async () => {
+    const api = realApi();
+    const account = await api.accounts.create({ name: 'Nubank', type: 'checking' });
+    await api.transactions.create({
+      accountId: account.id,
+      kind: 'opening_balance',
+      date: '2026-12-01',
+      amount: { amount: '1500', currency: 'BRL' },
+    });
+
+    expect(await api.balances.list()).toEqual([
+      { accountId: account.id, balance: { amount: '1500.00', currency: 'BRL' } },
+    ]);
+    expect(await api.balances.list({ date: '2026-11-30' })).toEqual([
+      { accountId: account.id, balance: { amount: '0.00', currency: 'BRL' } },
+    ]);
+  });
+
   it('turns error answers into an ApiError with their code', async () => {
     const api = realApi();
     await api.accounts.create({ name: 'Nubank', type: 'checking' });

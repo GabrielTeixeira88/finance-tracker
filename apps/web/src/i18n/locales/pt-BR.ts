@@ -93,6 +93,13 @@ export const ptBR = {
     not_found: 'Não encontramos esse item.',
     account_name_taken: 'Já existe uma conta com esse nome.',
     category_name_taken: 'Já existe uma categoria desse tipo com esse nome.',
+    unknown_account: 'Essa conta não existe mais.',
+    unknown_category: 'Essa categoria não existe mais.',
+    account_archived: 'Essa conta está arquivada. Reative-a para lançar transações nela.',
+    category_archived: 'Essa categoria está arquivada. Reative-a para usá-la de novo.',
+    currency_mismatch: 'O valor precisa estar na moeda da conta.',
+    category_kind_mismatch: 'Use uma categoria de despesa em despesas e de receita em receitas.',
+    opening_balance_exists: 'Essa conta já tem um saldo inicial.',
   },
   notFound: {
     title: 'Página não encontrada',

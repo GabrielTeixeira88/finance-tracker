@@ -7,6 +7,13 @@ const TRANSLATED_CODES = [
   'not_found',
   'account_name_taken',
   'category_name_taken',
+  'unknown_account',
+  'unknown_category',
+  'account_archived',
+  'category_archived',
+  'currency_mismatch',
+  'category_kind_mismatch',
+  'opening_balance_exists',
 ] as const;
 type TranslatedCode = (typeof TRANSLATED_CODES)[number];
 

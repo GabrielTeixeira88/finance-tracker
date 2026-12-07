@@ -14,6 +14,9 @@ describe('errorMessage', () => {
     expect(errorMessage(new ApiError(409, 'category_name_taken', 'Taken'), t)).toBe(
       'Já existe uma categoria desse tipo com esse nome.',
     );
+    expect(errorMessage(new ApiError(422, 'account_archived', 'Archived'), t)).toBe(
+      'Essa conta está arquivada. Reative-a para lançar transações nela.',
+    );
   });
 
   it('says when the server cannot be reached', () => {

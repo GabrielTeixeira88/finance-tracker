@@ -1,11 +1,18 @@
 import type {
   Account,
+  AccountBalance,
   AccountChanges,
+  BalancesQuery,
   Category,
   CategoryChanges,
   CategoryKind,
   CreateAccountInput,
   CreateCategoryInput,
+  CreateTransactionInput,
+  ListTransactionsQuery,
+  Transaction,
+  TransactionPage,
+  UpdateTransactionInput,
 } from '@finance-tracker/core';
 
 export interface ApiIssue {
@@ -46,7 +53,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Adds the query string for the parameters that are set. */
-function withQuery(path: string, params: Record<string, string | boolean | undefined>): string {
+function withQuery(
+  path: string,
+  params: Record<string, string | number | boolean | undefined>,
+): string {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== false) query.set(key, String(value));
@@ -103,6 +113,24 @@ export function createApi(send: Send = browserFetch) {
       create: (input: CreateCategoryInput) => request<Category>('POST', '/categories', input),
       update: (categoryId: string, changes: CategoryChanges) =>
         request<Category>('PATCH', `/categories/${id(categoryId)}`, changes),
+    },
+    transactions: {
+      /** One page, newest first. Pass the previous page's `nextCursor` as `cursor` for the next. */
+      list: (query: ListTransactionsQuery = {}) =>
+        request<TransactionPage>('GET', withQuery('/transactions', query)),
+      get: (transactionId: string) =>
+        request<Transaction>('GET', `/transactions/${id(transactionId)}`),
+      create: (input: CreateTransactionInput) =>
+        request<Transaction>('POST', '/transactions', input),
+      update: (transactionId: string, changes: UpdateTransactionInput) =>
+        request<Transaction>('PATCH', `/transactions/${id(transactionId)}`, changes),
+      delete: (transactionId: string) =>
+        request<undefined>('DELETE', `/transactions/${id(transactionId)}`),
+    },
+    balances: {
+      /** Every account's balance at the end of `date`, or across all transactions. */
+      list: (query: BalancesQuery = {}) =>
+        request<AccountBalance[]>('GET', withQuery('/balances', query)),
     },
   };
 }
