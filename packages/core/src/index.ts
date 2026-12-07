@@ -6,4 +6,5 @@ export {
   MICROS_PER_UNIT,
   Money,
   MoneyError,
+  type MoneyJSON,
 } from './money.ts';
