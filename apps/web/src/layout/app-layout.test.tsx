@@ -7,8 +7,8 @@ function mainMenu() {
 }
 
 describe('AppLayout', () => {
-  it('opens on the overview, in Brazilian Portuguese', () => {
-    renderApp();
+  it('opens on the overview, in Brazilian Portuguese', async () => {
+    await renderApp();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Visão geral' })).toBeDefined();
     expect(document.title).toBe('Visão geral · Finance Tracker');
@@ -16,7 +16,7 @@ describe('AppLayout', () => {
   });
 
   it('moves between pages from the menu and marks the current one', async () => {
-    const { router, user } = renderApp();
+    const { router, user } = await renderApp();
 
     await user.click(mainMenu().getByRole('link', { name: 'Configurações' }));
 
@@ -27,7 +27,7 @@ describe('AppLayout', () => {
   });
 
   it('opens and closes the phone menu', async () => {
-    const { user } = renderApp();
+    const { user } = await renderApp();
     const button = screen.getByRole('button', { name: 'Menu' });
     expect(button.getAttribute('aria-expanded')).toBe('false');
 
@@ -39,7 +39,7 @@ describe('AppLayout', () => {
   });
 
   it('shows a not-found page for unknown addresses', async () => {
-    const { router, user } = renderApp('/nothing-here');
+    const { router, user } = await renderApp('/nothing-here');
 
     expect(screen.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeDefined();
 
