@@ -40,15 +40,8 @@ interface Schema<T> {
   safeParse(data: unknown): ParseResult<T>;
 }
 
-/** Reads the JSON body and validates it, answering 400 with the problems when it is invalid. */
-export async function parseBody<T>(c: Context, schema: Schema<T>): Promise<T> {
-  let body: unknown;
-  try {
-    body = await c.req.json();
-  } catch {
-    throw new AppError(400, 'invalid_json', 'The request body must be valid JSON');
-  }
-  const result = schema.safeParse(body);
+function validate<T>(schema: Schema<T>, data: unknown): T {
+  const result = schema.safeParse(data);
   if (!result.success) {
     const issues = result.error.issues.map((issue) => ({
       path: issue.path.map(String).join('.'),
@@ -57,6 +50,22 @@ export async function parseBody<T>(c: Context, schema: Schema<T>): Promise<T> {
     throw new AppError(400, 'invalid_input', 'The request has invalid fields', issues);
   }
   return result.data;
+}
+
+/** Reads the JSON body and validates it, answering 400 with the problems when it is invalid. */
+export async function parseBody<T>(c: Context, schema: Schema<T>): Promise<T> {
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    throw new AppError(400, 'invalid_json', 'The request body must be valid JSON');
+  }
+  return validate(schema, body);
+}
+
+/** Validates the query string the same way. A repeated parameter counts once. */
+export function parseQuery<T>(c: Context, schema: Schema<T>): T {
+  return validate(schema, c.req.query());
 }
 
 export function handleError(error: Error, c: Context): Response {

@@ -1,4 +1,3 @@
-import { randomUUIDv7 } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type {
   Account,
@@ -8,6 +7,7 @@ import type {
   NewAccount,
 } from '@finance-tracker/core';
 import { guardUnique } from '../db/errors.ts';
+import { newId } from '../db/ids.ts';
 import { AppError, notFound } from '../errors.ts';
 
 interface AccountRow {
@@ -56,7 +56,7 @@ export function getAccount(db: DatabaseSync, id: string): Account {
 }
 
 export function createAccount(db: DatabaseSync, input: NewAccount, now = new Date()): Account {
-  const id = randomUUIDv7();
+  const id = newId();
   const timestamp = now.toISOString();
   guardUnique(
     () =>

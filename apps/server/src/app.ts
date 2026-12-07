@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { accountRoutes } from './accounts/routes.ts';
 import { categoryRoutes } from './categories/routes.ts';
 import { handleError, handleNotFound } from './errors.ts';
+import { balanceRoutes, transactionRoutes } from './transactions/routes.ts';
 
 export interface AppDependencies {
   db: DatabaseSync;
@@ -16,7 +17,9 @@ export function createApp({ db }: AppDependencies) {
       return c.json({ status: 'ok' });
     })
     .route('/accounts', accountRoutes(db))
-    .route('/categories', categoryRoutes(db));
+    .route('/categories', categoryRoutes(db))
+    .route('/transactions', transactionRoutes(db))
+    .route('/balances', balanceRoutes(db));
   app.onError(handleError);
   app.notFound(handleNotFound);
   return app;
