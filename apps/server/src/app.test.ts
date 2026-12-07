@@ -20,13 +20,15 @@ describe('GET /api/health', () => {
     const response = await createApp({ db }).request('/api/health');
 
     expect(response.status).toBe(500);
+    expect(await response.json()).toMatchObject({ error: { code: 'internal_error' } });
   });
 
-  it('returns 404 for unknown routes', async () => {
+  it('returns a JSON 404 for unknown routes', async () => {
     const { db } = openTestDatabase();
 
     const response = await createApp({ db }).request('/api/unknown');
 
     expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({ error: { code: 'not_found' } });
   });
 });
