@@ -1,6 +1,12 @@
 import type { Messages } from './pt-BR.ts';
 
 export const en: Messages = {
+  common: {
+    loading: 'Loading…',
+    retry: 'Try again',
+    cancel: 'Cancel',
+    save: 'Save',
+  },
   layout: {
     mainMenu: 'Main menu',
     menu: 'Menu',
