@@ -1,0 +1,16 @@
+{
+  "name": "@finance-tracker/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0",
+    "vitest": "^5.1.2"
+  }
+}
