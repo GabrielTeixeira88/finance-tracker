@@ -1,0 +1,77 @@
+# Decisions
+
+Short records of the choices that shape this project, oldest first. Add an entry when a
+choice would be hard to reverse later. Do not rewrite old entries; add a new one that
+replaces them.
+
+## 1. Start fresh instead of evolving v0
+
+_2026-12-07_
+
+The first version ([finance-tracker-v0](https://github.com/GabrielTeixeira88/finance-tracker-v0),
+archived) grew too large and adapted AGPL-licensed frontend code from another project. This
+repository starts clean under the MIT license. Code from AGPL projects is not copied here,
+including the parts of v0 that were adapted from them. Screenshots may still be used as
+visual references. MIT-licensed code may be reused with attribution.
+
+## 2. TypeScript everywhere
+
+_2026-12-07_
+
+We considered Python with FastAPI (v0's backend) and Java with Spring Boot. We chose
+TypeScript for the server, the web app and shared code. One language means one toolchain and
+one test runner, and the same types and validation run on both sides of the API. The cost is
+that JavaScript has no built-in decimal type; see decision 4.
+
+## 3. Local first, with Docker later
+
+_2026-12-07_
+
+Data will live in one SQLite file in the user's data folder (`%APPDATA%\finance-tracker` on
+Windows), never inside the repository. The API listens on `127.0.0.1` by default. Self-hosting
+will come later as a single Docker image, with the server also serving the built web app. A
+database server, Redis or background workers are not needed for a single user.
+
+## 4. Exact money
+
+_2026-12-07_
+
+Amounts are never JavaScript `number` values. They are stored as integer micro-units
+(1 real = 1,000,000 micro-units) and handled as `BigInt`. They travel over the API as decimal
+strings such as `"1234.56"`. Division and interest rates use a decimal library with explicit
+rounding. Every amount carries its currency code.
+
+## 5. Portuguese first, BRL only
+
+_2026-12-07_
+
+The interface defaults to Brazilian Portuguese, with English as an option, using i18next.
+Portuguese texts are the reference and English must define the same keys. Version 1 supports
+only Brazilian reais (BRL), but amounts still store their currency so more can be added
+later. Code, commits and documentation are written in English.
+
+## 6. Tooling
+
+_2026-12-07_
+
+- **pnpm workspaces**: `apps/server` and `apps/web` for the applications, `packages/*` for shared code.
+- **Node.js 26** runs the server's TypeScript directly, so the server has no build step.
+- **Biome** handles both linting and formatting. **Vitest** runs the tests.
+- **GitHub Actions** runs the checks on Linux and Windows.
+- **Package age:** pnpm installs only package versions published at least seven days ago,
+  and Dependabot waits the same seven days.
+
+## 7. Version 1 scope
+
+_2026-12-07_
+
+Version 1 covers:
+
+- accounts
+- categories
+- income and expense transactions
+- transfers between accounts (never counted as income or expense)
+- a dashboard
+- importing Nubank exports
+
+Investments and fixed income (CDB, Tesouro Direto) come in version 2.
