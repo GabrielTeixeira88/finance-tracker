@@ -21,7 +21,7 @@ _Em português: [veja abaixo](#em-português)._
 ## Roadmap
 
 - [x] Project setup: workspace, API and web app skeletons, translations, CI
-- [ ] Exact money type
+- [x] Exact money type
 - [ ] Accounts, categories, transactions and transfers
 - [ ] Dashboard
 - [ ] Nubank import (CSV/OFX)
@@ -66,7 +66,8 @@ The web app opens at <http://127.0.0.1:5173> and the API runs at <http://127.0.0
 apps/
   server/   API (Hono on Node.js)
   web/      User interface (React + Vite)
-packages/   Shared code, such as the money type (coming soon)
+packages/
+  core/     Shared domain code, such as the exact Money type
 docs/       Decision log
 ```
 

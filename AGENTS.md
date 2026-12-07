@@ -18,8 +18,9 @@ Read `README.md` and `docs/decisions.md` before making changes.
 
 ## Money
 
-- Never use JavaScript `number` for money. Use integer micro-units as `BigInt`, and send
-  amounts as decimal strings over the API.
+- Never use JavaScript `number` for money. Use `Money` from `@finance-tracker/core`
+  (integer micro-units as `BigInt`). Send amounts over the API as `toJSON()` produces
+  them, and display them with `formatMoney`.
 - Every amount keeps its currency code. Only BRL is supported for now.
 - Transfers between accounts are never income or expense.
 
