@@ -214,27 +214,38 @@ export function createTransaction(
   input: NewTransaction,
   now = new Date(),
 ): Transaction {
+  return atomically(db, () => insertTransaction(db, input, now));
+}
+
+/**
+ * Checks and saves a new transaction inside a database transaction the caller has already
+ * begun, so it can be saved together with other changes, such as the account it opens.
+ */
+export function insertTransaction(
+  db: DatabaseSync,
+  input: NewTransaction,
+  now = new Date(),
+): Transaction {
+  if (!db.isTransaction) throw new Error('insertTransaction must run inside a transaction');
   const id = newId();
   const timestamp = now.toISOString();
-  return atomically(db, () => {
-    checkRules(input);
-    checkReferences(db, input);
-    write(
-      db,
-      `INSERT INTO "transaction" (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      id,
-      input.accountId,
-      input.amount.currency,
-      input.kind,
-      input.date,
-      input.amount.micros,
-      input.categoryId,
-      input.description,
-      timestamp,
-      timestamp,
-    );
-    return getTransaction(db, id);
-  });
+  checkRules(input);
+  checkReferences(db, input);
+  write(
+    db,
+    `INSERT INTO "transaction" (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    id,
+    input.accountId,
+    input.amount.currency,
+    input.kind,
+    input.date,
+    input.amount.micros,
+    input.categoryId,
+    input.description,
+    timestamp,
+    timestamp,
+  );
+  return getTransaction(db, id);
 }
 
 /** Applies the changes, then checks the whole transaction again as it would be saved. */

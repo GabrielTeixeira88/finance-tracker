@@ -8,7 +8,9 @@ import type {
 } from '@finance-tracker/core';
 import { guardUnique } from '../db/errors.ts';
 import { newId } from '../db/ids.ts';
+import { transaction as atomically } from '../db/transaction.ts';
 import { AppError, notFound } from '../errors.ts';
+import { insertTransaction } from '../transactions/repository.ts';
 
 interface AccountRow {
   id: string;
@@ -55,20 +57,37 @@ export function getAccount(db: DatabaseSync, id: string): Account {
   return toAccount(row);
 }
 
+/** Creates an account and, when given, its opening balance: both are saved, or neither is. */
 export function createAccount(db: DatabaseSync, input: NewAccount, now = new Date()): Account {
   const id = newId();
   const timestamp = now.toISOString();
-  guardUnique(
-    () =>
-      db
-        .prepare(
-          `INSERT INTO account (id, name, type, currency, archived, created_at, updated_at)
-           VALUES (?, ?, ?, ?, 0, ?, ?)`,
-        )
-        .run(id, input.name, input.type, input.currency, timestamp, timestamp),
-    nameTaken,
-  );
-  return getAccount(db, id);
+  return atomically(db, () => {
+    guardUnique(
+      () =>
+        db
+          .prepare(
+            `INSERT INTO account (id, name, type, currency, archived, created_at, updated_at)
+             VALUES (?, ?, ?, ?, 0, ?, ?)`,
+          )
+          .run(id, input.name, input.type, input.currency, timestamp, timestamp),
+      nameTaken,
+    );
+    if (input.openingBalance) {
+      insertTransaction(
+        db,
+        {
+          accountId: id,
+          kind: 'opening_balance',
+          date: input.openingBalance.date,
+          amount: input.openingBalance.amount,
+          categoryId: null,
+          description: '',
+        },
+        now,
+      );
+    }
+    return getAccount(db, id);
+  });
 }
 
 export function updateAccount(
