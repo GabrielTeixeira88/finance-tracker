@@ -1,5 +1,5 @@
 import { randomUUIDv7 } from 'node:crypto';
-import type { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import {
   type Currency,
   Money,
@@ -7,7 +7,9 @@ import {
   type RuleIssue,
   type Transaction,
   type TransactionChanges,
+  type TransactionFilters,
   type TransactionKind,
+  type TransactionPage,
   transactionRuleIssues,
 } from '@finance-tracker/core';
 import { guardUnique } from '../db/errors.ts';
@@ -125,6 +127,59 @@ function checkReferences(db: DatabaseSync, fields: Fields, before?: Fields): voi
 
 function write(db: DatabaseSync, statement: string, ...params: (string | bigint | null)[]) {
   guardUnique(() => db.prepare(statement).run(...params), openingBalanceExists);
+}
+
+/**
+ * Where a page ends, as the date and id of its last transaction. It is opaque to clients, so
+ * its format can change.
+ */
+function encodeCursor(row: TransactionRow): string {
+  return Buffer.from(`${row.date}_${row.id}`).toString('base64url');
+}
+
+function decodeCursor(cursor: string): { date: string; id: string } {
+  const text = Buffer.from(cursor, 'base64url').toString();
+  const [, date, id] = /^(\d{4}-\d{2}-\d{2})_(.+)$/.exec(text) ?? [];
+  if (date === undefined || id === undefined) {
+    throw invalid([{ path: ['cursor'], message: 'Unknown cursor' }]);
+  }
+  return { date, id };
+}
+
+/**
+ * Newest first. Transactions on the same day keep the order they were created in, since ids
+ * are UUIDv7. Each page starts after the previous page's last transaction (keyset pagination),
+ * so adding or deleting transactions never repeats or skips one.
+ */
+export function listTransactions(db: DatabaseSync, filters: TransactionFilters): TransactionPage {
+  const conditions: string[] = [];
+  const params: SQLInputValue[] = [];
+  const where = (condition: string, ...values: SQLInputValue[]) => {
+    conditions.push(condition);
+    params.push(...values);
+  };
+  if (filters.accountId) where('account_id = ?', filters.accountId);
+  if (filters.categoryId) where('category_id = ?', filters.categoryId);
+  if (filters.kind) where('kind = ?', filters.kind);
+  if (filters.from) where('date >= ?', filters.from);
+  if (filters.to) where('date <= ?', filters.to);
+  if (filters.cursor) {
+    const after = decodeCursor(filters.cursor);
+    where('(date, id) < (?, ?)', after.date, after.id);
+  }
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  // One extra row tells whether there is another page.
+  const rows = db
+    .prepare(
+      `SELECT ${COLUMNS} FROM "transaction" ${whereClause} ORDER BY date DESC, id DESC LIMIT ?`,
+    )
+    .all(...params, filters.limit + 1) as unknown as TransactionRow[];
+  const items = rows.slice(0, filters.limit);
+  const last = items.at(-1);
+  return {
+    items: items.map(toTransaction),
+    nextCursor: rows.length > filters.limit && last ? encodeCursor(last) : null,
+  };
 }
 
 export function getTransaction(db: DatabaseSync, id: string): Transaction {

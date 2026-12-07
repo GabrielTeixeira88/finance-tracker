@@ -1,16 +1,22 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { createTransactionInput, updateTransactionInput } from '@finance-tracker/core';
+import {
+  createTransactionInput,
+  listTransactionsQuery,
+  updateTransactionInput,
+} from '@finance-tracker/core';
 import { Hono } from 'hono';
-import { parseBody } from '../errors.ts';
+import { parseBody, parseQuery } from '../errors.ts';
 import {
   createTransaction,
   deleteTransaction,
   getTransaction,
+  listTransactions,
   updateTransaction,
 } from './repository.ts';
 
 export function transactionRoutes(db: DatabaseSync) {
   return new Hono()
+    .get('/', (c) => c.json(listTransactions(db, parseQuery(c, listTransactionsQuery))))
     .post('/', async (c) => {
       const input = await parseBody(c, createTransactionInput);
       return c.json(createTransaction(db, input), 201);
