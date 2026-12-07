@@ -138,3 +138,20 @@ _2026-12-07_
   (decision 10) can plug in the same way.
 - **Tests and app code are type-checked separately.** Tests run in Node and may import the
   server, so they get Node's types; the app code is checked with browser types only.
+
+## 12. Signed amounts and calculated balances
+
+_2026-12-07_
+
+- **Amounts carry their sign.** Income is positive and an expense is negative, so an account's
+  balance is simply the sum of its amounts, and bank exports, which are signed too, map
+  directly. The database refuses an income below zero or an expense above it.
+- **Balances are never stored.** They are calculated from transactions when asked for, so they
+  can never drift from the history. SQLite adds the `INTEGER` micro-units exactly and stops
+  with an error rather than round.
+- **Opening balances are transactions** of their own kind, one per account at most. They can be
+  negative, have no category and never count as income or expense.
+- **The database checks what it can.** Foreign keys make each transaction use its account's
+  currency and a category of its own kind, even if the API's checks were bypassed.
+- **Lists continue from where the last page ended** (keyset pagination) instead of counting
+  rows from the start, so changes between pages never repeat or skip a transaction.
