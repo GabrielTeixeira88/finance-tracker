@@ -124,3 +124,17 @@ This extends decision 7. Version 1 also includes:
   read-only: visitors can look around but not save changes, so they never see each other's
   edits. It never uses real data, and the same data provides the README screenshots. How it is
   hosted will be decided when it is built.
+
+## 11. How the web app talks to the API
+
+_2026-12-07_
+
+- **One small client** in `apps/web/src/api` wraps `fetch` and uses the types from
+  `packages/core`, so both sides agree on the shape of the data. Error answers become an
+  `ApiError` carrying the stable `code`, which the app translates.
+- **The transport can be swapped.** The client takes the function that sends requests as a
+  parameter. Web tests pass the real API running on an in-memory database, not hand-written
+  fake answers, so a mismatch between the app and the server fails a test. The online demo
+  (decision 10) can plug in the same way.
+- **Tests and app code are type-checked separately.** Tests run in Node and may import the
+  server, so they get Node's types; the app code is checked with browser types only.
