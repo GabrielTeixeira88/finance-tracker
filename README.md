@@ -1,3 +1,93 @@
-# finance-tracker
+# Finance Tracker
 
-Local-first personal finance and investment tracker.
+[![CI](https://github.com/GabrielTeixeira88/finance-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielTeixeira88/finance-tracker/actions/workflows/ci.yml)
+
+A local-first personal finance tracker. Your financial data stays on your own computer: no
+cloud database, no accounts to create, no telemetry.
+
+> **Status: early development.** The project skeleton is in place and features are being
+> added in small, reviewed pull requests. See the [roadmap](#roadmap).
+
+_Em português: [veja abaixo](#em-português)._
+
+## Principles
+
+- **Local first.** Data will live in a single SQLite file on your machine. The API listens
+  only on `127.0.0.1` unless you choose otherwise.
+- **Exact money.** Amounts are never stored or calculated as floating-point numbers.
+- **Portuguese first.** The interface is in Brazilian Portuguese, with English as an option.
+  Amounts are in Brazilian reais (BRL) for now.
+
+## Roadmap
+
+- [x] Project setup: workspace, API and web app skeletons, translations, CI
+- [ ] Exact money type
+- [ ] Accounts, categories, transactions and transfers
+- [ ] Dashboard
+- [ ] Nubank import (CSV/OFX)
+- [ ] Investments and fixed income (CDB, Tesouro Direto)
+- [ ] Docker image for self-hosting
+
+## Tech stack
+
+| Area     | Choice                                         |
+| -------- | ---------------------------------------------- |
+| Language | TypeScript (strict) everywhere                 |
+| Server   | Node.js 26 and [Hono](https://hono.dev)        |
+| Web      | React 19, Vite, Tailwind CSS, i18next          |
+| Database | SQLite (planned)                               |
+| Tooling  | pnpm workspaces, Biome, Vitest, GitHub Actions |
+
+The reasons behind these choices are in [docs/decisions.md](docs/decisions.md).
+
+## Getting started
+
+You need [Node.js 26](https://nodejs.org) or newer and [pnpm 12](https://pnpm.io).
+
+```sh
+pnpm install
+pnpm dev
+```
+
+The web app opens at <http://127.0.0.1:5173> and the API runs at <http://127.0.0.1:8787>.
+
+| Command          | What it does                          |
+| ---------------- | ------------------------------------- |
+| `pnpm dev`       | Starts the API and the web app        |
+| `pnpm test`      | Runs all tests                        |
+| `pnpm typecheck` | Checks types in every package         |
+| `pnpm check`     | Lints and checks formatting           |
+| `pnpm format`    | Fixes formatting and safe lint issues |
+| `pnpm build`     | Builds the web app for production     |
+
+## Project structure
+
+```text
+apps/
+  server/   API (Hono on Node.js)
+  web/      User interface (React + Vite)
+packages/   Shared code, such as the money type (coming soon)
+docs/       Decision log
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch, commit and pull request conventions.
+
+## Em português
+
+O **Finance Tracker** é um app de finanças pessoais que roda no seu próprio computador. Seus
+dados financeiros ficam com você: sem banco de dados na nuvem, sem cadastro e sem telemetria.
+
+- A interface é em português do Brasil, com inglês como opção.
+- Os valores são em reais (BRL) e nunca são calculados com números de ponto flutuante.
+- O projeto está no começo: a estrutura está pronta e as funcionalidades (contas,
+  transações, painel, importação do Nubank, investimentos e renda fixa) estão sendo
+  construídas em pull requests pequenos.
+
+Para rodar localmente, instale o Node.js 26 e o pnpm 12, e depois execute `pnpm install` e
+`pnpm dev`. O app abre em <http://127.0.0.1:5173>.
+
+## License
+
+[MIT](LICENSE)
