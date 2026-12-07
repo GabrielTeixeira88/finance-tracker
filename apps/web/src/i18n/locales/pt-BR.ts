@@ -12,11 +12,48 @@ export const ptBR = {
   },
   nav: {
     overview: 'Visão geral',
+    accounts: 'Contas',
     settings: 'Configurações',
   },
   overview: {
     title: 'Visão geral',
     empty: 'Suas contas e transações aparecerão aqui.',
+  },
+  accounts: {
+    title: 'Contas',
+    description: 'Contas bancárias, cartões de crédito e carteiras.',
+    new: 'Nova conta',
+    edit: 'Editar',
+    archive: 'Arquivar',
+    restore: 'Reativar',
+    // Read by screen readers, so each row's buttons say which account they act on.
+    editNamed: 'Editar {{name}}',
+    archiveNamed: 'Arquivar {{name}}',
+    restoreNamed: 'Reativar {{name}}',
+    noActive: 'Nenhuma conta ativa.',
+    empty: {
+      title: 'Nenhuma conta ainda',
+      description: 'Crie uma conta para cada banco, cartão ou carteira que você usa.',
+    },
+    archived: {
+      title: 'Arquivadas',
+      description: 'Contas arquivadas saem das listas, mas o histórico delas continua guardado.',
+    },
+    types: {
+      checking: 'Conta corrente',
+      savings: 'Poupança',
+      credit_card: 'Cartão de crédito',
+      cash: 'Dinheiro',
+      other: 'Outra',
+    },
+    form: {
+      createTitle: 'Nova conta',
+      editTitle: 'Editar conta',
+      name: 'Nome',
+      type: 'Tipo',
+      nameRequired: 'Informe um nome.',
+      create: 'Criar conta',
+    },
   },
   settings: {
     title: 'Configurações',
