@@ -51,6 +51,96 @@ describe('isCurrency', () => {
   });
 });
 
+const brl = (amount: string) => Money.parse(amount, 'BRL');
+
+/** Only BRL exists today, so build a USD amount by hand to exercise the currency guards. */
+function fakeUsd(micros: bigint): Money {
+  return Object.assign(Object.create(Money.prototype), { micros, currency: 'USD' }) as Money;
+}
+
+describe('Money arithmetic', () => {
+  it('adds without floating-point error', () => {
+    expect(brl('0.1').plus(brl('0.2'))).toEqual(brl('0.3'));
+  });
+
+  it('subtracts, going below zero when needed', () => {
+    expect(brl('10.00').minus(brl('25.50'))).toEqual(brl('-15.50'));
+  });
+
+  it('negates and takes the absolute value', () => {
+    expect(brl('12.34').negate()).toEqual(brl('-12.34'));
+    expect(brl('-12.34').abs()).toEqual(brl('12.34'));
+    expect(brl('12.34').abs()).toEqual(brl('12.34'));
+    expect(Money.zero('BRL').negate()).toEqual(Money.zero('BRL'));
+  });
+
+  it('refuses results beyond the supported range', () => {
+    const max = Money.fromMicros(MAX_MICROS, 'BRL');
+
+    expect(() => max.plus(Money.fromMicros(1n, 'BRL'))).toThrow('outside the supported range');
+  });
+
+  it('refuses to mix currencies', () => {
+    expect(() => brl('1').plus(fakeUsd(1n))).toThrow('Cannot combine BRL with USD');
+    expect(() => brl('1').minus(fakeUsd(1n))).toThrow('Cannot combine BRL with USD');
+  });
+});
+
+describe('Money comparisons', () => {
+  it('sorts amounts', () => {
+    const amounts = [brl('10'), brl('-5'), brl('0.01'), brl('10')];
+
+    expect(amounts.sort((a, b) => a.compare(b)).map(String)).toEqual([
+      '-5.00 BRL',
+      '0.01 BRL',
+      '10.00 BRL',
+      '10.00 BRL',
+    ]);
+  });
+
+  it('refuses to compare different currencies', () => {
+    expect(() => brl('1').compare(fakeUsd(1n))).toThrow('Cannot combine');
+  });
+
+  it('checks equality of amount and currency', () => {
+    expect(brl('1.50').equals(brl('1.5'))).toBe(true);
+    expect(brl('1.50').equals(brl('1.51'))).toBe(false);
+    expect(brl('1.50').equals(fakeUsd(1_500_000n))).toBe(false);
+  });
+
+  it('reports the sign', () => {
+    expect([brl('0').isZero(), brl('0').isPositive(), brl('0').isNegative()]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(brl('0.000001').isPositive()).toBe(true);
+    expect(brl('-0.000001').isNegative()).toBe(true);
+  });
+});
+
+describe('Money.sum', () => {
+  it('gives zero for an empty list', () => {
+    expect(Money.sum([], 'BRL')).toEqual(Money.zero('BRL'));
+  });
+
+  it('adds every amount', () => {
+    expect(Money.sum([brl('100'), brl('-30.25'), brl('0.25')], 'BRL')).toEqual(brl('70'));
+  });
+
+  it('only checks the range of the final total', () => {
+    const max = Money.fromMicros(MAX_MICROS, 'BRL');
+
+    expect(Money.sum([max, max, max.negate()], 'BRL')).toEqual(max);
+  });
+
+  it('refuses amounts in another currency', () => {
+    expect(() => Money.sum([brl('1'), fakeUsd(1n)], 'BRL')).toThrow(
+      'Cannot add USD to a BRL total',
+    );
+  });
+});
+
 describe('Money.parse', () => {
   it.each([
     ['1234.56', 1_234_560_000n],

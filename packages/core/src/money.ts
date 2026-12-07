@@ -77,12 +77,66 @@ export class Money {
     return new Money(sign === '-' ? -micros : micros, currency);
   }
 
+  /** Adds up amounts that all share one currency. An empty list gives zero. */
+  static sum(amounts: Iterable<Money>, currency: Currency): Money {
+    let total = 0n;
+    for (const amount of amounts) {
+      if (amount.currency !== currency) {
+        throw new MoneyError(`Cannot add ${amount.currency} to a ${currency} total`);
+      }
+      total += amount.micros;
+    }
+    return new Money(total, currency);
+  }
+
   /** Reads the API format produced by `toJSON`. */
   static fromJSON(json: { amount: string; currency: string }): Money {
     if (!isCurrency(json.currency)) {
       throw new MoneyError('Unsupported currency');
     }
     return Money.parse(json.amount, json.currency);
+  }
+
+  plus(other: Money): Money {
+    assertSameCurrency(this, other);
+    return new Money(this.micros + other.micros, this.currency);
+  }
+
+  minus(other: Money): Money {
+    assertSameCurrency(this, other);
+    return new Money(this.micros - other.micros, this.currency);
+  }
+
+  negate(): Money {
+    return new Money(-this.micros, this.currency);
+  }
+
+  abs(): Money {
+    return this.isNegative() ? this.negate() : this;
+  }
+
+  /** Returns -1, 0 or 1, for sorting. Amounts in different currencies cannot be compared. */
+  compare(other: Money): -1 | 0 | 1 {
+    assertSameCurrency(this, other);
+    if (this.micros === other.micros) return 0;
+    return this.micros < other.micros ? -1 : 1;
+  }
+
+  /** True when both the amount and the currency match. */
+  equals(other: Money): boolean {
+    return this.currency === other.currency && this.micros === other.micros;
+  }
+
+  isZero(): boolean {
+    return this.micros === 0n;
+  }
+
+  isPositive(): boolean {
+    return this.micros > 0n;
+  }
+
+  isNegative(): boolean {
+    return this.micros < 0n;
   }
 
   /** The exact amount as a decimal string, with at least the currency's usual decimal places. */
@@ -113,5 +167,11 @@ export class Money {
   [Symbol.toPrimitive](hint: string): string {
     if (hint === 'string') return this.toString();
     throw new MoneyError('Use Money methods for arithmetic and comparisons');
+  }
+}
+
+function assertSameCurrency(a: Money, b: Money): void {
+  if (a.currency !== b.currency) {
+    throw new MoneyError(`Cannot combine ${a.currency} with ${b.currency}`);
   }
 }
