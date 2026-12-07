@@ -31,3 +31,18 @@ export {
   MoneyError,
   type MoneyJSON,
 } from './money.ts';
+export {
+  type AccountBalance,
+  type CreateTransactionInput,
+  createTransactionInput,
+  type NewTransaction,
+  type RuleIssue,
+  TRANSACTION_KINDS,
+  type Transaction,
+  type TransactionChanges,
+  type TransactionDraft,
+  type TransactionKind,
+  transactionRuleIssues,
+  type UpdateTransactionInput,
+  updateTransactionInput,
+} from './transactions.ts';
