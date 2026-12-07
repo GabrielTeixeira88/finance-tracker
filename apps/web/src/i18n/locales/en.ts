@@ -94,6 +94,13 @@ export const en: Messages = {
     not_found: 'We couldn’t find that item.',
     account_name_taken: 'An account with that name already exists.',
     category_name_taken: 'A category of this kind already has that name.',
+    unknown_account: 'That account no longer exists.',
+    unknown_category: 'That category no longer exists.',
+    account_archived: 'That account is archived. Restore it to add transactions to it.',
+    category_archived: 'That category is archived. Restore it to use it again.',
+    currency_mismatch: 'The amount must be in the account’s currency.',
+    category_kind_mismatch: 'Use an expense category for expenses and an income one for income.',
+    opening_balance_exists: 'That account already has an opening balance.',
   },
   notFound: {
     title: 'Page not found',
