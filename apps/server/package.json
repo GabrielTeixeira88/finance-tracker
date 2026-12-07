@@ -2,6 +2,9 @@
   "name": "@finance-tracker/server",
   "private": true,
   "type": "module",
+  "exports": {
+    "./test-support": "./src/test-support.ts"
+  },
   "scripts": {
     "dev": "node --watch --env-file=dev.env src/main.ts",
     "start": "node src/main.ts",
