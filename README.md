@@ -12,7 +12,7 @@ _Em português: [veja abaixo](#em-português)._
 
 ## Principles
 
-- **Local first.** Data will live in a single SQLite file on your machine. The API listens
+- **Local first.** Data lives in a single SQLite file on your machine. The API listens
   only on `127.0.0.1` unless you choose otherwise.
 - **Exact money.** Amounts are never stored or calculated as floating-point numbers.
 - **Portuguese first.** The interface is in Brazilian Portuguese, with English as an option.
@@ -35,7 +35,7 @@ _Em português: [veja abaixo](#em-português)._
 | Language | TypeScript (strict) everywhere                 |
 | Server   | Node.js 26 and [Hono](https://hono.dev)        |
 | Web      | React 19, Vite, Tailwind CSS, i18next          |
-| Database | SQLite (planned)                               |
+| Database | SQLite, built into Node.js (`node:sqlite`)     |
 | Tooling  | pnpm workspaces, Biome, Vitest, GitHub Actions |
 
 The reasons behind these choices are in [docs/decisions.md](docs/decisions.md).
@@ -60,6 +60,20 @@ The web app opens at <http://127.0.0.1:5173> and the API runs at <http://127.0.0
 | `pnpm format`    | Fixes formatting and safe lint issues |
 | `pnpm build`     | Builds the web app for production     |
 
+## Where your data lives
+
+Everything is stored in one file, `finance-tracker.db`, in your user's app data folder:
+
+| System  | Folder                                                 |
+| ------- | ------------------------------------------------------ |
+| Windows | `%APPDATA%\finance-tracker`                            |
+| macOS   | `~/Library/Application Support/finance-tracker`        |
+| Linux   | `$XDG_DATA_HOME/finance-tracker` (or `~/.local/share`) |
+
+Set `FINANCE_TRACKER_DATA_DIR` to use another folder. `pnpm dev` uses `.data/` inside the
+repository instead, so development never touches your real data. That folder is ignored by
+Git.
+
 ## Project structure
 
 ```text
@@ -82,6 +96,8 @@ dados financeiros ficam com você: sem banco de dados na nuvem, sem cadastro e s
 
 - A interface é em português do Brasil, com inglês como opção.
 - Os valores são em reais (BRL) e nunca são calculados com números de ponto flutuante.
+- Os dados ficam em um único arquivo SQLite na pasta de dados do seu usuário (no Windows,
+  `%APPDATA%\finance-tracker`).
 - O projeto está no começo: a estrutura está pronta e as funcionalidades (contas,
   transações, painel, importação do Nubank, investimentos e renda fixa) estão sendo
   construídas em pull requests pequenos.
