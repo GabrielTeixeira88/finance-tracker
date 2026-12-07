@@ -20,6 +20,7 @@ export const en: Messages = {
   },
   nav: {
     overview: 'Overview',
+    transactions: 'Transactions',
     accounts: 'Accounts',
     categories: 'Categories',
     settings: 'Settings',
@@ -27,6 +28,16 @@ export const en: Messages = {
   overview: {
     title: 'Overview',
     empty: 'Your accounts and transactions will show up here.',
+  },
+  transactions: {
+    title: 'Transactions',
+    description: 'Everything that came into and went out of your accounts.',
+    loadMore: 'Load more',
+    empty: {
+      title: 'No transactions yet',
+      description: 'The income and expenses you add show up here, newest first.',
+    },
+    kinds: { income: 'Income', expense: 'Expense', opening_balance: 'Opening balance' },
   },
   accounts: {
     title: 'Accounts',
