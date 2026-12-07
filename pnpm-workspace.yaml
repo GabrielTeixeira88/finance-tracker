@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Only install package versions published at least 7 days ago (in minutes),
+# which gives the community time to catch compromised releases.
+minimumReleaseAge: 10080
+engineStrict: true
