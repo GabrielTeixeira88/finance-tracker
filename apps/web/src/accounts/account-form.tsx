@@ -10,6 +10,7 @@ import { ApiError } from '../api/client.ts';
 import { errorMessage } from '../api/error-message.ts';
 import { Button } from '../components/button.tsx';
 import { FIELD_CLASS, FIELD_ERROR_CLASS, LABEL_CLASS } from '../components/form-styles.ts';
+import { TextField } from '../components/text-field.tsx';
 import { useSaveAccount } from './queries.ts';
 
 interface AccountFormProps {
@@ -46,25 +47,13 @@ export function AccountForm({ account, onDone }: AccountFormProps) {
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <div>
-        <label htmlFor={`${id}-name`} className={LABEL_CLASS}>
-          {t('accounts.form.name')}
-        </label>
-        <input
-          id={`${id}-name`}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={100}
-          aria-invalid={nameError !== null}
-          aria-describedby={nameError ? `${id}-name-error` : undefined}
-          className={FIELD_CLASS}
-        />
-        {nameError && (
-          <p id={`${id}-name-error`} className={FIELD_ERROR_CLASS}>
-            {nameError}
-          </p>
-        )}
-      </div>
+      <TextField
+        label={t('accounts.form.name')}
+        value={name}
+        onChange={setName}
+        maxLength={100}
+        error={nameError}
+      />
 
       <div>
         <label htmlFor={`${id}-type`} className={LABEL_CLASS}>
