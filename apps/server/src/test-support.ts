@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { onTestFinished } from 'vitest';
+import { createApp } from './app.ts';
 import { loadMigrations, migrate } from './db/migrate.ts';
 import { openDatabase } from './db/open.ts';
 import { MIGRATIONS_DIR } from './db/setup.ts';
@@ -32,4 +33,15 @@ export function openMigratedTestDatabase(): { db: DatabaseSync; file: string } {
   const result = openTestDatabase();
   migrate(result.db, loadMigrations(MIGRATIONS_DIR));
   return result;
+}
+
+/**
+ * The real API on an empty in-memory database, closed when the test ends. Other packages'
+ * tests use it instead of faking the server's answers.
+ */
+export function openTestApp() {
+  const db = openDatabase(':memory:');
+  onTestFinished(() => db.close());
+  migrate(db, loadMigrations(MIGRATIONS_DIR));
+  return createApp({ db });
 }
