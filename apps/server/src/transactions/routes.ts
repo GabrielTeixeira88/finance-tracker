@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import {
+  balancesQuery,
   createTransactionInput,
   listTransactionsQuery,
   updateTransactionInput,
@@ -10,9 +11,14 @@ import {
   createTransaction,
   deleteTransaction,
   getTransaction,
+  listBalances,
   listTransactions,
   updateTransaction,
 } from './repository.ts';
+
+export function balanceRoutes(db: DatabaseSync) {
+  return new Hono().get('/', (c) => c.json(listBalances(db, parseQuery(c, balancesQuery).date)));
+}
 
 export function transactionRoutes(db: DatabaseSync) {
   return new Hono()

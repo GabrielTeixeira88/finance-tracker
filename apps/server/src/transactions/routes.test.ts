@@ -1,4 +1,10 @@
-import type { Account, Category, Transaction, TransactionPage } from '@finance-tracker/core';
+import type {
+  Account,
+  AccountBalance,
+  Category,
+  Transaction,
+  TransactionPage,
+} from '@finance-tracker/core';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
 import type { ErrorBody } from '../errors.ts';
@@ -349,5 +355,33 @@ describe('GET /api/transactions', () => {
       const response = await call('GET', `/transactions?${query}`);
       expect([response.status, issuePaths(response)]).toEqual([400, [path]]);
     }
+  });
+});
+
+describe('GET /api/balances', () => {
+  it('adds up every account, up to and including a day', async () => {
+    const { call, post, archive, expense, opening, nubank, wallet } = await setup();
+    await post('/transactions', opening);
+    await post('/transactions', expense);
+    await post('/transactions', { ...expense, date: '2026-12-08', amount: brl('-0.01') });
+    await archive(`/accounts/${wallet.id}`);
+    const balances = async (query = '') =>
+      (await call<AccountBalance[]>('GET', `/balances${query}`)).body;
+    const both = (nubankBalance: string) => [
+      { accountId: nubank.id, balance: brl(nubankBalance) },
+      { accountId: wallet.id, balance: brl('0.00') },
+    ];
+
+    expect(await balances()).toEqual(both('1457.49'));
+    expect(await balances('?date=2026-12-07')).toEqual(both('1457.50'));
+    expect(await balances('?date=2026-11-30')).toEqual(both('0.00'));
+  });
+
+  it('refuses an invalid day', async () => {
+    const { call } = await setup();
+
+    const response = await call('GET', '/balances?date=2026-02-30');
+
+    expect([response.status, issuePaths(response)]).toEqual([400, ['date']]);
   });
 });

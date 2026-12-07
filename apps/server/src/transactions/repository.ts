@@ -1,6 +1,7 @@
 import { randomUUIDv7 } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import {
+  type AccountBalance,
   type Currency,
   Money,
   type NewTransaction,
@@ -180,6 +181,28 @@ export function listTransactions(db: DatabaseSync, filters: TransactionFilters):
     items: items.map(toTransaction),
     nextCursor: rows.length > filters.limit && last ? encodeCursor(last) : null,
   };
+}
+
+/**
+ * Every account's balance, archived ones included: the sum of its transactions up to and
+ * including `date`, or of all of them. SQLite adds INTEGER values exactly, and stops with an
+ * error rather than round if a total would not fit.
+ */
+export function listBalances(db: DatabaseSync, date?: string): AccountBalance[] {
+  const rows = db
+    .prepare(
+      `SELECT account.id, account.currency, COALESCE(SUM(t.amount_micros), 0) AS micros
+       FROM account
+       LEFT JOIN "transaction" AS t
+         ON t.account_id = account.id AND (:date IS NULL OR t.date <= :date)
+       GROUP BY account.id
+       ORDER BY account.id`,
+    )
+    .all({ date: date ?? null }) as unknown as { id: string; currency: string; micros: bigint }[];
+  return rows.map((row) => ({
+    accountId: row.id,
+    balance: Money.fromMicros(row.micros, row.currency as Currency).toJSON(),
+  }));
 }
 
 export function getTransaction(db: DatabaseSync, id: string): Transaction {
