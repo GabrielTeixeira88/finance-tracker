@@ -75,3 +75,19 @@ Version 1 covers:
 - importing Nubank exports
 
 Investments and fixed income (CDB, Tesouro Direto) come in version 2.
+
+## 8. Node's built-in SQLite and plain SQL
+
+_2026-12-07_
+
+The plan was better-sqlite3 with the Drizzle ORM. Drizzle's stable release reads SQLite
+integers only as JavaScript numbers, which conflicts with decision 4. Node.js 26 includes
+SQLite (`node:sqlite`) and can return every integer as a `bigint`. We use it directly, with
+plain SQL and no ORM, which also means no native module to install.
+
+- Tables are `STRICT`, so SQLite itself refuses to store a fractional number in a money column.
+- Every connection turns on foreign keys, WAL mode, `synchronous = FULL` and a 5-second wait
+  for locks.
+- Migrations are numbered `.sql` files that run in order, each in its own transaction. The
+  database's `user_version` records the last one applied. An applied migration is never
+  edited; changes go in a new file.
