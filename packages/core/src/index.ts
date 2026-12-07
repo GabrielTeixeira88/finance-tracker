@@ -20,6 +20,7 @@ export {
   updateCategoryInput,
 } from './categories.ts';
 export { formatMoney } from './format.ts';
+export { currencyCodes, isoDate, moneyInput } from './inputs.ts';
 export {
   CURRENCIES,
   type Currency,
