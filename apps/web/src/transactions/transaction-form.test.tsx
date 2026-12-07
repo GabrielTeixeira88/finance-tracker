@@ -119,3 +119,104 @@ describe('TransactionForm', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
+
+describe('TransactionForm, editing', () => {
+  /** Nubank, with a categorized expense and an opening balance. */
+  async function seedExpense(api: Api) {
+    const nubank = await seedBasics(api);
+    const [groceries] = await api.categories.list({ kind: 'expense' });
+    await api.transactions.create({
+      accountId: nubank.id,
+      kind: 'opening_balance',
+      date: '2026-12-01',
+      amount: { amount: '1500', currency: 'BRL' },
+    });
+    await api.transactions.create({
+      accountId: nubank.id,
+      kind: 'expense',
+      date: '2026-12-05',
+      amount: { amount: '-1042.50', currency: 'BRL' },
+      categoryId: groceries?.id ?? null,
+      description: 'Feira',
+    });
+  }
+
+  async function openEdit(rowName: RegExp, seed: (api: Api) => Promise<unknown> = seedExpense) {
+    const app = await renderApp('/transactions', { seed });
+    await app.user.click(await screen.findByRole('button', { name: rowName }));
+    const dialog = await screen.findByRole('dialog', { name: 'Editar transação' });
+    const form = within(dialog);
+    await form.findByRole('button', { name: 'Salvar' });
+    return { ...app, form };
+  }
+
+  const value = (field: HTMLElement) => (field as HTMLInputElement | HTMLSelectElement).value;
+
+  it('opens a transaction from the list with its values', async () => {
+    const { form } = await openEdit(/^Feira/);
+
+    expect(value(form.getByLabelText('Valor (R$)'))).toBe('1.042,50');
+    expect(value(form.getByLabelText('Data'))).toBe('2026-12-05');
+    expect(form.getByRole('option', { name: 'Mercado', selected: true })).toBeDefined();
+    expect(value(form.getByLabelText('Descrição'))).toBe('Feira');
+    expect(form.getByRole('radio', { name: 'Despesa' })).toHaveProperty('checked', true);
+  });
+
+  it('saves the changes', async () => {
+    const { api, form, user } = await openEdit(/^Feira/);
+
+    await user.clear(form.getByLabelText('Valor (R$)'));
+    await user.type(form.getByLabelText('Valor (R$)'), '45');
+    await user.clear(form.getByLabelText('Descrição'));
+    await user.type(form.getByLabelText('Descrição'), 'Feira de sábado');
+    await user.click(form.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('Feira de sábado')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const { items } = await api.transactions.list({ kind: 'expense' });
+    expect(items).toMatchObject([{ amount: { amount: '-45.00' }, description: 'Feira de sábado' }]);
+  });
+
+  it('turns an expense into income', async () => {
+    const { api, form, user } = await openEdit(/^Feira/);
+
+    await user.click(form.getByRole('radio', { name: 'Receita' }));
+    expect(value(form.getByLabelText('Categoria'))).toBe('');
+    await user.click(form.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('+R$ 1.042,50')).toBeDefined();
+    expect((await api.transactions.list({ kind: 'income' })).items).toMatchObject([
+      { amount: { amount: '1042.50' }, categoryId: null },
+    ]);
+  });
+
+  it('keeps an archived category the transaction already has', async () => {
+    const { form, user } = await openEdit(/^Feira/, async (api) => {
+      await seedExpense(api);
+      const [groceries] = await api.categories.list({ kind: 'expense' });
+      await api.categories.update(groceries?.id ?? '', { archived: true });
+    });
+
+    expect(form.getByRole('option', { name: 'Mercado (arquivada)', selected: true })).toBeDefined();
+    await user.type(form.getByLabelText('Descrição'), ' do mês');
+    await user.click(form.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('Feira do mês')).toBeDefined();
+  });
+
+  it('edits an opening balance, which can be negative and has no category', async () => {
+    const { api, form, user } = await openEdit(/^Saldo inicial/);
+
+    expect(form.queryByRole('radio')).toBeNull();
+    expect(form.queryByLabelText('Categoria')).toBeNull();
+    expect(value(form.getByLabelText('Valor (R$)'))).toBe('1.500,00');
+    await user.clear(form.getByLabelText('Valor (R$)'));
+    await user.type(form.getByLabelText('Valor (R$)'), '-200,10');
+    await user.click(form.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('-R$ 200,10')).toBeDefined();
+    expect((await api.transactions.list({ kind: 'opening_balance' })).items).toMatchObject([
+      { amount: { amount: '-200.10' } },
+    ]);
+  });
+});

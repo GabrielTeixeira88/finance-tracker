@@ -21,10 +21,16 @@ interface TransactionListProps {
   transactions: Transaction[];
   accounts: Account[];
   categories: Category[];
+  onEdit: (transaction: Transaction) => void;
 }
 
-/** Transactions under a heading for each day. */
-export function TransactionList({ transactions, accounts, categories }: TransactionListProps) {
+/** Transactions under a heading for each day. Choosing one opens it for editing. */
+export function TransactionList({
+  transactions,
+  accounts,
+  categories,
+  onEdit,
+}: TransactionListProps) {
   const accountNames = new Map(accounts.map((account) => [account.id, account.name]));
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
 
@@ -40,6 +46,7 @@ export function TransactionList({ transactions, accounts, categories }: Transact
               categoryName={
                 transaction.categoryId ? categoryNames.get(transaction.categoryId) : undefined
               }
+              onEdit={() => onEdit(transaction)}
             />
           ))}
         </DaySection>
@@ -68,7 +75,7 @@ function DaySection({ day, children }: { day: string; children: ReactNode }) {
       <h2 id={headingId} className="mb-2 font-medium text-sm text-zinc-600 dark:text-zinc-400">
         {formatDay(day, i18n.language)}
       </h2>
-      <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+      <ul className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
         {children}
       </ul>
     </section>
@@ -79,9 +86,10 @@ interface TransactionRowProps {
   transaction: Transaction;
   accountName: string | undefined;
   categoryName: string | undefined;
+  onEdit: () => void;
 }
 
-function TransactionRow({ transaction, accountName, categoryName }: TransactionRowProps) {
+function TransactionRow({ transaction, accountName, categoryName, onEdit }: TransactionRowProps) {
   const { t, i18n } = useTranslation();
   const kindName = t(`transactions.kinds.${transaction.kind}`);
   // What kind of money this is: its category, or "Saldo inicial" for an opening balance.
@@ -93,14 +101,27 @@ function TransactionRow({ transaction, accountName, categoryName }: TransactionR
   const amount = formatMoney(Money.fromJSON(transaction.amount), i18n.language);
 
   return (
-    <li className="flex items-center justify-between gap-4 px-4 py-3">
-      <div className="min-w-0">
-        <p className="truncate font-medium text-sm">{title}</p>
-        {detail && <p className="truncate text-sm text-zinc-600 dark:text-zinc-400">{detail}</p>}
-      </div>
-      <p className={`shrink-0 font-medium text-sm tabular-nums ${AMOUNT_COLORS[transaction.kind]}`}>
-        {transaction.kind === 'income' ? `+${amount}` : amount}
-      </p>
+    <li>
+      {/* A button holds only inline content, so the lines are block spans, not paragraphs. */}
+      <button
+        type="button"
+        onClick={onEdit}
+        className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-accent-600 focus-visible:-outline-offset-2 dark:hover:bg-zinc-900"
+      >
+        <span className="min-w-0">
+          <span className="block truncate font-medium text-sm">{title}</span>
+          {detail && (
+            <span className="block truncate text-sm text-zinc-600 dark:text-zinc-400">
+              {detail}
+            </span>
+          )}
+        </span>
+        <span
+          className={`shrink-0 font-medium text-sm tabular-nums ${AMOUNT_COLORS[transaction.kind]}`}
+        >
+          {transaction.kind === 'income' ? `+${amount}` : amount}
+        </span>
+      </button>
     </li>
   );
 }

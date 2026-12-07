@@ -41,7 +41,9 @@ export const en: Messages = {
     kinds: { income: 'Income', expense: 'Expense', opening_balance: 'Opening balance' },
     form: {
       createTitle: 'New transaction',
+      editTitle: 'Edit transaction',
       kind: 'Type',
+      openingHint: 'An opening balance can be negative, such as a credit card bill.',
       amount: 'Amount (R$)',
       amountInvalid: 'Enter an amount, such as 42.50.',
       amountNotPositive: 'Enter an amount greater than zero.',
@@ -50,6 +52,8 @@ export const en: Messages = {
       account: 'Account',
       category: 'Category',
       noCategory: 'No category',
+      // An archived account or category the transaction already uses.
+      archived: '{{name}} (archived)',
       description: 'Description',
       create: 'Add',
       noAccounts: 'Every transaction belongs to an account. Create an account first.',
