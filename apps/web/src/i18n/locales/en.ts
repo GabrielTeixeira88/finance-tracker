@@ -7,6 +7,7 @@ export const en: Messages = {
     cancel: 'Cancel',
     save: 'Save',
     edit: 'Edit',
+    delete: 'Delete',
     archive: 'Archive',
     restore: 'Restore',
     editNamed: 'Edit {{name}}',
@@ -58,6 +59,7 @@ export const en: Messages = {
       create: 'Add',
       noAccounts: 'Every transaction belongs to an account. Create an account first.',
       goToAccounts: 'Go to Accounts',
+      deleteConfirm: 'Delete this transaction? This can’t be undone.',
     },
   },
   accounts: {

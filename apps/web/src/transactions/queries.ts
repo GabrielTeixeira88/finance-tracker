@@ -5,6 +5,7 @@ import type {
 } from '@finance-tracker/core';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApi } from '../api/api-context.tsx';
+import { ApiError } from '../api/client.ts';
 
 export const TRANSACTIONS_KEY = ['transactions'] as const;
 
@@ -16,6 +17,22 @@ export function useTransactions(filters: Omit<ListTransactionsQuery, 'cursor'> =
     queryFn: ({ pageParam }) => api.transactions.list({ ...filters, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+}
+
+export function useDeleteTransaction() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        await api.transactions.delete(id);
+      } catch (error) {
+        // Already deleted, say in another tab: it is gone, as asked.
+        if (!(error instanceof ApiError && error.code === 'not_found')) throw error;
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY }),
   });
 }
 

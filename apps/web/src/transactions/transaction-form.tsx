@@ -7,7 +7,9 @@ import {
   type Transaction,
   type TransactionKind,
 } from '@finance-tracker/core';
-import { type FormEvent, useId, useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import { type FormEvent, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ApiError } from '../api/client.ts';
@@ -19,6 +21,7 @@ import { TextField } from '../components/text-field.tsx';
 import { localToday } from '../i18n/format-day.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
 import { amountText } from './amount-text.ts';
+import { DeleteConfirmation } from './delete-confirmation.tsx';
 import { useSaveTransaction } from './queries.ts';
 
 /** The kinds people choose between. An opening balance keeps its kind. */
@@ -68,6 +71,8 @@ export function TransactionForm({
   const [description, setDescription] = useState(transaction?.description ?? '');
   const [errors, setErrors] = useState<{ amount?: string; date?: string }>({});
   const save = useSaveTransaction(transaction);
+  const [deleting, setDeleting] = useState(false);
+  const deleteRef = useRef<HTMLButtonElement>(null);
 
   if (accountChoices.length === 0) return <NoAccounts onDone={onDone} />;
 
@@ -95,6 +100,12 @@ export function TransactionForm({
     if (categories.find((category) => category.id === categoryId)?.kind !== next) {
       setCategoryId('');
     }
+  }
+
+  /** Backs out of deleting, returning the focus to the button that asked. */
+  function keep() {
+    flushSync(() => setDeleting(false));
+    deleteRef.current?.focus();
   }
 
   function submit(event: FormEvent) {
@@ -212,12 +223,24 @@ export function TransactionForm({
         </p>
       )}
 
-      <div className="mt-2 flex justify-end gap-2">
-        <Button onClick={onDone}>{t('common.cancel')}</Button>
-        <Button type="submit" variant="primary" disabled={save.isPending}>
-          {transaction ? t('common.save') : t('transactions.form.create')}
-        </Button>
-      </div>
+      {deleting && transaction ? (
+        <DeleteConfirmation transaction={transaction} onCancel={keep} onDeleted={onDone} />
+      ) : (
+        <div className="mt-2 flex gap-2">
+          {transaction && (
+            <Button ref={deleteRef} variant="ghost" onClick={() => setDeleting(true)}>
+              <Trash2 aria-hidden className="size-4" />
+              {t('common.delete')}
+            </Button>
+          )}
+          <div className="ml-auto flex gap-2">
+            <Button onClick={onDone}>{t('common.cancel')}</Button>
+            <Button type="submit" variant="primary" disabled={save.isPending}>
+              {transaction ? t('common.save') : t('transactions.form.create')}
+            </Button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }
