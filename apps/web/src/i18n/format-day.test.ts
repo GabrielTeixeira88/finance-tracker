@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDay } from './format-day.ts';
+import { formatDay, localToday } from './format-day.ts';
 
 describe('formatDay', () => {
   it('writes the day in full, in the given language', () => {
@@ -10,5 +10,13 @@ describe('formatDay', () => {
   it('keeps the first day of the year in its own year', () => {
     // A local-time reading west of UTC would show 31 December 2025.
     expect(formatDay('2026-01-01', 'pt-BR')).toBe('quinta-feira, 1 de janeiro de 2026');
+  });
+});
+
+describe('localToday', () => {
+  it('gives the local calendar day, not the UTC one', () => {
+    // 23:30 on 7 December in local time, whatever the time zone.
+    expect(localToday(new Date(2026, 11, 7, 23, 30))).toBe('2026-12-07');
+    expect(localToday(new Date(2026, 0, 1, 0, 5))).toBe('2026-01-01');
   });
 });

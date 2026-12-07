@@ -12,3 +12,9 @@ export function formatDay(day: string, language: string): string {
   }
   return formatter.format(new Date(`${day}T00:00:00Z`));
 }
+
+/** The calendar day it is now where the person is, such as "2026-12-07". */
+export function localToday(now = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
