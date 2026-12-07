@@ -1,4 +1,10 @@
 export const ptBR = {
+  common: {
+    loading: 'Carregando…',
+    retry: 'Tentar de novo',
+    cancel: 'Cancelar',
+    save: 'Salvar',
+  },
   layout: {
     mainMenu: 'Menu principal',
     menu: 'Menu',
