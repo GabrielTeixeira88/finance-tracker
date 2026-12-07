@@ -1,25 +1,65 @@
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowLeftRight, Plus } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAccounts } from '../accounts/queries.ts';
 import { errorMessage } from '../api/error-message.ts';
 import { useCategories } from '../categories/queries.ts';
 import { Button } from '../components/button.tsx';
+import { Dialog } from '../components/dialog.tsx';
 import { FIELD_ERROR_CLASS } from '../components/form-styles.ts';
 import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
 import { PageHeader } from '../components/page-header.tsx';
 import { useTransactions } from './queries.ts';
+import { TransactionForm } from './transaction-form.tsx';
 import { TransactionList } from './transaction-list.tsx';
 
 export function TransactionsPage() {
   const { t } = useTranslation();
+  const [adding, setAdding] = useState(false);
 
   return (
     <>
-      <PageHeader title={t('transactions.title')} description={t('transactions.description')} />
+      <PageHeader
+        title={t('transactions.title')}
+        description={t('transactions.description')}
+        actions={
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            <Plus aria-hidden className="size-4" />
+            {t('transactions.new')}
+          </Button>
+        }
+      />
       <TransactionsContent />
+
+      <Dialog
+        open={adding}
+        onClose={() => setAdding(false)}
+        title={t('transactions.form.createTitle')}
+      >
+        <NewTransaction onDone={() => setAdding(false)} />
+      </Dialog>
     </>
   );
+}
+
+/** The form, once the accounts and categories it offers have loaded. */
+function NewTransaction({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation();
+  const accounts = useAccounts();
+  const categories = useCategories();
+
+  if (accounts.isError || categories.isError) {
+    const retry = () => {
+      if (accounts.isError) void accounts.refetch();
+      if (categories.isError) void categories.refetch();
+    };
+    return <LoadError error={accounts.error ?? categories.error} onRetry={retry} />;
+  }
+  if (!accounts.data || !categories.data) {
+    return <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>;
+  }
+  return <TransactionForm accounts={accounts.data} categories={categories.data} onDone={onDone} />;
 }
 
 function TransactionsContent() {
