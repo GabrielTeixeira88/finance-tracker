@@ -32,7 +32,10 @@ Steps to the first usable version (MVP), in order:
 - [ ] Transfers between accounts
 - [ ] Dashboard: balances, monthly income and expenses, spending by category
 - [ ] Nubank import (CSV and OFX), with a preview and duplicate detection
+- [ ] Pluggy sync: optional import from connected banks, with the same preview and duplicate
+      checks
 - [ ] Everyday use: one command that runs the built app, plus backups
+- [ ] Demo: one command that opens the app filled with invented data, kept apart from real data
 - [ ] Release v0.1.0
 
 After the MVP: a Docker image for self-hosting, investments and fixed income (CDB, Tesouro
@@ -109,8 +112,9 @@ dados financeiros ficam com você: sem banco de dados na nuvem, sem cadastro e s
 - Os dados ficam em um único arquivo SQLite na pasta de dados do seu usuário (no Windows,
   `%APPDATA%\finance-tracker`).
 - O projeto está no começo: a estrutura está pronta e as funcionalidades (contas,
-  transações, painel, importação do Nubank, investimentos e renda fixa) estão sendo
-  construídas em pull requests pequenos.
+  transações, painel, importação do Nubank, conexão com bancos pelo Pluggy, uma demonstração
+  com dados fictícios e, depois, investimentos e renda fixa) estão sendo construídas em pull
+  requests pequenos.
 
 Para rodar localmente, instale o Node.js 26 e o pnpm 12, e depois execute `pnpm install` e
 `pnpm dev`. O app abre em <http://127.0.0.1:5173>.
