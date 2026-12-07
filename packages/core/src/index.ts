@@ -15,6 +15,7 @@ export {
   type CategoryKind,
   type CreateCategoryInput,
   createCategoryInput,
+  isCategoryKind,
   type NewCategory,
   updateCategoryInput,
 } from './categories.ts';

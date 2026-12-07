@@ -4,6 +4,10 @@ import { z } from 'zod';
 export const CATEGORY_KINDS = ['expense', 'income'] as const;
 export type CategoryKind = (typeof CATEGORY_KINDS)[number];
 
+export function isCategoryKind(value: unknown): value is CategoryKind {
+  return CATEGORY_KINDS.some((kind) => kind === value);
+}
+
 export interface Category {
   id: string;
   name: string;
