@@ -1,6 +1,18 @@
 import type { Messages } from './pt-BR.ts';
 
 export const en: Messages = {
+  common: {
+    loading: 'Loading…',
+    retry: 'Try again',
+    cancel: 'Cancel',
+    save: 'Save',
+    edit: 'Edit',
+    archive: 'Archive',
+    restore: 'Restore',
+    editNamed: 'Edit {{name}}',
+    archiveNamed: 'Archive {{name}}',
+    restoreNamed: 'Restore {{name}}',
+  },
   layout: {
     mainMenu: 'Main menu',
     menu: 'Menu',
@@ -8,11 +20,64 @@ export const en: Messages = {
   },
   nav: {
     overview: 'Overview',
+    accounts: 'Accounts',
+    categories: 'Categories',
     settings: 'Settings',
   },
   overview: {
     title: 'Overview',
     empty: 'Your accounts and transactions will show up here.',
+  },
+  accounts: {
+    title: 'Accounts',
+    description: 'Bank accounts, credit cards and wallets.',
+    new: 'New account',
+    noActive: 'No active accounts.',
+    empty: {
+      title: 'No accounts yet',
+      description: 'Create one for each bank, card or wallet you use.',
+    },
+    archived: {
+      title: 'Archived',
+      description: 'Archived accounts leave the lists, but their history is kept.',
+    },
+    types: {
+      checking: 'Checking',
+      savings: 'Savings',
+      credit_card: 'Credit card',
+      cash: 'Cash',
+      other: 'Other',
+    },
+    form: {
+      createTitle: 'New account',
+      editTitle: 'Edit account',
+      name: 'Name',
+      type: 'Type',
+      nameRequired: 'Enter a name.',
+      create: 'Create account',
+    },
+  },
+  categories: {
+    title: 'Categories',
+    description: 'Group income and expenses to see where money comes from and where it goes.',
+    add: 'New',
+    kinds: { expense: 'Expenses', income: 'Income' },
+    kind: { expense: 'Expense', income: 'Income' },
+    new: { expense: 'New expense category', income: 'New income category' },
+    none: { expense: 'No expense categories.', income: 'No income categories.' },
+    archived: {
+      title: 'Archived',
+      description:
+        'Archived categories aren’t offered for new transactions, but old transactions keep them.',
+    },
+    form: {
+      editTitle: 'Edit category',
+      name: 'Name',
+      nameRequired: 'Enter a name.',
+      kindFixed:
+        'A category can’t switch between expense and income, so old transactions keep their meaning.',
+      create: 'Create category',
+    },
   },
   settings: {
     title: 'Settings',
@@ -21,6 +86,14 @@ export const en: Messages = {
       label: 'Language',
       description: 'The language of the app’s text.',
     },
+  },
+  errors: {
+    network: 'Couldn’t reach the server. Check that it’s running.',
+    unexpected: 'Something went wrong. Please try again.',
+    invalid_input: 'Some fields are invalid.',
+    not_found: 'We couldn’t find that item.',
+    account_name_taken: 'An account with that name already exists.',
+    category_name_taken: 'A category of this kind already has that name.',
   },
   notFound: {
     title: 'Page not found',

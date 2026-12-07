@@ -27,7 +27,7 @@ Steps to the first usable version (MVP), in order:
 - [x] Database: SQLite, migrations, transactions
 - [x] Accounts API
 - [x] Categories API
-- [ ] App layout, with screens for accounts and categories
+- [x] App layout, with screens for accounts and categories
 - [ ] Transactions: income and expenses, opening balances and account balances
 - [ ] Transfers between accounts
 - [ ] Dashboard: balances, monthly income and expenses, spending by category
@@ -43,13 +43,13 @@ Direto), and budgets.
 
 ## Tech stack
 
-| Area     | Choice                                         |
-| -------- | ---------------------------------------------- |
-| Language | TypeScript (strict) everywhere                 |
-| Server   | Node.js 26 and [Hono](https://hono.dev)        |
-| Web      | React 19, Vite, Tailwind CSS, i18next          |
-| Database | SQLite, built into Node.js (`node:sqlite`)     |
-| Tooling  | pnpm workspaces, Biome, Vitest, GitHub Actions |
+| Area     | Choice                                                              |
+| -------- | ------------------------------------------------------------------- |
+| Language | TypeScript (strict) everywhere                                      |
+| Server   | Node.js 26 and [Hono](https://hono.dev)                             |
+| Web      | React 19, Vite, Tailwind CSS, React Router, TanStack Query, i18next |
+| Database | SQLite, built into Node.js (`node:sqlite`)                          |
+| Tooling  | pnpm workspaces, Biome, Vitest, GitHub Actions                      |
 
 The reasons behind these choices are in [docs/decisions.md](docs/decisions.md).
 

@@ -4,7 +4,7 @@ import { renderApp } from '../test-support.tsx';
 
 describe('SettingsPage', () => {
   it('switches the app to English and remembers the choice', async () => {
-    const { user } = renderApp('/settings');
+    const { user } = await renderApp('/settings');
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Idioma' }), 'English');
 

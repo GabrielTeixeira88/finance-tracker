@@ -4,6 +4,16 @@ import { changeLanguage, DEFAULT_LANGUAGE, initI18n } from './i18n/index.ts';
 
 await initI18n(DEFAULT_LANGUAGE);
 
+// jsdom has the <dialog> element but not its methods.
+const dialogMethods = HTMLDialogElement.prototype as Partial<HTMLDialogElement>;
+dialogMethods.showModal ??= function showModal(this: HTMLDialogElement) {
+  this.open = true;
+};
+dialogMethods.close ??= function close(this: HTMLDialogElement) {
+  this.open = false;
+  this.dispatchEvent(new Event('close'));
+};
+
 afterEach(async () => {
   cleanup();
   await changeLanguage(DEFAULT_LANGUAGE);
