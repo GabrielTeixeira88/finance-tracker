@@ -91,3 +91,18 @@ plain SQL and no ORM, which also means no native module to install.
 - Migrations are numbered `.sql` files that run in order, each in its own transaction. The
   database's `user_version` records the last one applied. An applied migration is never
   edited; changes go in a new file.
+
+## 9. Web interface building blocks
+
+_2026-12-07_
+
+- **Routing:** React Router, with real paths such as `/settings` rather than `#/settings`.
+  Paths stay in English and the menu shows translated names. When the server starts serving
+  the built app, it must answer unknown paths with `index.html` so the router can handle them.
+- **No component library.** Forms, menus and dialogs use native HTML elements (`<select>`,
+  `<dialog>`) styled with Tailwind. They are accessible without extra code and keep the app
+  small. A headless library can be added later for controls HTML lacks, such as a searchable
+  list, as its own decision.
+- **Icons:** [Lucide](https://lucide.dev) (ISC license), imported one icon at a time.
+- **Look:** one accent color (indigo for now), defined in `apps/web/src/styles.css`, with green
+  and red kept for money in and out. Light and dark mode follow the system setting.
