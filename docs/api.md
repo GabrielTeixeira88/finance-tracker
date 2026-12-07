@@ -133,5 +133,5 @@ A transaction is money coming into or going out of one account.
 | -------- | ----------------------- | -------------------------------------------------------------- | ------------------------------ |
 | `POST`   | `/api/transactions`     | `{ accountId, kind, date, amount, categoryId?, description? }` | `201` with the new transaction |
 | `GET`    | `/api/transactions/:id` |                                                                | The transaction                |
-| `PATCH`  | `/api/transactions/:id` | Any of the fields above; `kind` only as `income` or `expense`   | The updated transaction        |
+| `PATCH`  | `/api/transactions/:id` | Any of the fields above; `kind` only as `income` or `expense`  | The updated transaction        |
 | `DELETE` | `/api/transactions/:id` |                                                                | `204`, no body                 |
