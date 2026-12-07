@@ -1,0 +1,40 @@
+import { screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { renderApp } from '../test-support.tsx';
+
+function mainMenu() {
+  return within(screen.getByRole('navigation', { name: 'Menu principal' }));
+}
+
+describe('AppLayout', () => {
+  it('opens on the overview, in Brazilian Portuguese', () => {
+    renderApp();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Visão geral' })).toBeDefined();
+    expect(document.title).toBe('Visão geral · Finance Tracker');
+    expect(document.documentElement.lang).toBe('pt-BR');
+  });
+
+  it('moves between pages from the menu and marks the current one', async () => {
+    const { router, user } = renderApp();
+
+    await user.click(mainMenu().getByRole('link', { name: 'Configurações' }));
+
+    expect(router.state.location.pathname).toBe('/settings');
+    expect(screen.getByRole('heading', { level: 1, name: 'Configurações' })).toBeDefined();
+    expect(document.title).toBe('Configurações · Finance Tracker');
+    expect(mainMenu().getByRole('link', { current: 'page' }).textContent).toBe('Configurações');
+  });
+
+  it('opens and closes the phone menu', async () => {
+    const { user } = renderApp();
+    const button = screen.getByRole('button', { name: 'Menu' });
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    await user.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+
+    await user.click(mainMenu().getByRole('link', { name: 'Configurações' }));
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+});

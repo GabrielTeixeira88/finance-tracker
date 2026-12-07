@@ -1,0 +1,16 @@
+import type { RouteObject } from 'react-router';
+import { AppLayout } from './layout/app-layout.tsx';
+import { OverviewPage } from './overview/overview-page.tsx';
+import { SettingsPage } from './settings/settings-page.tsx';
+
+/** Every page of the app. Paths stay in English; the menu shows translated names. */
+export const routes: RouteObject[] = [
+  {
+    path: '/',
+    Component: AppLayout,
+    children: [
+      { index: true, Component: OverviewPage },
+      { path: 'settings', Component: SettingsPage },
+    ],
+  },
+];

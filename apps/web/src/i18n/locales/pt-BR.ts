@@ -1,10 +1,24 @@
 export const ptBR = {
-  language: {
-    label: 'Idioma',
+  layout: {
+    mainMenu: 'Menu principal',
+    menu: 'Menu',
+    skipToContent: 'Pular para o conteúdo',
+  },
+  nav: {
+    overview: 'Visão geral',
+    settings: 'Configurações',
   },
   overview: {
     title: 'Visão geral',
     empty: 'Suas contas e transações aparecerão aqui.',
+  },
+  settings: {
+    title: 'Configurações',
+    description: 'Estas preferências ficam salvas neste navegador.',
+    language: {
+      label: 'Idioma',
+      description: 'O idioma dos textos do app.',
+    },
   },
 };
 
