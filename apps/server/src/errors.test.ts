@@ -1,7 +1,14 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { describe, expect, it, vi } from 'vitest';
-import { AppError, handleError, handleNotFound, parseBody } from './errors.ts';
+import {
+  AppError,
+  type ErrorBody,
+  handleError,
+  handleNotFound,
+  parseBody,
+  parseQuery,
+} from './errors.ts';
 
 /** Accepts `{ name: string }`, like a tiny Zod schema. */
 const nameSchema = {
@@ -28,7 +35,8 @@ function testApp() {
     .get('/teapot', () => {
       throw new HTTPException(418, { message: 'Short and stout' });
     })
-    .post('/echo', async (c) => c.json(await parseBody(c, nameSchema)));
+    .post('/echo', async (c) => c.json(await parseBody(c, nameSchema)))
+    .get('/search', (c) => c.json(parseQuery(c, nameSchema)));
   app.onError(handleError);
   app.notFound(handleNotFound);
   return app;
@@ -106,5 +114,16 @@ describe('parseBody', () => {
         issues: [{ path: 'owner.name', message: 'Expected a string' }],
       },
     });
+  });
+});
+
+describe('parseQuery', () => {
+  it('validates the query string', async () => {
+    const valid = await testApp().request('/search?name=Nubank&name=ignored');
+    const invalid = await testApp().request('/search');
+
+    expect(await valid.json()).toEqual({ name: 'Nubank' });
+    expect(invalid.status).toBe(400);
+    expect(((await invalid.json()) as ErrorBody).error.code).toBe('invalid_input');
   });
 });

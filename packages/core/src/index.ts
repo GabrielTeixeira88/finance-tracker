@@ -20,6 +20,7 @@ export {
   updateCategoryInput,
 } from './categories.ts';
 export { formatMoney } from './format.ts';
+export { currencyCodes, isoDate, moneyInput } from './inputs.ts';
 export {
   CURRENCIES,
   type Currency,
@@ -30,3 +31,26 @@ export {
   MoneyError,
   type MoneyJSON,
 } from './money.ts';
+export {
+  type AccountBalance,
+  type BalancesQuery,
+  balancesQuery,
+  type CreateTransactionInput,
+  createTransactionInput,
+  DEFAULT_PAGE_SIZE,
+  type ListTransactionsQuery,
+  listTransactionsQuery,
+  MAX_PAGE_SIZE,
+  type NewTransaction,
+  type RuleIssue,
+  TRANSACTION_KINDS,
+  type Transaction,
+  type TransactionChanges,
+  type TransactionDraft,
+  type TransactionFilters,
+  type TransactionKind,
+  type TransactionPage,
+  transactionRuleIssues,
+  type UpdateTransactionInput,
+  updateTransactionInput,
+} from './transactions.ts';
