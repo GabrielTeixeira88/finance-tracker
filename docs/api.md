@@ -143,7 +143,9 @@ A transaction is money coming into or going out of one account.
 
 ```jsonc
 {
-  "items": [/* up to `limit` transactions, as above */],
+  "items": [
+    /* up to `limit` transactions, as above */
+  ],
   "nextCursor": "MjAyNi0xMi0wN18wMWEyNTE1Mi04YzQx…"
 }
 ```
