@@ -19,6 +19,7 @@ export const ptBR = {
   },
   nav: {
     overview: 'Visão geral',
+    transactions: 'Transações',
     accounts: 'Contas',
     categories: 'Categorias',
     settings: 'Configurações',
@@ -26,6 +27,17 @@ export const ptBR = {
   overview: {
     title: 'Visão geral',
     empty: 'Suas contas e transações aparecerão aqui.',
+  },
+  transactions: {
+    title: 'Transações',
+    description: 'Tudo o que entrou e saiu das suas contas.',
+    loadMore: 'Carregar mais',
+    empty: {
+      title: 'Nenhuma transação ainda',
+      description:
+        'As receitas e despesas que você lançar aparecem aqui, das mais recentes para as mais antigas.',
+    },
+    kinds: { income: 'Receita', expense: 'Despesa', opening_balance: 'Saldo inicial' },
   },
   accounts: {
     title: 'Contas',

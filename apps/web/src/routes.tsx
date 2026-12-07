@@ -5,6 +5,7 @@ import { AppLayout } from './layout/app-layout.tsx';
 import { NotFoundPage } from './layout/not-found-page.tsx';
 import { OverviewPage } from './overview/overview-page.tsx';
 import { SettingsPage } from './settings/settings-page.tsx';
+import { TransactionsPage } from './transactions/transactions-page.tsx';
 
 /** Every page of the app. Paths stay in English; the menu shows translated names. */
 export const routes: RouteObject[] = [
@@ -13,6 +14,7 @@ export const routes: RouteObject[] = [
     Component: AppLayout,
     children: [
       { index: true, Component: OverviewPage },
+      { path: 'transactions', Component: TransactionsPage },
       { path: 'accounts', Component: AccountsPage },
       { path: 'categories', Component: CategoriesPage },
       { path: 'settings', Component: SettingsPage },
