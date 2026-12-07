@@ -3,13 +3,21 @@ import type {
   ListTransactionsQuery,
   Transaction,
 } from '@finance-tracker/core';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useApi } from '../api/api-context.tsx';
 import { ApiError } from '../api/client.ts';
 
 export const TRANSACTIONS_KEY = ['transactions'] as const;
 
-/** Transactions newest first, a page at a time. `fetchNextPage` loads the next one. */
+/**
+ * Transactions newest first, a page at a time. `fetchNextPage` loads the next one.
+ * When the filters change, the previous list stays, as placeholder data, until the new one loads.
+ */
 export function useTransactions(filters: Omit<ListTransactionsQuery, 'cursor'> = {}) {
   const api = useApi();
   return useInfiniteQuery({
@@ -17,6 +25,7 @@ export function useTransactions(filters: Omit<ListTransactionsQuery, 'cursor'> =
     queryFn: ({ pageParam }) => api.transactions.list({ ...filters, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
   });
 }
 
