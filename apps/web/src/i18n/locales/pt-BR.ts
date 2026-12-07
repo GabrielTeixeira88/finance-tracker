@@ -1,4 +1,17 @@
 export const ptBR = {
+  common: {
+    loading: 'Carregando…',
+    retry: 'Tentar de novo',
+    cancel: 'Cancelar',
+    save: 'Salvar',
+    edit: 'Editar',
+    archive: 'Arquivar',
+    restore: 'Reativar',
+    // Read by screen readers, so each row's buttons say which item they act on.
+    editNamed: 'Editar {{name}}',
+    archiveNamed: 'Arquivar {{name}}',
+    restoreNamed: 'Reativar {{name}}',
+  },
   layout: {
     mainMenu: 'Menu principal',
     menu: 'Menu',
@@ -6,11 +19,64 @@ export const ptBR = {
   },
   nav: {
     overview: 'Visão geral',
+    accounts: 'Contas',
+    categories: 'Categorias',
     settings: 'Configurações',
   },
   overview: {
     title: 'Visão geral',
     empty: 'Suas contas e transações aparecerão aqui.',
+  },
+  accounts: {
+    title: 'Contas',
+    description: 'Contas bancárias, cartões de crédito e carteiras.',
+    new: 'Nova conta',
+    noActive: 'Nenhuma conta ativa.',
+    empty: {
+      title: 'Nenhuma conta ainda',
+      description: 'Crie uma conta para cada banco, cartão ou carteira que você usa.',
+    },
+    archived: {
+      title: 'Arquivadas',
+      description: 'Contas arquivadas saem das listas, mas o histórico delas continua guardado.',
+    },
+    types: {
+      checking: 'Conta corrente',
+      savings: 'Poupança',
+      credit_card: 'Cartão de crédito',
+      cash: 'Dinheiro',
+      other: 'Outra',
+    },
+    form: {
+      createTitle: 'Nova conta',
+      editTitle: 'Editar conta',
+      name: 'Nome',
+      type: 'Tipo',
+      nameRequired: 'Informe um nome.',
+      create: 'Criar conta',
+    },
+  },
+  categories: {
+    title: 'Categorias',
+    description: 'Agrupe receitas e despesas para ver de onde vem e para onde vai o dinheiro.',
+    add: 'Nova',
+    kinds: { expense: 'Despesas', income: 'Receitas' },
+    kind: { expense: 'Despesa', income: 'Receita' },
+    new: { expense: 'Nova categoria de despesa', income: 'Nova categoria de receita' },
+    none: { expense: 'Nenhuma categoria de despesa.', income: 'Nenhuma categoria de receita.' },
+    archived: {
+      title: 'Arquivadas',
+      description:
+        'Categorias arquivadas não aparecem ao lançar transações, mas as transações antigas continuam com elas.',
+    },
+    form: {
+      editTitle: 'Editar categoria',
+      name: 'Nome',
+      nameRequired: 'Informe um nome.',
+      kindFixed:
+        'Uma categoria não muda entre despesa e receita, para não alterar o sentido das transações antigas.',
+      create: 'Criar categoria',
+    },
   },
   settings: {
     title: 'Configurações',
@@ -19,6 +85,14 @@ export const ptBR = {
       label: 'Idioma',
       description: 'O idioma dos textos do app.',
     },
+  },
+  errors: {
+    network: 'Não foi possível falar com o servidor. Verifique se ele está rodando.',
+    unexpected: 'Algo deu errado. Tente de novo.',
+    invalid_input: 'Alguns campos estão inválidos.',
+    not_found: 'Não encontramos esse item.',
+    account_name_taken: 'Já existe uma conta com esse nome.',
+    category_name_taken: 'Já existe uma categoria desse tipo com esse nome.',
   },
   notFound: {
     title: 'Página não encontrada',

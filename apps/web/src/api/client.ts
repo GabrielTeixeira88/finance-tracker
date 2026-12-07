@@ -1,0 +1,110 @@
+import type {
+  Account,
+  AccountChanges,
+  Category,
+  CategoryChanges,
+  CategoryKind,
+  CreateAccountInput,
+  CreateCategoryInput,
+} from '@finance-tracker/core';
+
+export interface ApiIssue {
+  path: string;
+  message: string;
+}
+
+/** An error answer from the API. `code` never changes, so the app can translate it. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly issues: ApiIssue[];
+
+  constructor(status: number, code: string, message: string, issues: ApiIssue[] = []) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.issues = issues;
+  }
+}
+
+/** The server could not be reached at all, for example because it is not running. */
+export class NetworkError extends Error {
+  constructor(options?: ErrorOptions) {
+    super('Could not reach the server', options);
+    this.name = 'NetworkError';
+  }
+}
+
+/** Sends one request. The browser's `fetch` by default; tests pass the real API in memory. */
+export type Send = (path: string, init: RequestInit) => Promise<Response>;
+
+const browserFetch: Send = (path, init) => fetch(path, init);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+/** Adds the query string for the parameters that are set. */
+function withQuery(path: string, params: Record<string, string | boolean | undefined>): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== false) query.set(key, String(value));
+  }
+  return query.size > 0 ? `${path}?${query}` : path;
+}
+
+function toApiError(status: number, body: unknown): ApiError {
+  const error = isRecord(body) ? body.error : undefined;
+  if (isRecord(error) && typeof error.code === 'string' && typeof error.message === 'string') {
+    const issues = Array.isArray(error.issues) ? (error.issues as ApiIssue[]) : [];
+    return new ApiError(status, error.code, error.message, issues);
+  }
+  return new ApiError(status, 'unexpected_response', `Unexpected ${status} answer`);
+}
+
+export function createApi(send: Send = browserFetch) {
+  async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    let response: Response;
+    try {
+      response = await send(`/api${path}`, {
+        method,
+        headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (cause) {
+      throw new NetworkError({ cause });
+    }
+    const data: unknown = await response.json().catch(() => undefined);
+    if (!response.ok) throw toApiError(response.status, data);
+    return data as T;
+  }
+
+  const id = (value: string) => encodeURIComponent(value);
+
+  return {
+    accounts: {
+      list: ({ includeArchived = false } = {}) =>
+        request<Account[]>('GET', withQuery('/accounts', { includeArchived })),
+      get: (accountId: string) => request<Account>('GET', `/accounts/${id(accountId)}`),
+      create: (input: CreateAccountInput) => request<Account>('POST', '/accounts', input),
+      update: (accountId: string, changes: AccountChanges) =>
+        request<Account>('PATCH', `/accounts/${id(accountId)}`, changes),
+    },
+    categories: {
+      list: ({
+        kind,
+        includeArchived = false,
+      }: {
+        kind?: CategoryKind;
+        includeArchived?: boolean;
+      } = {}) => request<Category[]>('GET', withQuery('/categories', { kind, includeArchived })),
+      get: (categoryId: string) => request<Category>('GET', `/categories/${id(categoryId)}`),
+      create: (input: CreateCategoryInput) => request<Category>('POST', '/categories', input),
+      update: (categoryId: string, changes: CategoryChanges) =>
+        request<Category>('PATCH', `/categories/${id(categoryId)}`, changes),
+    },
+  };
+}
+
+export type Api = ReturnType<typeof createApi>;
