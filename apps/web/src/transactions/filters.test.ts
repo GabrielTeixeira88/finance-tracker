@@ -1,6 +1,6 @@
 import type { Account, Category } from '@finance-tracker/core';
 import { describe, expect, it } from 'vitest';
-import { filterParams, hasFilters, readFilters, withKind } from './filters.ts';
+import { filterParams, hasFilters, readFilters, withDay, withKind } from './filters.ts';
 
 const nubank = { id: 'acc-1', name: 'Nubank' } as Account;
 const groceries = { id: 'cat-1', name: 'Mercado', kind: 'expense' } as Category;
@@ -32,6 +32,21 @@ describe('readFilters', () => {
   it('keeps a category without a kind', () => {
     expect(read('category=cat-2')).toEqual({ categoryId: 'cat-2' });
   });
+
+  it('reads a period, which may be open at either end', () => {
+    expect(read('from=2026-12-01&to=2026-12-31')).toEqual({
+      from: '2026-12-01',
+      to: '2026-12-31',
+    });
+    expect(read('from=2026-12-01')).toEqual({ from: '2026-12-01' });
+    expect(read('to=2026-12-31')).toEqual({ to: '2026-12-31' });
+  });
+
+  it('leaves out days that are not calendar days, and a period that ends before it starts', () => {
+    expect(read('from=2026-02-30&to=yesterday')).toEqual({});
+    expect(read('from=0002-12-01')).toEqual({});
+    expect(read('from=2026-12-31&to=2026-12-01')).toEqual({});
+  });
 });
 
 describe('filterParams', () => {
@@ -43,7 +58,13 @@ describe('filterParams', () => {
   });
 
   it('round-trips through the address', () => {
-    const filters = { accountId: 'acc-1', categoryId: 'cat-1', kind: 'expense' } as const;
+    const filters = {
+      accountId: 'acc-1',
+      categoryId: 'cat-1',
+      kind: 'expense',
+      from: '2026-12-01',
+      to: '2026-12-31',
+    } as const;
     expect(read(filterParams(filters).toString())).toEqual(filters);
   });
 });
@@ -79,5 +100,25 @@ describe('withKind', () => {
       categoryId: 'cat-1',
       kind: undefined,
     });
+  });
+});
+
+describe('withDay', () => {
+  const december = { from: '2026-12-01', to: '2026-12-31' };
+
+  it('changes one end of the period', () => {
+    expect(withDay(december, 'from', '2026-12-10')).toEqual({
+      from: '2026-12-10',
+      to: '2026-12-31',
+    });
+    expect(withDay(december, 'to', undefined)).toEqual({ from: '2026-12-01', to: undefined });
+  });
+
+  it('moves the other end along when one passes it', () => {
+    expect(withDay(december, 'from', '2027-01-05')).toEqual({
+      from: '2027-01-05',
+      to: '2027-01-05',
+    });
+    expect(withDay(december, 'to', '2026-11-20')).toEqual({ from: '2026-11-20', to: '2026-11-20' });
   });
 });

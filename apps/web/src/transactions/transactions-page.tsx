@@ -12,7 +12,7 @@ import { FIELD_ERROR_CLASS } from '../components/form-styles.ts';
 import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
 import { PageHeader } from '../components/page-header.tsx';
-import { filterParams, hasFilters, readFilters, type TransactionListFilters } from './filters.ts';
+import { type FiltersChange, filterParams, hasFilters, readFilters } from './filters.ts';
 import { useTransactions } from './queries.ts';
 import { TransactionFilters } from './transaction-filters.tsx';
 import { TransactionForm } from './transaction-form.tsx';
@@ -121,7 +121,7 @@ function FilteredTransactions({ accounts, categories, onEdit }: FilteredTransact
   const filters = readFilters(params, accounts, categories);
   const filtered = hasFilters(filters);
   const transactions = useTransactions(filters);
-  const setFilters = (next: TransactionListFilters) => setParams(filterParams(next));
+  const setFilters: FiltersChange = (next, options) => setParams(filterParams(next), options);
 
   if (!transactions.data) {
     return transactions.isError ? (
