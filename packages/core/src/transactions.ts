@@ -102,9 +102,48 @@ export const updateTransactionInput = z
     message: 'Provide at least one field to change',
   });
 
+export const DEFAULT_PAGE_SIZE = 50;
+export const MAX_PAGE_SIZE = 200;
+
+/**
+ * Filters for the transaction list, read from the query string. `from` and `to` include
+ * their days. Pages go newest first; `cursor` is the previous page's `nextCursor`.
+ */
+export const listTransactionsQuery = z
+  .strictObject({
+    accountId: id.optional(),
+    categoryId: id.optional(),
+    kind: z.enum(TRANSACTION_KINDS).optional(),
+    from: isoDate.optional(),
+    to: isoDate.optional(),
+    limit: z.coerce
+      .number<number | string>()
+      .int()
+      .min(1)
+      .max(MAX_PAGE_SIZE)
+      .default(DEFAULT_PAGE_SIZE),
+    cursor: z.string().min(1).optional(),
+  })
+  .refine((query) => !(query.from && query.to && query.from > query.to), {
+    path: ['to'],
+    message: 'Expected a day on or after "from"',
+  });
+
+/** One page of the transaction list. `nextCursor` is null on the last page. */
+export interface TransactionPage {
+  items: Transaction[];
+  nextCursor: string | null;
+}
+
+/** Balances up to and including `date`, or of every transaction when it is left out. */
+export const balancesQuery = z.strictObject({ date: isoDate.optional() });
+
 /** What a client sends. */
 export type CreateTransactionInput = z.input<typeof createTransactionInput>;
 export type UpdateTransactionInput = z.input<typeof updateTransactionInput>;
+export type ListTransactionsQuery = z.input<typeof listTransactionsQuery>;
+export type BalancesQuery = z.input<typeof balancesQuery>;
 /** The validated values, with the amount read into Money. */
 export type NewTransaction = z.output<typeof createTransactionInput>;
 export type TransactionChanges = z.output<typeof updateTransactionInput>;
+export type TransactionFilters = z.output<typeof listTransactionsQuery>;
