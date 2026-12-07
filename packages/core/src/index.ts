@@ -30,3 +30,4 @@ export {
   MoneyError,
   type MoneyJSON,
 } from './money.ts';
+export { parseAmount } from './parse-amount.ts';
