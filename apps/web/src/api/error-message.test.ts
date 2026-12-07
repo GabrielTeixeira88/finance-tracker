@@ -11,6 +11,9 @@ describe('errorMessage', () => {
     const error = new ApiError(409, 'account_name_taken', 'Another account has that name');
 
     expect(errorMessage(error, t)).toBe('Já existe uma conta com esse nome.');
+    expect(errorMessage(new ApiError(409, 'category_name_taken', 'Taken'), t)).toBe(
+      'Já existe uma categoria desse tipo com esse nome.',
+    );
   });
 
   it('says when the server cannot be reached', () => {

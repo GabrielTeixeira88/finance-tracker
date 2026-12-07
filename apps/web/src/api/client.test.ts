@@ -25,6 +25,23 @@ describe('createApi', () => {
     expect(await api.accounts.get(created.id)).toEqual(archived);
   });
 
+  it('creates, filters and updates categories on the real API', async () => {
+    const api = realApi();
+
+    const groceries = await api.categories.create({ name: 'Mercado', kind: 'expense' });
+    await api.categories.create({ name: 'Salário', kind: 'income' });
+    const renamed = await api.categories.update(groceries.id, { name: 'Supermercado' });
+
+    expect(renamed).toMatchObject({ id: groceries.id, name: 'Supermercado', kind: 'expense' });
+    expect((await api.categories.list({ kind: 'income' })).map((c) => c.name)).toEqual(['Salário']);
+    expect((await api.categories.list()).map((c) => c.name)).toEqual(['Supermercado', 'Salário']);
+
+    await api.categories.update(groceries.id, { archived: true });
+    expect(await api.categories.list({ kind: 'expense' })).toEqual([]);
+    expect(await api.categories.list({ kind: 'expense', includeArchived: true })).toHaveLength(1);
+    expect(await api.categories.get(groceries.id)).toMatchObject({ archived: true });
+  });
+
   it('turns error answers into an ApiError with their code', async () => {
     const api = realApi();
     await api.accounts.create({ name: 'Nubank', type: 'checking' });

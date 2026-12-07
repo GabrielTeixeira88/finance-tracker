@@ -2,7 +2,12 @@ import type { TFunction } from 'i18next';
 import { ApiError, NetworkError } from './client.ts';
 
 /** API error codes with their own message. Any other failure gets a general one. */
-const TRANSLATED_CODES = ['invalid_input', 'not_found', 'account_name_taken'] as const;
+const TRANSLATED_CODES = [
+  'invalid_input',
+  'not_found',
+  'account_name_taken',
+  'category_name_taken',
+] as const;
 type TranslatedCode = (typeof TRANSLATED_CODES)[number];
 
 function isTranslated(code: string): code is TranslatedCode {

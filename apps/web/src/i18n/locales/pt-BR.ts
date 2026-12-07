@@ -20,6 +20,7 @@ export const ptBR = {
   nav: {
     overview: 'Visão geral',
     accounts: 'Contas',
+    categories: 'Categorias',
     settings: 'Configurações',
   },
   overview: {
@@ -55,6 +56,28 @@ export const ptBR = {
       create: 'Criar conta',
     },
   },
+  categories: {
+    title: 'Categorias',
+    description: 'Agrupe receitas e despesas para ver de onde vem e para onde vai o dinheiro.',
+    add: 'Nova',
+    kinds: { expense: 'Despesas', income: 'Receitas' },
+    kind: { expense: 'Despesa', income: 'Receita' },
+    new: { expense: 'Nova categoria de despesa', income: 'Nova categoria de receita' },
+    none: { expense: 'Nenhuma categoria de despesa.', income: 'Nenhuma categoria de receita.' },
+    archived: {
+      title: 'Arquivadas',
+      description:
+        'Categorias arquivadas não aparecem ao lançar transações, mas as transações antigas continuam com elas.',
+    },
+    form: {
+      editTitle: 'Editar categoria',
+      name: 'Nome',
+      nameRequired: 'Informe um nome.',
+      kindFixed:
+        'Uma categoria não muda entre despesa e receita, para não alterar o sentido das transações antigas.',
+      create: 'Criar categoria',
+    },
+  },
   settings: {
     title: 'Configurações',
     description: 'Estas preferências ficam salvas neste navegador.',
@@ -69,6 +92,7 @@ export const ptBR = {
     invalid_input: 'Alguns campos estão inválidos.',
     not_found: 'Não encontramos esse item.',
     account_name_taken: 'Já existe uma conta com esse nome.',
+    category_name_taken: 'Já existe uma categoria desse tipo com esse nome.',
   },
   notFound: {
     title: 'Página não encontrada',

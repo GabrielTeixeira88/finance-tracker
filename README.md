@@ -27,7 +27,7 @@ Steps to the first usable version (MVP), in order:
 - [x] Database: SQLite, migrations, transactions
 - [x] Accounts API
 - [x] Categories API
-- [ ] App layout, with screens for accounts and categories
+- [x] App layout, with screens for accounts and categories
 - [ ] Transactions: income and expenses, opening balances and account balances
 - [ ] Transfers between accounts
 - [ ] Dashboard: balances, monthly income and expenses, spending by category
