@@ -1,4 +1,3 @@
-import { randomUUIDv7 } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import {
   type AccountBalance,
@@ -14,6 +13,7 @@ import {
   transactionRuleIssues,
 } from '@finance-tracker/core';
 import { guardUnique } from '../db/errors.ts';
+import { newId } from '../db/ids.ts';
 import { transaction as atomically } from '../db/transaction.ts';
 import { AppError, notFound } from '../errors.ts';
 
@@ -149,8 +149,8 @@ function decodeCursor(cursor: string): { date: string; id: string } {
 
 /**
  * Newest first. Transactions on the same day keep the order they were created in, since ids
- * are UUIDv7. Each page starts after the previous page's last transaction (keyset pagination),
- * so adding or deleting transactions never repeats or skips one.
+ * sort that way (see db/ids.ts). Each page starts after the previous page's last transaction
+ * (keyset pagination), so adding or deleting transactions never repeats or skips one.
  */
 export function listTransactions(db: DatabaseSync, filters: TransactionFilters): TransactionPage {
   const conditions: string[] = [];
@@ -214,7 +214,7 @@ export function createTransaction(
   input: NewTransaction,
   now = new Date(),
 ): Transaction {
-  const id = randomUUIDv7();
+  const id = newId();
   const timestamp = now.toISOString();
   return atomically(db, () => {
     checkRules(input);

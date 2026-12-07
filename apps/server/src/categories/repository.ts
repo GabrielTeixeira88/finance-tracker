@@ -1,7 +1,7 @@
-import { randomUUIDv7 } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { Category, CategoryChanges, CategoryKind, NewCategory } from '@finance-tracker/core';
 import { guardUnique } from '../db/errors.ts';
+import { newId } from '../db/ids.ts';
 import { AppError, notFound } from '../errors.ts';
 
 interface CategoryRow {
@@ -60,7 +60,7 @@ export function getCategory(db: DatabaseSync, id: string): Category {
 }
 
 export function createCategory(db: DatabaseSync, input: NewCategory, now = new Date()): Category {
-  const id = randomUUIDv7();
+  const id = newId();
   const timestamp = now.toISOString();
   guardUnique(
     () =>
