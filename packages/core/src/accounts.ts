@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { currencyCodes } from './inputs.ts';
+import { currencyCodes, isoDate, moneyInput } from './inputs.ts';
 import type { Currency } from './money.ts';
 
 export const ACCOUNT_TYPES = ['checking', 'savings', 'credit_card', 'cash', 'other'] as const;
@@ -22,6 +22,12 @@ export const createAccountInput = z.strictObject({
   name: accountName,
   type: z.enum(ACCOUNT_TYPES),
   currency: z.enum(currencyCodes).default('BRL'),
+  /**
+   * What the account held before its first recorded transaction, saved with the account as its
+   * opening balance, under the same rules as any transaction. It can be negative, such as a
+   * card bill.
+   */
+  openingBalance: z.strictObject({ date: isoDate, amount: moneyInput }).optional(),
 });
 
 /** The currency cannot change: existing amounts would silently mean something else. */

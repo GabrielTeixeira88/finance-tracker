@@ -60,13 +60,32 @@ Balances are not stored; they are calculated from transactions (see [Balances](#
 - `currency` is `BRL` (the only supported currency for now) and cannot change.
 - Names are 1 to 100 characters, trimmed, and unique regardless of letter case.
 
-| Method  | Path                                 | Body                              | Answer                      |
-| ------- | ------------------------------------ | --------------------------------- | --------------------------- |
-| `GET`   | `/api/accounts`                      |                                   | Active accounts, by name    |
-| `GET`   | `/api/accounts?includeArchived=true` |                                   | All accounts, archived last |
-| `POST`  | `/api/accounts`                      | `{ name, type, currency? }`       | `201` with the new account  |
-| `GET`   | `/api/accounts/:id`                  |                                   | The account                 |
-| `PATCH` | `/api/accounts/:id`                  | Any of `{ name, type, archived }` | The updated account         |
+| Method  | Path                                 | Body                                         | Answer                      |
+| ------- | ------------------------------------ | -------------------------------------------- | --------------------------- |
+| `GET`   | `/api/accounts`                      |                                              | Active accounts, by name    |
+| `GET`   | `/api/accounts?includeArchived=true` |                                              | All accounts, archived last |
+| `POST`  | `/api/accounts`                      | `{ name, type, currency?, openingBalance? }` | `201` with the new account  |
+| `GET`   | `/api/accounts/:id`                  |                                              | The account                 |
+| `PATCH` | `/api/accounts/:id`                  | Any of `{ name, type, archived }`            | The updated account         |
+
+### Opening balance
+
+An account can be created with what it held before its first recorded transaction:
+
+```json
+{
+  "name": "Cartão Nubank",
+  "type": "credit_card",
+  "openingBalance": {
+    "date": "2026-12-01",
+    "amount": { "amount": "-1338.67", "currency": "BRL" }
+  }
+}
+```
+
+It is saved as the account's `opening_balance` transaction (see [Transactions](#transactions)),
+under the same rules: any sign, the account's currency. The account and its opening balance
+are saved together, or not at all. To change it later, edit that transaction.
 
 ## Categories
 

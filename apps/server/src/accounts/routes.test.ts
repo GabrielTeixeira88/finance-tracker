@@ -1,4 +1,4 @@
-import type { Account } from '@finance-tracker/core';
+import type { Account, AccountBalance, TransactionPage } from '@finance-tracker/core';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
 import type { ErrorBody } from '../errors.ts';
@@ -25,7 +25,12 @@ function setup() {
     return (await call<Account[]>('GET', query)).body.map((account) => account.name);
   }
 
-  return { call, create, names };
+  /** Reads another part of the API, such as the transactions an account creation added. */
+  async function get<T>(path: string) {
+    return (await (await app.request(`/api${path}`)).json()) as T;
+  }
+
+  return { call, create, names, get };
 }
 
 describe('POST /api/accounts', () => {
@@ -70,6 +75,39 @@ describe('POST /api/accounts', () => {
 
     expect(status).toBe(409);
     expect(body.error.code).toBe('account_name_taken');
+  });
+
+  it('saves an opening balance with the account', async () => {
+    const { call, get } = setup();
+
+    const { status, body: account } = await call<Account>('POST', '', {
+      name: 'Cartão Nubank',
+      type: 'credit_card',
+      openingBalance: { date: '2026-12-01', amount: { amount: '-1338.67', currency: 'BRL' } },
+    });
+
+    expect(status).toBe(201);
+    expect(account).not.toHaveProperty('openingBalance');
+    expect((await get<TransactionPage>('/transactions')).items).toMatchObject([
+      { accountId: account.id, kind: 'opening_balance', date: '2026-12-01' },
+    ]);
+    expect(await get<AccountBalance[]>('/balances')).toEqual([
+      { accountId: account.id, balance: { amount: '-1338.67', currency: 'BRL' } },
+    ]);
+  });
+
+  it('refuses an opening balance without a date, and saves nothing', async () => {
+    const { call, names } = setup();
+
+    const { status, body } = await call<ErrorBody>('POST', '', {
+      name: 'Nubank',
+      type: 'checking',
+      openingBalance: { amount: { amount: '100', currency: 'BRL' } },
+    });
+
+    expect(status).toBe(400);
+    expect(body.error.code).toBe('invalid_input');
+    expect(await names('?includeArchived=true')).toEqual([]);
   });
 });
 
