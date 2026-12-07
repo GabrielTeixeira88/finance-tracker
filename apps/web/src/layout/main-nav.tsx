@@ -1,4 +1,4 @@
-import { Landmark, LayoutDashboard, type LucideIcon, Settings } from 'lucide-react';
+import { Landmark, LayoutDashboard, type LucideIcon, Settings, Tags } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 import type { Messages } from '../i18n/locales/pt-BR.ts';
@@ -12,6 +12,7 @@ interface NavItem {
 const PAGES: NavItem[] = [
   { to: '/', label: 'nav.overview', icon: LayoutDashboard },
   { to: '/accounts', label: 'nav.accounts', icon: Landmark },
+  { to: '/categories', label: 'nav.categories', icon: Tags },
 ];
 const FOOTER: NavItem[] = [{ to: '/settings', label: 'nav.settings', icon: Settings }];
 

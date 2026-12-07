@@ -21,6 +21,7 @@ export const en: Messages = {
   nav: {
     overview: 'Overview',
     accounts: 'Accounts',
+    categories: 'Categories',
     settings: 'Settings',
   },
   overview: {
@@ -54,6 +55,28 @@ export const en: Messages = {
       type: 'Type',
       nameRequired: 'Enter a name.',
       create: 'Create account',
+    },
+  },
+  categories: {
+    title: 'Categories',
+    description: 'Group income and expenses to see where money comes from and where it goes.',
+    add: 'New',
+    kinds: { expense: 'Expenses', income: 'Income' },
+    kind: { expense: 'Expense', income: 'Income' },
+    new: { expense: 'New expense category', income: 'New income category' },
+    none: { expense: 'No expense categories.', income: 'No income categories.' },
+    archived: {
+      title: 'Archived',
+      description:
+        'Archived categories aren’t offered for new transactions, but old transactions keep them.',
+    },
+    form: {
+      editTitle: 'Edit category',
+      name: 'Name',
+      nameRequired: 'Enter a name.',
+      kindFixed:
+        'A category can’t switch between expense and income, so old transactions keep their meaning.',
+      create: 'Create category',
     },
   },
   settings: {
