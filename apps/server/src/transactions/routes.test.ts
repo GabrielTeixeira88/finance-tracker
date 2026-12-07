@@ -1,0 +1,260 @@
+import type { Account, Category, Transaction } from '@finance-tracker/core';
+import { describe, expect, it } from 'vitest';
+import { createApp } from '../app.ts';
+import type { ErrorBody } from '../errors.ts';
+import { openMigratedTestDatabase } from '../test-support.ts';
+
+const brl = (amount: string) => ({ amount, currency: 'BRL' });
+
+async function setup() {
+  const { db } = openMigratedTestDatabase();
+  const app = createApp({ db });
+
+  async function call<T>(method: string, path: string, body?: unknown) {
+    const response = await app.request(`/api${path}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    return { status: response.status, body: (text ? JSON.parse(text) : undefined) as T };
+  }
+
+  const post = async <T>(path: string, body: unknown) => (await call<T>('POST', path, body)).body;
+  const archive = (path: string) => call('PATCH', path, { archived: true });
+
+  const nubank = await post<Account>('/accounts', {
+    name: 'Nubank',
+    type: 'checking',
+    currency: 'BRL',
+  });
+  const wallet = await post<Account>('/accounts', {
+    name: 'Carteira',
+    type: 'cash',
+    currency: 'BRL',
+  });
+  const groceries = await post<Category>('/categories', { name: 'Mercado', kind: 'expense' });
+  const salary = await post<Category>('/categories', { name: 'Salário', kind: 'income' });
+
+  const expense = {
+    accountId: nubank.id,
+    kind: 'expense',
+    date: '2026-12-07',
+    amount: brl('-42.50'),
+    categoryId: groceries.id,
+    description: 'Padaria',
+  };
+  const opening = {
+    accountId: nubank.id,
+    kind: 'opening_balance',
+    date: '2026-12-01',
+    amount: brl('1500'),
+  };
+
+  return { db, call, post, archive, nubank, wallet, groceries, salary, expense, opening };
+}
+
+const errorCode = (response: { body: unknown }) => (response.body as ErrorBody).error.code;
+const issuePaths = (response: { body: unknown }) =>
+  (response.body as ErrorBody).error.issues?.map((issue) => issue.path);
+
+describe('POST /api/transactions', () => {
+  it('creates an expense, with the amount as an exact decimal string', async () => {
+    const { call, expense } = await setup();
+
+    const { status, body } = await call<Transaction>('POST', '/transactions', expense);
+
+    expect(status).toBe(201);
+    expect(body).toEqual({
+      ...expense,
+      id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      amount: { amount: '-42.50', currency: 'BRL' },
+      createdAt: expect.any(String),
+      updatedAt: body.createdAt,
+    });
+  });
+
+  it('creates an opening balance of any sign, without a category', async () => {
+    const { call, opening } = await setup();
+
+    const { status, body } = await call<Transaction>('POST', '/transactions', {
+      ...opening,
+      amount: brl('-320.10'),
+    });
+
+    expect(status).toBe(201);
+    expect(body).toMatchObject({ categoryId: null, description: '', amount: brl('-320.10') });
+  });
+
+  it('lists the broken rules', async () => {
+    const { call, expense } = await setup();
+
+    const response = await call('POST', '/transactions', { ...expense, amount: brl('42.501') });
+
+    expect(response.status).toBe(400);
+    expect(issuePaths(response)).toEqual(['amount', 'amount']);
+  });
+
+  it('refuses an account or category that does not exist', async () => {
+    const { call, expense } = await setup();
+
+    const account = await call('POST', '/transactions', { ...expense, accountId: 'missing' });
+    const category = await call('POST', '/transactions', { ...expense, categoryId: 'missing' });
+
+    expect([account.status, errorCode(account)]).toEqual([422, 'unknown_account']);
+    expect([category.status, errorCode(category)]).toEqual([422, 'unknown_category']);
+  });
+
+  it('refuses archived accounts and categories', async () => {
+    const { call, archive, expense, nubank, groceries } = await setup();
+    await archive(`/categories/${groceries.id}`);
+
+    const category = await call('POST', '/transactions', expense);
+    await archive(`/accounts/${nubank.id}`);
+    const account = await call('POST', '/transactions', { ...expense, categoryId: null });
+
+    expect([category.status, errorCode(category)]).toEqual([422, 'category_archived']);
+    expect([account.status, errorCode(account)]).toEqual([422, 'account_archived']);
+  });
+
+  it('refuses a category of the other kind', async () => {
+    const { call, expense, salary } = await setup();
+
+    const response = await call('POST', '/transactions', { ...expense, categoryId: salary.id });
+
+    expect([response.status, errorCode(response)]).toEqual([422, 'category_kind_mismatch']);
+  });
+
+  it('refuses an amount in a currency the account does not use', async () => {
+    const { db, call, expense } = await setup();
+    // Only BRL is supported for now, so the account is added straight to the table.
+    db.exec(`INSERT INTO account (id, name, type, currency, created_at, updated_at)
+             VALUES ('usd', 'Conta em dólar', 'checking', 'USD', '', '')`);
+
+    const response = await call('POST', '/transactions', { ...expense, accountId: 'usd' });
+
+    expect([response.status, errorCode(response)]).toEqual([422, 'currency_mismatch']);
+  });
+
+  it('allows one opening balance per account', async () => {
+    const { call, opening } = await setup();
+    await call('POST', '/transactions', opening);
+
+    const response = await call('POST', '/transactions', opening);
+
+    expect([response.status, errorCode(response)]).toEqual([409, 'opening_balance_exists']);
+  });
+});
+
+describe('GET /api/transactions/:id', () => {
+  it('returns a transaction, or 404', async () => {
+    const { call, post, expense } = await setup();
+    const created = await post<Transaction>('/transactions', expense);
+
+    expect((await call('GET', `/transactions/${created.id}`)).body).toEqual(created);
+    expect((await call('GET', '/transactions/missing')).status).toBe(404);
+  });
+});
+
+describe('PATCH /api/transactions/:id', () => {
+  it('changes only the fields sent', async () => {
+    const { call, post, expense } = await setup();
+    const created = await post<Transaction>('/transactions', expense);
+
+    const { status, body } = await call<Transaction>('PATCH', `/transactions/${created.id}`, {
+      description: 'Padaria Pão Quente',
+      categoryId: null,
+    });
+
+    expect(status).toBe(200);
+    expect(body).toEqual({
+      ...created,
+      description: 'Padaria Pão Quente',
+      categoryId: null,
+      updatedAt: expect.any(String),
+    });
+  });
+
+  it('checks the rules on the transaction as it would be saved', async () => {
+    const { call, post, expense, salary } = await setup();
+    const { id } = await post<Transaction>('/transactions', expense);
+
+    const kindOnly = await call('PATCH', `/transactions/${id}`, { kind: 'income' });
+    const complete = await call<Transaction>('PATCH', `/transactions/${id}`, {
+      kind: 'income',
+      amount: brl('5000'),
+      categoryId: salary.id,
+    });
+
+    expect(issuePaths(kindOnly)).toEqual(['amount']);
+    expect(errorCode(kindOnly)).toBe('invalid_input');
+    expect(complete.body).toMatchObject({ kind: 'income', amount: brl('5000.00') });
+  });
+
+  it('refuses a category that no longer matches a changed kind', async () => {
+    const { call, post, expense } = await setup();
+    const { id } = await post<Transaction>('/transactions', expense);
+
+    const response = await call('PATCH', `/transactions/${id}`, {
+      kind: 'income',
+      amount: brl('42.50'),
+    });
+
+    expect(errorCode(response)).toBe('category_kind_mismatch');
+  });
+
+  it('keeps an archived account and category it already had, but cannot move to them', async () => {
+    const { call, post, archive, expense, nubank, wallet, groceries } = await setup();
+    const { id } = await post<Transaction>('/transactions', expense);
+    const other = await post<Transaction>('/transactions', {
+      ...expense,
+      accountId: wallet.id,
+      categoryId: null,
+    });
+    await archive(`/accounts/${nubank.id}`);
+    await archive(`/categories/${groceries.id}`);
+
+    const edit = await call('PATCH', `/transactions/${id}`, { description: 'Mercado' });
+    const moveAccount = await call('PATCH', `/transactions/${other.id}`, { accountId: nubank.id });
+    const moveCategory = await call('PATCH', `/transactions/${other.id}`, {
+      categoryId: groceries.id,
+    });
+
+    expect(edit.status).toBe(200);
+    expect(errorCode(moveAccount)).toBe('account_archived');
+    expect(errorCode(moveCategory)).toBe('category_archived');
+  });
+
+  it('keeps an opening balance an opening balance, one per account', async () => {
+    const { call, post, opening, wallet } = await setup();
+    const { id } = await post<Transaction>('/transactions', opening);
+    await post('/transactions', { ...opening, accountId: wallet.id });
+
+    const kind = await call('PATCH', `/transactions/${id}`, { kind: 'income' });
+    const move = await call('PATCH', `/transactions/${id}`, { accountId: wallet.id });
+
+    expect(issuePaths(kind)).toEqual(['kind']);
+    expect([move.status, errorCode(move)]).toEqual([409, 'opening_balance_exists']);
+  });
+
+  it('answers 404 for a transaction that does not exist', async () => {
+    const { call } = await setup();
+
+    const response = await call('PATCH', '/transactions/missing', { description: 'x' });
+
+    expect(response.status).toBe(404);
+  });
+});
+
+describe('DELETE /api/transactions/:id', () => {
+  it('deletes a transaction', async () => {
+    const { call, post, expense } = await setup();
+    const { id } = await post<Transaction>('/transactions', expense);
+
+    const deleted = await call('DELETE', `/transactions/${id}`);
+
+    expect(deleted).toEqual({ status: 204, body: undefined });
+    expect((await call('GET', `/transactions/${id}`)).status).toBe(404);
+    expect((await call('DELETE', `/transactions/${id}`)).status).toBe(404);
+  });
+});

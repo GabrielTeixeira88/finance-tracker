@@ -19,14 +19,21 @@ is for developers.
 }
 ```
 
-| Status | Code                  | Meaning                                         |
-| ------ | --------------------- | ----------------------------------------------- |
-| 400    | `invalid_json`        | The body is not valid JSON                      |
-| 400    | `invalid_input`       | One or more fields are invalid; see `issues`    |
-| 404    | `not_found`           | The route or record does not exist              |
-| 409    | `account_name_taken`  | Another account already has that name           |
-| 409    | `category_name_taken` | Another category of the same kind has that name |
-| 500    | `internal_error`      | Unexpected failure; details are only in the log |
+| Status | Code                     | Meaning                                                    |
+| ------ | ------------------------ | ---------------------------------------------------------- |
+| 400    | `invalid_json`           | The body is not valid JSON                                 |
+| 400    | `invalid_input`          | One or more fields are invalid; see `issues`               |
+| 404    | `not_found`              | The route or record does not exist                         |
+| 409    | `account_name_taken`     | Another account already has that name                      |
+| 409    | `category_name_taken`    | Another category of the same kind has that name            |
+| 409    | `opening_balance_exists` | The account already has an opening balance                 |
+| 422    | `unknown_account`        | The account does not exist                                 |
+| 422    | `unknown_category`       | The category does not exist                                |
+| 422    | `account_archived`       | New transactions cannot go into an archived account        |
+| 422    | `category_archived`      | New transactions cannot use an archived category           |
+| 422    | `currency_mismatch`      | The amount is not in the account's currency                |
+| 422    | `category_kind_mismatch` | An expense needs an expense category, income an income one |
+| 500    | `internal_error`         | Unexpected failure; details are only in the log            |
 
 ## Health
 
@@ -88,3 +95,43 @@ the kind cannot change. They are archived, not deleted.
 | `POST`  | `/api/categories`                      | `{ name, kind }`            | `201` with the new category           |
 | `GET`   | `/api/categories/:id`                  |                             | The category                          |
 | `PATCH` | `/api/categories/:id`                  | Any of `{ name, archived }` | The updated category                  |
+
+## Transactions
+
+A transaction is money coming into or going out of one account.
+
+```json
+{
+  "id": "01a25152-8c41-7e0f-b3d2-6a9e1f0c7b55",
+  "accountId": "01a25137-e30b-7379-8ab9-5467910e61d5",
+  "kind": "expense",
+  "date": "2026-12-07",
+  "amount": { "amount": "-42.50", "currency": "BRL" },
+  "categoryId": "01a25140-2b6e-7d1c-9f3a-0c5e8b7d4a21",
+  "description": "Padaria",
+  "createdAt": "2026-12-07T16:20:11.402Z",
+  "updatedAt": "2026-12-07T16:20:11.402Z"
+}
+```
+
+- `kind` is `income`, `expense` or `opening_balance`.
+- Amounts are signed: income is positive and an expense is negative, so a balance is the sum
+  of the amounts. They are in the account's currency, with at most its decimal places (2 for
+  BRL).
+- An `opening_balance` is what the account held before its first recorded transaction. It
+  can be negative, has no category, is never counted as income or expense, and each account
+  has at most one. It cannot change kind; income and expense can swap.
+- `date` is a calendar day, `YYYY-MM-DD`, between 1900 and 2999.
+- `categoryId` is optional; when set, the category must have the transaction's kind.
+- `description` is up to 200 characters, trimmed, and may be empty.
+- New transactions cannot use an archived account or category. Existing ones keep theirs, so
+  old history stays editable.
+- After a change, the whole transaction is checked again. Turning an expense into income
+  means sending the new `kind`, a positive `amount` and a matching `categoryId` (or `null`).
+
+| Method   | Path                    | Body                                                           | Answer                         |
+| -------- | ----------------------- | -------------------------------------------------------------- | ------------------------------ |
+| `POST`   | `/api/transactions`     | `{ accountId, kind, date, amount, categoryId?, description? }` | `201` with the new transaction |
+| `GET`    | `/api/transactions/:id` |                                                                | The transaction                |
+| `PATCH`  | `/api/transactions/:id` | Any of the fields above; `kind` only as `income` or `expense`  | The updated transaction        |
+| `DELETE` | `/api/transactions/:id` |                                                                | `204`, no body                 |
