@@ -40,6 +40,22 @@ export const ptBR = {
         'As receitas e despesas que você lançar aparecem aqui, das mais recentes para as mais antigas.',
     },
     kinds: { income: 'Receita', expense: 'Despesa', opening_balance: 'Saldo inicial' },
+    filters: {
+      // Read by screen readers; each select's first option shows what it filters by.
+      account: 'Conta',
+      kind: 'Tipo',
+      category: 'Categoria',
+      allAccounts: 'Todas as contas',
+      allKinds: 'Todos os tipos',
+      allCategories: 'Todas as categorias',
+      kinds: { expense: 'Despesas', income: 'Receitas', opening_balance: 'Saldos iniciais' },
+      clear: 'Limpar filtros',
+      noMatches: {
+        title: 'Nada encontrado',
+        description:
+          'Nenhuma transação combina com esses filtros. Tente outros, ou limpe os filtros.',
+      },
+    },
     form: {
       createTitle: 'Nova transação',
       editTitle: 'Editar transação',

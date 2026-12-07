@@ -1,7 +1,8 @@
-import type { Transaction } from '@finance-tracker/core';
-import { ArrowLeftRight, Plus } from 'lucide-react';
+import type { Account, Category, Transaction } from '@finance-tracker/core';
+import { ArrowLeftRight, Plus, SearchX } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { useAccounts } from '../accounts/queries.ts';
 import { errorMessage } from '../api/error-message.ts';
 import { useCategories } from '../categories/queries.ts';
@@ -11,7 +12,9 @@ import { FIELD_ERROR_CLASS } from '../components/form-styles.ts';
 import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
 import { PageHeader } from '../components/page-header.tsx';
+import { filterParams, hasFilters, readFilters, type TransactionListFilters } from './filters.ts';
 import { useTransactions } from './queries.ts';
+import { TransactionFilters } from './transaction-filters.tsx';
 import { TransactionForm } from './transaction-form.tsx';
 import { TransactionList } from './transaction-list.tsx';
 
@@ -81,28 +84,56 @@ function FormWithChoices({ transaction, onDone }: FormWithChoicesProps) {
   );
 }
 
-function TransactionsContent({ onEdit }: { onEdit: (transaction: Transaction) => void }) {
+type EditHandler = (transaction: Transaction) => void;
+
+/** Loads the accounts and categories that the filters and each row's names come from. */
+function TransactionsContent({ onEdit }: { onEdit: EditHandler }) {
   const { t } = useTranslation();
-  const transactions = useTransactions();
-  // Names for each row. Both lists include archived items, which old transactions may use.
+  // Both lists include archived items, which old transactions may use.
   const accounts = useAccounts();
   const categories = useCategories();
 
-  const failed = [transactions, accounts, categories].find((query) => query.isError);
-  if (failed) {
+  if (accounts.isError || categories.isError) {
     const retry = () => {
-      for (const query of [transactions, accounts, categories]) {
-        if (query.isError) void query.refetch();
-      }
+      if (accounts.isError) void accounts.refetch();
+      if (categories.isError) void categories.refetch();
     };
-    return <LoadError error={failed.error} onRetry={retry} />;
+    return <LoadError error={accounts.error ?? categories.error} onRetry={retry} />;
   }
-  if (!transactions.data || !accounts.data || !categories.data) {
+  if (!accounts.data || !categories.data) {
     return <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>;
+  }
+  return (
+    <FilteredTransactions accounts={accounts.data} categories={categories.data} onEdit={onEdit} />
+  );
+}
+
+interface FilteredTransactionsProps {
+  accounts: Account[];
+  categories: Category[];
+  onEdit: EditHandler;
+}
+
+/** The filters, kept in the page address so a filtered list can be bookmarked, and the list. */
+function FilteredTransactions({ accounts, categories, onEdit }: FilteredTransactionsProps) {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const filters = readFilters(params, accounts, categories);
+  const filtered = hasFilters(filters);
+  const transactions = useTransactions(filters);
+  const setFilters = (next: TransactionListFilters) => setParams(filterParams(next));
+
+  if (!transactions.data) {
+    return transactions.isError ? (
+      <LoadError error={transactions.error} onRetry={() => void transactions.refetch()} />
+    ) : (
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>
+    );
   }
 
   const items = transactions.data.pages.flatMap((page) => page.items);
-  if (items.length === 0) {
+  // Nothing recorded yet: there is nothing to filter, so the filters stay out of the way.
+  if (items.length === 0 && !filtered) {
     return (
       <EmptyState
         icon={ArrowLeftRight}
@@ -114,18 +145,38 @@ function TransactionsContent({ onEdit }: { onEdit: (transaction: Transaction) =>
 
   return (
     <>
-      <TransactionList
-        transactions={items}
-        accounts={accounts.data}
-        categories={categories.data}
-        onEdit={onEdit}
+      <TransactionFilters
+        filters={filters}
+        onChange={setFilters}
+        accounts={accounts}
+        categories={categories}
       />
+      {items.length === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          title={t('transactions.filters.noMatches.title')}
+          description={t('transactions.filters.noMatches.description')}
+        />
+      ) : (
+        // While another filter's list loads, the previous one stays, dimmed.
+        <div
+          aria-busy={transactions.isPlaceholderData}
+          className={transactions.isPlaceholderData ? 'opacity-60 transition-opacity' : ''}
+        >
+          <TransactionList
+            transactions={items}
+            accounts={accounts}
+            categories={categories}
+            onEdit={onEdit}
+          />
+        </div>
+      )}
       {transactions.isFetchNextPageError && (
         <p role="alert" className={`${FIELD_ERROR_CLASS} mt-4 text-center`}>
           {errorMessage(transactions.error, t)}
         </p>
       )}
-      {transactions.hasNextPage && (
+      {transactions.hasNextPage && !transactions.isPlaceholderData && (
         <div className="mt-6 flex justify-center">
           <Button
             onClick={() => void transactions.fetchNextPage()}

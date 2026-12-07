@@ -40,6 +40,20 @@ export const en: Messages = {
       description: 'The income and expenses you add show up here, newest first.',
     },
     kinds: { income: 'Income', expense: 'Expense', opening_balance: 'Opening balance' },
+    filters: {
+      account: 'Account',
+      kind: 'Type',
+      category: 'Category',
+      allAccounts: 'All accounts',
+      allKinds: 'All types',
+      allCategories: 'All categories',
+      kinds: { expense: 'Expenses', income: 'Income', opening_balance: 'Opening balances' },
+      clear: 'Clear filters',
+      noMatches: {
+        title: 'Nothing found',
+        description: 'No transactions match these filters. Try others, or clear them.',
+      },
+    },
     form: {
       createTitle: 'New transaction',
       editTitle: 'Edit transaction',

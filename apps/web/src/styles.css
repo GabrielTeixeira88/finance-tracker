@@ -23,6 +23,11 @@
   :root {
     /* Lets the browser draw form controls and scrollbars to match light or dark mode. */
     color-scheme: light dark;
+    /*
+     * Keeps room for the scrollbar even when a page is too short to scroll, so the layout
+     * does not shift sideways as a filtered list grows or shrinks.
+     */
+    scrollbar-gutter: stable;
   }
 
   body {
