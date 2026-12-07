@@ -24,6 +24,15 @@ Read `README.md` and `docs/decisions.md` before making changes.
 - Every amount keeps its currency code. Only BRL is supported for now.
 - Transfers between accounts are never income or expense.
 
+## Database
+
+- Use `node:sqlite` with plain SQL. Tables are `STRICT`, and money columns are `INTEGER`
+  micro-units.
+- Schema changes are new files in `apps/server/src/db/migrations/`. Never edit a merged
+  migration.
+- Wrap writes that touch more than one row or table in `transaction()`.
+- Tests use `openTestDatabase()` or `makeTempDir()`, never the real data folder.
+
 ## Language
 
 - All user-facing text goes through i18n. `pt-BR` is the default and the reference, and
