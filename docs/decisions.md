@@ -106,3 +106,21 @@ _2026-12-07_
 - **Icons:** [Lucide](https://lucide.dev) (ISC license), imported one icon at a time.
 - **Look:** one accent color (indigo for now), defined in `apps/web/src/styles.css`, with green
   and red kept for money in and out. Light and dark mode follow the system setting.
+
+## 10. Pluggy sync and a demo join version 1
+
+_2026-12-07_
+
+This extends decision 7. Version 1 also includes:
+
+- **Pluggy sync.** [Pluggy](https://pluggy.ai) connects to Brazilian banks and returns their
+  accounts and transactions. It is optional: the app works fully without it, through file
+  imports. Bank data passes through Pluggy's servers on its way in, but everything the app
+  stores stays on your computer. Synced transactions go through the same preview and duplicate
+  checks as file imports, and remember where they came from. Pluggy credentials are never
+  committed, logged, sent to the browser or stored as plain text in the database.
+- **An online demo with invented data.** A public link opens the app filled with fictional
+  accounts and transactions, so anyone can try it without installing anything. It is
+  read-only: visitors can look around but not save changes, so they never see each other's
+  edits. It never uses real data, and the same data provides the README screenshots. How it is
+  hosted will be decided when it is built.
