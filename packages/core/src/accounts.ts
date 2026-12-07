@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { CURRENCIES, type Currency } from './money.ts';
+import { currencyCodes } from './inputs.ts';
+import type { Currency } from './money.ts';
 
 export const ACCOUNT_TYPES = ['checking', 'savings', 'credit_card', 'cash', 'other'] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
@@ -15,7 +16,6 @@ export interface Account {
   updatedAt: string;
 }
 
-const currencyCodes = Object.keys(CURRENCIES) as [Currency, ...Currency[]];
 const accountName = z.string().trim().min(1).max(100);
 
 export const createAccountInput = z.strictObject({
