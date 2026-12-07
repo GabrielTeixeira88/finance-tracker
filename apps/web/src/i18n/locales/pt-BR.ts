@@ -69,6 +69,7 @@ export const ptBR = {
     invalid_input: 'Alguns campos estão inválidos.',
     not_found: 'Não encontramos esse item.',
     account_name_taken: 'Já existe uma conta com esse nome.',
+    category_name_taken: 'Já existe uma categoria desse tipo com esse nome.',
   },
   notFound: {
     title: 'Página não encontrada',

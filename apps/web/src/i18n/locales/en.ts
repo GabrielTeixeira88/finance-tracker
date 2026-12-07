@@ -70,6 +70,7 @@ export const en: Messages = {
     invalid_input: 'Some fields are invalid.',
     not_found: 'We couldn’t find that item.',
     account_name_taken: 'An account with that name already exists.',
+    category_name_taken: 'A category of this kind already has that name.',
   },
   notFound: {
     title: 'Page not found',

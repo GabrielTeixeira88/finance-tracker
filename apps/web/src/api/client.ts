@@ -1,4 +1,12 @@
-import type { Account, AccountChanges, CreateAccountInput } from '@finance-tracker/core';
+import type {
+  Account,
+  AccountChanges,
+  Category,
+  CategoryChanges,
+  CategoryKind,
+  CreateAccountInput,
+  CreateCategoryInput,
+} from '@finance-tracker/core';
 
 export interface ApiIssue {
   path: string;
@@ -37,6 +45,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+/** Adds the query string for the parameters that are set. */
+function withQuery(path: string, params: Record<string, string | boolean | undefined>): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== false) query.set(key, String(value));
+  }
+  return query.size > 0 ? `${path}?${query}` : path;
+}
+
 function toApiError(status: number, body: unknown): ApiError {
   const error = isRecord(body) ? body.error : undefined;
   if (isRecord(error) && typeof error.code === 'string' && typeof error.message === 'string') {
@@ -68,11 +85,24 @@ export function createApi(send: Send = browserFetch) {
   return {
     accounts: {
       list: ({ includeArchived = false } = {}) =>
-        request<Account[]>('GET', includeArchived ? '/accounts?includeArchived=true' : '/accounts'),
+        request<Account[]>('GET', withQuery('/accounts', { includeArchived })),
       get: (accountId: string) => request<Account>('GET', `/accounts/${id(accountId)}`),
       create: (input: CreateAccountInput) => request<Account>('POST', '/accounts', input),
       update: (accountId: string, changes: AccountChanges) =>
         request<Account>('PATCH', `/accounts/${id(accountId)}`, changes),
+    },
+    categories: {
+      list: ({
+        kind,
+        includeArchived = false,
+      }: {
+        kind?: CategoryKind;
+        includeArchived?: boolean;
+      } = {}) => request<Category[]>('GET', withQuery('/categories', { kind, includeArchived })),
+      get: (categoryId: string) => request<Category>('GET', `/categories/${id(categoryId)}`),
+      create: (input: CreateCategoryInput) => request<Category>('POST', '/categories', input),
+      update: (categoryId: string, changes: CategoryChanges) =>
+        request<Category>('PATCH', `/categories/${id(categoryId)}`, changes),
     },
   };
 }
