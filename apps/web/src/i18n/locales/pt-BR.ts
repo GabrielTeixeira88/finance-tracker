@@ -5,6 +5,7 @@ export const ptBR = {
     cancel: 'Cancelar',
     save: 'Salvar',
     edit: 'Editar',
+    delete: 'Excluir',
     archive: 'Arquivar',
     restore: 'Reativar',
     // Read by screen readers, so each row's buttons say which item they act on.
@@ -58,6 +59,7 @@ export const ptBR = {
       create: 'Lançar',
       noAccounts: 'Toda transação pertence a uma conta. Crie uma conta primeiro.',
       goToAccounts: 'Ir para Contas',
+      deleteConfirm: 'Excluir esta transação? Não dá para desfazer.',
     },
   },
   accounts: {

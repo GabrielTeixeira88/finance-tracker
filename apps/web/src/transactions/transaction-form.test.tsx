@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Api } from '../api/client.ts';
 import { localToday } from '../i18n/format-day.ts';
@@ -218,5 +218,75 @@ describe('TransactionForm, editing', () => {
     expect((await api.transactions.list({ kind: 'opening_balance' })).items).toMatchObject([
       { amount: { amount: '-200.10' } },
     ]);
+  });
+});
+
+describe('TransactionForm, deleting', () => {
+  /** Nubank, with an opening balance and an expense. */
+  async function seedTwo(api: Api) {
+    const nubank = await seedBasics(api);
+    for (const [kind, amount, description] of [
+      ['opening_balance', '1500', ''],
+      ['expense', '-80', 'Feira'],
+    ] as const) {
+      await api.transactions.create({
+        accountId: nubank.id,
+        kind,
+        date: '2026-12-05',
+        amount: { amount, currency: 'BRL' },
+        description,
+      });
+    }
+  }
+
+  async function askToDelete() {
+    const app = await renderApp('/transactions', { seed: seedTwo });
+    await app.user.click(await screen.findByRole('button', { name: /^Feira/ }));
+    const form = within(await screen.findByRole('dialog', { name: 'Editar transação' }));
+    await app.user.click(await form.findByRole('button', { name: 'Excluir' }));
+    const confirmation = within(
+      form.getByRole('group', { name: 'Excluir esta transação? Não dá para desfazer.' }),
+    );
+    return { ...app, form, confirmation };
+  }
+
+  it('deletes after confirming', async () => {
+    const { api, confirmation, user } = await askToDelete();
+
+    await user.click(confirmation.getByRole('button', { name: 'Excluir' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Feira')).toBeNull());
+    expect((await api.transactions.list()).items).toMatchObject([{ kind: 'opening_balance' }]);
+  });
+
+  it('starts on Cancel and keeps the transaction when backing out', async () => {
+    const { api, confirmation, form, user } = await askToDelete();
+
+    const cancel = confirmation.getByRole('button', { name: 'Cancelar' });
+    expect(document.activeElement).toBe(cancel);
+    await user.click(cancel);
+
+    expect(form.queryByText('Excluir esta transação? Não dá para desfazer.')).toBeNull();
+    expect(document.activeElement).toBe(form.getByRole('button', { name: 'Excluir' }));
+    expect(form.getByRole('button', { name: 'Salvar' })).toBeDefined();
+    expect((await api.transactions.list()).items).toHaveLength(2);
+  });
+
+  it('closes when another tab deleted it first', async () => {
+    const { api, confirmation, user } = await askToDelete();
+    const { items } = await api.transactions.list({ kind: 'expense' });
+    await api.transactions.delete(items[0]?.id ?? '');
+
+    await user.click(confirmation.getByRole('button', { name: 'Excluir' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Feira')).toBeNull());
+  });
+
+  it('is only offered when editing', async () => {
+    const { form } = await openForm();
+
+    expect(form.queryByRole('button', { name: 'Excluir' })).toBeNull();
   });
 });
