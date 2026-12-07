@@ -1,5 +1,6 @@
-import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { openTestApp } from '@finance-tracker/server/test-support';
+import { screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Api } from '../api/client.ts';
 import { renderApp } from '../test-support.tsx';
 
@@ -118,5 +119,92 @@ describe('AccountsPage', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Não foi possível falar com o servidor.');
     expect(within(alert).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();
+  });
+});
+
+describe('AccountsPage, balances', () => {
+  // A balance counts transactions up to today, so today is fixed.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 7, 12));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const brl = (amount: string) => ({ amount, currency: 'BRL' as const });
+
+  /** Three accounts: one with history, one card in debt, and one with nothing yet. */
+  async function seedBalances(api: Api) {
+    const nubank = await api.accounts.create({ name: 'Nubank', type: 'checking' });
+    const card = await api.accounts.create({ name: 'Cartão', type: 'credit_card' });
+    await api.accounts.create({ name: 'Carteira', type: 'cash' });
+    for (const [accountId, kind, date, amount] of [
+      [nubank.id, 'opening_balance', '2026-12-01', '1500'],
+      [nubank.id, 'expense', '2026-12-05', '-42.50'],
+      // Dated after today, so not in today's balance yet.
+      [nubank.id, 'expense', '2026-12-10', '-100'],
+      [card.id, 'opening_balance', '2026-12-01', '-350'],
+    ] as const) {
+      await api.transactions.create({ accountId, kind, date, amount: brl(amount) });
+    }
+  }
+
+  /** The row of the account called `name`. */
+  async function row(name: string) {
+    const edit = await screen.findByRole('button', { name: `Editar ${name}` });
+    const item = edit.closest('li');
+    if (!item) throw new Error(`No row for ${name}`);
+    return within(item);
+  }
+
+  it('shows each account’s balance as of today', async () => {
+    await renderApp('/accounts', { seed: seedBalances });
+
+    expect(await (await row('Nubank')).findByText('R$ 1.457,50')).toBeDefined();
+    expect((await row('Cartão')).getByText('-R$ 350,00')).toBeDefined();
+    expect((await row('Carteira')).getByText('R$ 0,00')).toBeDefined();
+  });
+
+  it('shows the balance of an archived account too', async () => {
+    await renderApp('/accounts', {
+      seed: async (api) => {
+        await seedBalances(api);
+        const [card] = (await api.accounts.list()).filter((item) => item.name === 'Cartão');
+        await api.accounts.update(card?.id ?? '', { archived: true });
+      },
+    });
+
+    expect(await (await row('Cartão')).findByText('-R$ 350,00')).toBeDefined();
+  });
+
+  it('shows a new account’s balance right away', async () => {
+    const { user } = await renderApp('/accounts', { seed: seedBalances });
+    await (await row('Nubank')).findByText('R$ 1.457,50');
+
+    await user.click(screen.getByRole('button', { name: 'Nova conta' }));
+    await user.type(accountDialog().getByLabelText('Nome'), 'Poupança');
+    await user.click(accountDialog().getByRole('button', { name: 'Criar conta' }));
+
+    expect(await (await row('Poupança')).findByText('R$ 0,00')).toBeDefined();
+  });
+
+  it('still lists the accounts when their balances cannot be loaded', async () => {
+    const server = openTestApp();
+    let balancesFail = true;
+    const { user } = await renderApp('/accounts', {
+      seed: seedBalances,
+      send: (path, init) =>
+        balancesFail && path.includes('/balances')
+          ? Promise.resolve(new Response(null, { status: 500 }))
+          : Promise.resolve(server.request(path, init)),
+    });
+
+    expect(await screen.findByText('Algo deu errado. Tente de novo.')).toBeDefined();
+    expect((await row('Nubank')).queryByText(/R\$/)).toBeNull();
+
+    balancesFail = false;
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+
+    expect(await (await row('Nubank')).findByText('R$ 1.457,50')).toBeDefined();
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 });

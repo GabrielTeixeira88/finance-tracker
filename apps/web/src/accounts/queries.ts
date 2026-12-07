@@ -1,6 +1,7 @@
 import type { Account, AccountType } from '@finance-tracker/core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApi } from '../api/api-context.tsx';
+import { BALANCES_KEY } from '../transactions/queries.ts';
 
 const ACCOUNTS_KEY = ['accounts'] as const;
 
@@ -21,11 +22,14 @@ function useRefreshAccounts() {
 /** Creates an account, or updates `account` when one is given. */
 export function useSaveAccount(account?: Account) {
   const api = useApi();
+  const queryClient = useQueryClient();
   const refresh = useRefreshAccounts();
   return useMutation({
     mutationFn: (values: { name: string; type: AccountType }) =>
       account ? api.accounts.update(account.id, values) : api.accounts.create(values),
-    onSuccess: refresh,
+    onSuccess: () =>
+      // A new account needs its balance, even a zero one.
+      Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: BALANCES_KEY })]),
   });
 }
 
