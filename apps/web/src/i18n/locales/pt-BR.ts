@@ -41,7 +41,9 @@ export const ptBR = {
     kinds: { income: 'Receita', expense: 'Despesa', opening_balance: 'Saldo inicial' },
     form: {
       createTitle: 'Nova transação',
+      editTitle: 'Editar transação',
       kind: 'Tipo',
+      openingHint: 'O saldo inicial pode ser negativo, como a fatura de um cartão.',
       amount: 'Valor (R$)',
       amountInvalid: 'Digite um valor, como 42,50.',
       amountNotPositive: 'Digite um valor maior que zero.',
@@ -50,6 +52,8 @@ export const ptBR = {
       account: 'Conta',
       category: 'Categoria',
       noCategory: 'Sem categoria',
+      // An archived account or category the transaction already uses.
+      archived: '{{name}} (arquivada)',
       description: 'Descrição',
       create: 'Lançar',
       noAccounts: 'Toda transação pertence a uma conta. Crie uma conta primeiro.',

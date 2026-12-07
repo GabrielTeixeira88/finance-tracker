@@ -1,4 +1,8 @@
-import type { CreateTransactionInput, ListTransactionsQuery } from '@finance-tracker/core';
+import type {
+  CreateTransactionInput,
+  ListTransactionsQuery,
+  Transaction,
+} from '@finance-tracker/core';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApi } from '../api/api-context.tsx';
 
@@ -15,11 +19,17 @@ export function useTransactions(filters: Omit<ListTransactionsQuery, 'cursor'> =
   });
 }
 
-export function useCreateTransaction() {
+/** Adds a transaction, or saves changes to `transaction` when one is given. */
+export function useSaveTransaction(transaction?: Transaction) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateTransactionInput) => api.transactions.create(input),
+    mutationFn: ({ kind, ...fields }: CreateTransactionInput) => {
+      if (!transaction) return api.transactions.create({ kind, ...fields });
+      // An opening balance keeps its kind, which the API does not accept as a change.
+      const changes = kind === 'opening_balance' ? fields : { kind, ...fields };
+      return api.transactions.update(transaction.id, changes);
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY }),
   });
 }

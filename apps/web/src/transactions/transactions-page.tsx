@@ -1,3 +1,4 @@
+import type { Transaction } from '@finance-tracker/core';
 import { ArrowLeftRight, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +17,8 @@ import { TransactionList } from './transaction-list.tsx';
 
 export function TransactionsPage() {
   const { t } = useTranslation();
-  const [adding, setAdding] = useState(false);
+  // 'new' while adding a transaction, the transaction while editing one, null when closed.
+  const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
 
   return (
     <>
@@ -24,27 +26,37 @@ export function TransactionsPage() {
         title={t('transactions.title')}
         description={t('transactions.description')}
         actions={
-          <Button variant="primary" onClick={() => setAdding(true)}>
+          <Button variant="primary" onClick={() => setEditing('new')}>
             <Plus aria-hidden className="size-4" />
             {t('transactions.new')}
           </Button>
         }
       />
-      <TransactionsContent />
+      <TransactionsContent onEdit={setEditing} />
 
       <Dialog
-        open={adding}
-        onClose={() => setAdding(false)}
-        title={t('transactions.form.createTitle')}
+        open={editing !== null}
+        onClose={() => setEditing(null)}
+        title={
+          editing === 'new' ? t('transactions.form.createTitle') : t('transactions.form.editTitle')
+        }
       >
-        <NewTransaction onDone={() => setAdding(false)} />
+        <FormWithChoices
+          transaction={editing === 'new' || editing === null ? undefined : editing}
+          onDone={() => setEditing(null)}
+        />
       </Dialog>
     </>
   );
 }
 
+interface FormWithChoicesProps {
+  transaction: Transaction | undefined;
+  onDone: () => void;
+}
+
 /** The form, once the accounts and categories it offers have loaded. */
-function NewTransaction({ onDone }: { onDone: () => void }) {
+function FormWithChoices({ transaction, onDone }: FormWithChoicesProps) {
   const { t } = useTranslation();
   const accounts = useAccounts();
   const categories = useCategories();
@@ -59,10 +71,17 @@ function NewTransaction({ onDone }: { onDone: () => void }) {
   if (!accounts.data || !categories.data) {
     return <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>;
   }
-  return <TransactionForm accounts={accounts.data} categories={categories.data} onDone={onDone} />;
+  return (
+    <TransactionForm
+      transaction={transaction}
+      accounts={accounts.data}
+      categories={categories.data}
+      onDone={onDone}
+    />
+  );
 }
 
-function TransactionsContent() {
+function TransactionsContent({ onEdit }: { onEdit: (transaction: Transaction) => void }) {
   const { t } = useTranslation();
   const transactions = useTransactions();
   // Names for each row. Both lists include archived items, which old transactions may use.
@@ -95,7 +114,12 @@ function TransactionsContent() {
 
   return (
     <>
-      <TransactionList transactions={items} accounts={accounts.data} categories={categories.data} />
+      <TransactionList
+        transactions={items}
+        accounts={accounts.data}
+        categories={categories.data}
+        onEdit={onEdit}
+      />
       {transactions.isFetchNextPageError && (
         <p role="alert" className={`${FIELD_ERROR_CLASS} mt-4 text-center`}>
           {errorMessage(transactions.error, t)}

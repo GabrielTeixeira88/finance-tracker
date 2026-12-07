@@ -1,4 +1,12 @@
-import { type Account, type Category, isoDate, parseAmount } from '@finance-tracker/core';
+import {
+  type Account,
+  type Category,
+  isoDate,
+  Money,
+  parseAmount,
+  type Transaction,
+  type TransactionKind,
+} from '@finance-tracker/core';
 import { type FormEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -10,14 +18,15 @@ import { SelectField } from '../components/select-field.tsx';
 import { TextField } from '../components/text-field.tsx';
 import { localToday } from '../i18n/format-day.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
-import { useCreateTransaction } from './queries.ts';
+import { amountText } from './amount-text.ts';
+import { useSaveTransaction } from './queries.ts';
 
-/** The kinds people choose between. Opening balances are set on the account instead. */
+/** The kinds people choose between. An opening balance keeps its kind. */
 const ENTRY_KINDS = ['expense', 'income'] as const;
 type EntryKind = (typeof ENTRY_KINDS)[number];
 
 /** API errors shown under the field they concern rather than below the form. */
-const ACCOUNT_ERRORS = new Set(['unknown_account', 'account_archived']);
+const ACCOUNT_ERRORS = new Set(['unknown_account', 'account_archived', 'opening_balance_exists']);
 const CATEGORY_ERRORS = new Set([
   'unknown_category',
   'category_archived',
@@ -28,34 +37,52 @@ const KIND_OPTION_CLASS =
   'cursor-pointer rounded px-3 py-1.5 text-center font-medium text-sm text-zinc-600 transition-colors has-checked:bg-white has-checked:text-zinc-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent-600 dark:text-zinc-400 dark:has-checked:bg-zinc-900 dark:has-checked:text-zinc-100';
 
 interface TransactionFormProps {
+  /** The transaction to edit; leave out to add a new one. */
+  transaction?: Transaction;
   /** Every account and category, archived ones included. Only active ones are offered. */
   accounts: Account[];
   categories: Category[];
   onDone: () => void;
 }
 
-export function TransactionForm({ accounts, categories, onDone }: TransactionFormProps) {
+export function TransactionForm({
+  transaction,
+  accounts,
+  categories,
+  onDone,
+}: TransactionFormProps) {
   const { t, i18n } = useTranslation();
   const id = useId();
-  const activeAccounts = sortByName(
-    accounts.filter((account) => !account.archived),
+  // Active accounts, plus the transaction's own account if it was archived since.
+  const accountChoices = sortByName(
+    accounts.filter((account) => !account.archived || account.id === transaction?.accountId),
     i18n.language,
   );
-  const [kind, setKind] = useState<EntryKind>('expense');
-  const [amount, setAmount] = useState('');
-  const [date, setDate] = useState(() => localToday());
-  const [accountId, setAccountId] = useState(activeAccounts[0]?.id ?? '');
-  const [categoryId, setCategoryId] = useState('');
-  const [description, setDescription] = useState('');
+  const [kind, setKind] = useState<TransactionKind>(transaction?.kind ?? 'expense');
+  const [amount, setAmount] = useState(() =>
+    transaction ? typedAmount(transaction, i18n.language) : '',
+  );
+  const [date, setDate] = useState(() => transaction?.date ?? localToday());
+  const [accountId, setAccountId] = useState(transaction?.accountId ?? accountChoices[0]?.id ?? '');
+  const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? '');
+  const [description, setDescription] = useState(transaction?.description ?? '');
   const [errors, setErrors] = useState<{ amount?: string; date?: string }>({});
-  const save = useCreateTransaction();
+  const save = useSaveTransaction(transaction);
 
-  if (activeAccounts.length === 0) return <NoAccounts onDone={onDone} />;
+  if (accountChoices.length === 0) return <NoAccounts onDone={onDone} />;
 
-  const kindCategories = sortByName(
-    categories.filter((category) => category.kind === kind && !category.archived),
+  const isOpening = kind === 'opening_balance';
+  // Active categories of this kind, plus the transaction's own if it was archived since.
+  const categoryChoices = sortByName(
+    categories.filter(
+      (category) =>
+        category.kind === kind && (!category.archived || category.id === transaction?.categoryId),
+    ),
     i18n.language,
   );
+  const optionName = (item: { name: string; archived: boolean }) =>
+    item.archived ? t('transactions.form.archived', { name: item.name }) : item.name;
+
   const code = save.error instanceof ApiError ? save.error.code : '';
   const accountError = ACCOUNT_ERRORS.has(code) ? errorMessage(save.error, t) : null;
   const categoryError = CATEGORY_ERRORS.has(code) ? errorMessage(save.error, t) : null;
@@ -76,7 +103,9 @@ export function TransactionForm({ accounts, categories, onDone }: TransactionFor
     const parsed = parseAmount(amount, currency);
     const found: typeof errors = {};
     if (!parsed) found.amount = t('transactions.form.amountInvalid');
-    else if (!parsed.isPositive()) found.amount = t('transactions.form.amountNotPositive');
+    else if (!isOpening && !parsed.isPositive()) {
+      found.amount = t('transactions.form.amountNotPositive');
+    }
     if (!isoDate.safeParse(date).success) found.date = t('transactions.form.dateInvalid');
     setErrors(found);
     if (!parsed || found.amount || found.date) return;
@@ -86,9 +115,9 @@ export function TransactionForm({ accounts, categories, onDone }: TransactionFor
         accountId,
         kind,
         date,
-        // People type the amount without a sign; an expense is stored as negative.
+        // People type income and expenses without a sign; an expense is stored as negative.
         amount: (kind === 'expense' ? parsed.negate() : parsed).toJSON(),
-        categoryId: categoryId || null,
+        categoryId: isOpening ? null : categoryId || null,
         description: description.trim(),
       },
       { onSuccess: onDone },
@@ -97,24 +126,34 @@ export function TransactionForm({ accounts, categories, onDone }: TransactionFor
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      <fieldset>
-        <legend className={LABEL_CLASS}>{t('transactions.form.kind')}</legend>
-        <div className="grid grid-cols-2 gap-1 rounded-md bg-zinc-100 p-1 dark:bg-zinc-800">
-          {ENTRY_KINDS.map((value) => (
-            <label key={value} className={KIND_OPTION_CLASS}>
-              <input
-                type="radio"
-                name={`${id}-kind`}
-                value={value}
-                checked={kind === value}
-                onChange={() => changeKind(value)}
-                className="sr-only"
-              />
-              {t(`transactions.kinds.${value}`)}
-            </label>
-          ))}
+      {isOpening ? (
+        <div>
+          <p className={LABEL_CLASS}>{t('transactions.form.kind')}</p>
+          <p className="text-sm">{t('transactions.kinds.opening_balance')}</p>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            {t('transactions.form.openingHint')}
+          </p>
         </div>
-      </fieldset>
+      ) : (
+        <fieldset>
+          <legend className={LABEL_CLASS}>{t('transactions.form.kind')}</legend>
+          <div className="grid grid-cols-2 gap-1 rounded-md bg-zinc-100 p-1 dark:bg-zinc-800">
+            {ENTRY_KINDS.map((value) => (
+              <label key={value} className={KIND_OPTION_CLASS}>
+                <input
+                  type="radio"
+                  name={`${id}-kind`}
+                  value={value}
+                  checked={kind === value}
+                  onChange={() => changeKind(value)}
+                  className="sr-only"
+                />
+                {t(`transactions.kinds.${value}`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <TextField
         label={t('transactions.form.amount')}
@@ -139,25 +178,27 @@ export function TransactionForm({ accounts, categories, onDone }: TransactionFor
         onChange={setAccountId}
         error={accountError}
       >
-        {activeAccounts.map((account) => (
+        {accountChoices.map((account) => (
           <option key={account.id} value={account.id}>
-            {account.name}
+            {optionName(account)}
           </option>
         ))}
       </SelectField>
-      <SelectField
-        label={t('transactions.form.category')}
-        value={categoryId}
-        onChange={setCategoryId}
-        error={categoryError}
-      >
-        <option value="">{t('transactions.form.noCategory')}</option>
-        {kindCategories.map((category) => (
-          <option key={category.id} value={category.id}>
-            {category.name}
-          </option>
-        ))}
-      </SelectField>
+      {!isOpening && (
+        <SelectField
+          label={t('transactions.form.category')}
+          value={categoryId}
+          onChange={setCategoryId}
+          error={categoryError}
+        >
+          <option value="">{t('transactions.form.noCategory')}</option>
+          {categoryChoices.map((category) => (
+            <option key={category.id} value={category.id}>
+              {optionName(category)}
+            </option>
+          ))}
+        </SelectField>
+      )}
       <TextField
         label={t('transactions.form.description')}
         value={description}
@@ -174,11 +215,17 @@ export function TransactionForm({ accounts, categories, onDone }: TransactionFor
       <div className="mt-2 flex justify-end gap-2">
         <Button onClick={onDone}>{t('common.cancel')}</Button>
         <Button type="submit" variant="primary" disabled={save.isPending}>
-          {t('transactions.form.create')}
+          {transaction ? t('common.save') : t('transactions.form.create')}
         </Button>
       </div>
     </form>
   );
+}
+
+/** The amount as the form shows it: without a sign, except for an opening balance. */
+function typedAmount(transaction: Transaction, language: string): string {
+  const money = Money.fromJSON(transaction.amount);
+  return amountText(transaction.kind === 'opening_balance' ? money : money.abs(), language);
 }
 
 /** Every transaction belongs to an account, so the form needs one first. */
