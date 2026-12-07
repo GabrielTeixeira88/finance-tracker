@@ -155,3 +155,106 @@ describe('GET /api/transactions/:id', () => {
     expect((await call('GET', '/transactions/missing')).status).toBe(404);
   });
 });
+
+describe('PATCH /api/transactions/:id', () => {
+  it('changes only the fields sent', async () => {
+    const { call, post, expense } = await setup();
+    const created = await post<Transaction>('/transactions', expense);
+
+    const { status, body } = await call<Transaction>('PATCH', `/transactions/${created.id}`, {
+      description: 'Padaria Pão Quente',
+      categoryId: null,
+    });
+
+    expect(status).toBe(200);
+    expect(body).toEqual({
+      ...created,
+      description: 'Padaria Pão Quente',
+      categoryId: null,
+      updatedAt: expect.any(String),
+    });
+  });
+
+  it('checks the rules on the transaction as it would be saved', async () => {
+    const { call, post, expense, salary } = await setup();
+    const { id } = await post<Transaction>('/transactions', expense);
+
+    const kindOnly = await call('PATCH', `/transactions/${id}`, { kind: 'income' });
+    const complete = await call<Transaction>('PATCH', `/transactions/${id}`, {
+      kind: 'income',
+      amount: brl('5000'),
+      categoryId: salary.id,
+    });
+
+    expect(issuePaths(kindOnly)).toEqual(['amount']);
+    expect(errorCode(kindOnly)).toBe('invalid_input');
+    expect(complete.body).toMatchObject({ kind: 'income', amount: brl('5000.00') });
+  });
+
+  it('refuses a category that no longer matches a changed kind', async () => {
+    const { call, post, expense } = await setup();
+    const { id } = await post<Transaction>('/transactions', expense);
+
+    const response = await call('PATCH', `/transactions/${id}`, {
+      kind: 'income',
+      amount: brl('42.50'),
+    });
+
+    expect(errorCode(response)).toBe('category_kind_mismatch');
+  });
+
+  it('keeps an archived account and category it already had, but cannot move to them', async () => {
+    const { call, post, archive, expense, nubank, wallet, groceries } = await setup();
+    const { id } = await post<Transaction>('/transactions', expense);
+    const other = await post<Transaction>('/transactions', {
+      ...expense,
+      accountId: wallet.id,
+      categoryId: null,
+    });
+    await archive(`/accounts/${nubank.id}`);
+    await archive(`/categories/${groceries.id}`);
+
+    const edit = await call('PATCH', `/transactions/${id}`, { description: 'Mercado' });
+    const moveAccount = await call('PATCH', `/transactions/${other.id}`, { accountId: nubank.id });
+    const moveCategory = await call('PATCH', `/transactions/${other.id}`, {
+      categoryId: groceries.id,
+    });
+
+    expect(edit.status).toBe(200);
+    expect(errorCode(moveAccount)).toBe('account_archived');
+    expect(errorCode(moveCategory)).toBe('category_archived');
+  });
+
+  it('keeps an opening balance an opening balance, one per account', async () => {
+    const { call, post, opening, wallet } = await setup();
+    const { id } = await post<Transaction>('/transactions', opening);
+    await post('/transactions', { ...opening, accountId: wallet.id });
+
+    const kind = await call('PATCH', `/transactions/${id}`, { kind: 'income' });
+    const move = await call('PATCH', `/transactions/${id}`, { accountId: wallet.id });
+
+    expect(issuePaths(kind)).toEqual(['kind']);
+    expect([move.status, errorCode(move)]).toEqual([409, 'opening_balance_exists']);
+  });
+
+  it('answers 404 for a transaction that does not exist', async () => {
+    const { call } = await setup();
+
+    const response = await call('PATCH', '/transactions/missing', { description: 'x' });
+
+    expect(response.status).toBe(404);
+  });
+});
+
+describe('DELETE /api/transactions/:id', () => {
+  it('deletes a transaction', async () => {
+    const { call, post, expense } = await setup();
+    const { id } = await post<Transaction>('/transactions', expense);
+
+    const deleted = await call('DELETE', `/transactions/${id}`);
+
+    expect(deleted).toEqual({ status: 204, body: undefined });
+    expect((await call('GET', `/transactions/${id}`)).status).toBe(404);
+    expect((await call('DELETE', `/transactions/${id}`)).status).toBe(404);
+  });
+});

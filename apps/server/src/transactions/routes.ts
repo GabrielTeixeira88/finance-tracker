@@ -1,8 +1,13 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { createTransactionInput } from '@finance-tracker/core';
+import { createTransactionInput, updateTransactionInput } from '@finance-tracker/core';
 import { Hono } from 'hono';
 import { parseBody } from '../errors.ts';
-import { createTransaction, getTransaction } from './repository.ts';
+import {
+  createTransaction,
+  deleteTransaction,
+  getTransaction,
+  updateTransaction,
+} from './repository.ts';
 
 export function transactionRoutes(db: DatabaseSync) {
   return new Hono()
@@ -10,5 +15,13 @@ export function transactionRoutes(db: DatabaseSync) {
       const input = await parseBody(c, createTransactionInput);
       return c.json(createTransaction(db, input), 201);
     })
-    .get('/:id', (c) => c.json(getTransaction(db, c.req.param('id'))));
+    .get('/:id', (c) => c.json(getTransaction(db, c.req.param('id'))))
+    .patch('/:id', async (c) => {
+      const changes = await parseBody(c, updateTransactionInput);
+      return c.json(updateTransaction(db, c.req.param('id'), changes));
+    })
+    .delete('/:id', (c) => {
+      deleteTransaction(db, c.req.param('id'));
+      return c.body(null, 204);
+    });
 }

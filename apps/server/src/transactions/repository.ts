@@ -6,6 +6,7 @@ import {
   type NewTransaction,
   type RuleIssue,
   type Transaction,
+  type TransactionChanges,
   type TransactionKind,
   transactionRuleIssues,
 } from '@finance-tracker/core';
@@ -91,13 +92,15 @@ function checkRules(fields: Fields): void {
 
 /**
  * Checks what needs the database: the account and category exist and match the transaction.
+ * A transaction being changed (`before`) may keep an account or category that was archived
+ * since, so old history stays editable, but nothing new can be put in an archived one.
  */
-function checkReferences(db: DatabaseSync, fields: Fields): void {
+function checkReferences(db: DatabaseSync, fields: Fields, before?: Fields): void {
   const account = db
     .prepare('SELECT currency, archived FROM account WHERE id = ?')
     .get(fields.accountId) as { currency: string; archived: bigint } | undefined;
   if (!account) throw unprocessable('unknown_account', 'The account does not exist');
-  if (account.archived === 1n) {
+  if (account.archived === 1n && fields.accountId !== before?.accountId) {
     throw unprocessable('account_archived', 'The account is archived');
   }
   if (account.currency !== fields.amount.currency) {
@@ -109,7 +112,7 @@ function checkReferences(db: DatabaseSync, fields: Fields): void {
     .prepare('SELECT kind, archived FROM category WHERE id = ?')
     .get(fields.categoryId) as { kind: string; archived: bigint } | undefined;
   if (!category) throw unprocessable('unknown_category', 'The category does not exist');
-  if (category.archived === 1n) {
+  if (category.archived === 1n && fields.categoryId !== before?.categoryId) {
     throw unprocessable('category_archived', 'The category is archived');
   }
   if (category.kind !== fields.kind) {
@@ -154,4 +157,51 @@ export function createTransaction(
     );
     return getTransaction(db, id);
   });
+}
+
+/** Applies the changes, then checks the whole transaction again as it would be saved. */
+export function updateTransaction(
+  db: DatabaseSync,
+  id: string,
+  changes: TransactionChanges,
+  now = new Date(),
+): Transaction {
+  return atomically(db, () => {
+    const before = toFields(readRow(db, id));
+    if (before.kind === 'opening_balance' && changes.kind !== undefined) {
+      throw invalid([{ path: ['kind'], message: 'An opening balance cannot change kind' }]);
+    }
+    const after: Fields = {
+      accountId: changes.accountId ?? before.accountId,
+      kind: changes.kind ?? before.kind,
+      date: changes.date ?? before.date,
+      amount: changes.amount ?? before.amount,
+      categoryId: changes.categoryId === undefined ? before.categoryId : changes.categoryId,
+      description: changes.description ?? before.description,
+    };
+    checkRules(after);
+    checkReferences(db, after, before);
+    write(
+      db,
+      `UPDATE "transaction"
+       SET account_id = ?, currency = ?, kind = ?, date = ?, amount_micros = ?, category_id = ?,
+           description = ?, updated_at = ?
+       WHERE id = ?`,
+      after.accountId,
+      after.amount.currency,
+      after.kind,
+      after.date,
+      after.amount.micros,
+      after.categoryId,
+      after.description,
+      now.toISOString(),
+      id,
+    );
+    return getTransaction(db, id);
+  });
+}
+
+export function deleteTransaction(db: DatabaseSync, id: string): void {
+  const { changes } = db.prepare('DELETE FROM "transaction" WHERE id = ?').run(id);
+  if (Number(changes) === 0) throw notFound('Transaction');
 }
