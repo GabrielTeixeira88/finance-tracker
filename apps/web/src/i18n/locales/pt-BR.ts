@@ -4,6 +4,13 @@ export const ptBR = {
     retry: 'Tentar de novo',
     cancel: 'Cancelar',
     save: 'Salvar',
+    edit: 'Editar',
+    archive: 'Arquivar',
+    restore: 'Reativar',
+    // Read by screen readers, so each row's buttons say which item they act on.
+    editNamed: 'Editar {{name}}',
+    archiveNamed: 'Arquivar {{name}}',
+    restoreNamed: 'Reativar {{name}}',
   },
   layout: {
     mainMenu: 'Menu principal',
@@ -23,13 +30,6 @@ export const ptBR = {
     title: 'Contas',
     description: 'Contas bancárias, cartões de crédito e carteiras.',
     new: 'Nova conta',
-    edit: 'Editar',
-    archive: 'Arquivar',
-    restore: 'Reativar',
-    // Read by screen readers, so each row's buttons say which account they act on.
-    editNamed: 'Editar {{name}}',
-    archiveNamed: 'Arquivar {{name}}',
-    restoreNamed: 'Reativar {{name}}',
     noActive: 'Nenhuma conta ativa.',
     empty: {
       title: 'Nenhuma conta ainda',

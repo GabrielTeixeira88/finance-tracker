@@ -1,10 +1,10 @@
 import type { Account } from '@finance-tracker/core';
-import { Archive, ArchiveRestore, Landmark, Pencil, Plus } from 'lucide-react';
+import { Landmark, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { errorMessage } from '../api/error-message.ts';
 import { Button } from '../components/button.tsx';
 import { Dialog } from '../components/dialog.tsx';
+import { ArchivedSection, EmptyState, ItemList, ItemRow } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
 import { PageHeader } from '../components/page-header.tsx';
 import { sortByName } from '../i18n/sort-by-name.ts';
@@ -65,13 +65,11 @@ function AccountLists({ accounts, onEdit }: AccountListsProps) {
 
   if (accounts.length === 0) {
     return (
-      <div className="flex flex-col items-center rounded-lg border border-zinc-300 border-dashed px-6 py-12 text-center dark:border-zinc-700">
-        <Landmark aria-hidden className="mb-3 size-8 text-zinc-400" />
-        <p className="font-medium">{t('accounts.empty.title')}</p>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          {t('accounts.empty.description')}
-        </p>
-      </div>
+      <EmptyState
+        icon={Landmark}
+        title={t('accounts.empty.title')}
+        description={t('accounts.empty.description')}
+      />
     );
   }
 
@@ -84,15 +82,12 @@ function AccountLists({ accounts, onEdit }: AccountListsProps) {
       )}
 
       {archived.length > 0 && (
-        <section aria-labelledby="archived-accounts">
-          <h2 id="archived-accounts" className="font-semibold text-base">
-            {t('accounts.archived.title')}
-          </h2>
-          <p className="mt-1 mb-3 text-sm text-zinc-600 dark:text-zinc-400">
-            {t('accounts.archived.description')}
-          </p>
+        <ArchivedSection
+          title={t('accounts.archived.title')}
+          description={t('accounts.archived.description')}
+        >
           <AccountList accounts={archived} onEdit={onEdit} />
-        </section>
+        </ArchivedSection>
       )}
     </div>
   );
@@ -100,59 +95,27 @@ function AccountLists({ accounts, onEdit }: AccountListsProps) {
 
 function AccountList({ accounts, onEdit }: AccountListsProps) {
   return (
-    <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+    <ItemList>
       {accounts.map((account) => (
         <AccountRow key={account.id} account={account} onEdit={() => onEdit(account)} />
       ))}
-    </ul>
+    </ItemList>
   );
 }
 
 function AccountRow({ account, onEdit }: { account: Account; onEdit: () => void }) {
   const { t } = useTranslation();
   const setArchived = useSetAccountArchived();
-  const toggle = () => setArchived.mutate({ id: account.id, archived: !account.archived });
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-      <div className={account.archived ? 'text-zinc-500' : undefined}>
-        <p className="font-medium">{account.name}</p>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {t(`accounts.types.${account.type}`)}
-        </p>
-        {setArchived.error && (
-          <p role="alert" className="mt-1 text-red-700 text-sm dark:text-red-400">
-            {errorMessage(setArchived.error, t)}
-          </p>
-        )}
-      </div>
-      <div className="flex gap-1">
-        <Button
-          variant="ghost"
-          onClick={onEdit}
-          aria-label={t('accounts.editNamed', { name: account.name })}
-        >
-          <Pencil aria-hidden className="size-4" />
-          {t('accounts.edit')}
-        </Button>
-        <Button
-          variant="ghost"
-          onClick={toggle}
-          disabled={setArchived.isPending}
-          aria-label={
-            account.archived
-              ? t('accounts.restoreNamed', { name: account.name })
-              : t('accounts.archiveNamed', { name: account.name })
-          }
-        >
-          {account.archived ? (
-            <ArchiveRestore aria-hidden className="size-4" />
-          ) : (
-            <Archive aria-hidden className="size-4" />
-          )}
-          {account.archived ? t('accounts.restore') : t('accounts.archive')}
-        </Button>
-      </div>
-    </li>
+    <ItemRow
+      name={account.name}
+      detail={t(`accounts.types.${account.type}`)}
+      archived={account.archived}
+      onEdit={onEdit}
+      onToggleArchived={() => setArchived.mutate({ id: account.id, archived: !account.archived })}
+      busy={setArchived.isPending}
+      error={setArchived.error}
+    />
   );
 }
