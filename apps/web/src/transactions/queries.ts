@@ -14,7 +14,7 @@ import { useApi } from '../api/api-context.tsx';
 import { ApiError } from '../api/client.ts';
 
 export const TRANSACTIONS_KEY = ['transactions'] as const;
-export const BALANCES_KEY = [...TRANSACTIONS_KEY, 'balances'] as const;
+const BALANCES_KEY = [...TRANSACTIONS_KEY, 'balances'] as const;
 
 /**
  * Transactions newest first, a page at a time. `fetchNextPage` loads the next one.
