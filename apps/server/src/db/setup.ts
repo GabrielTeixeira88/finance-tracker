@@ -5,7 +5,7 @@ import { loadMigrations, migrate } from './migrate.ts';
 import { openDatabase } from './open.ts';
 
 export const DATABASE_FILE = 'finance-tracker.db';
-const MIGRATIONS_DIR = join(import.meta.dirname, 'migrations');
+export const MIGRATIONS_DIR = join(import.meta.dirname, 'migrations');
 
 /** Creates the data folder if needed, opens the database and brings its schema up to date. */
 export function openAppDatabase(

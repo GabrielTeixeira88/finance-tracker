@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { onTestFinished } from 'vitest';
+import { loadMigrations, migrate } from './db/migrate.ts';
 import { openDatabase } from './db/open.ts';
+import { MIGRATIONS_DIR } from './db/setup.ts';
 
 /** A new folder under the system temp directory, deleted when the test ends. */
 export function makeTempDir(): string {
@@ -23,4 +25,11 @@ export function openTestDatabase(): { db: DatabaseSync; file: string } {
     rmSync(dir, { recursive: true, force: true });
   });
   return { db, file };
+}
+
+/** Like openTestDatabase, with the app's real migrations already applied. */
+export function openMigratedTestDatabase(): { db: DatabaseSync; file: string } {
+  const result = openTestDatabase();
+  migrate(result.db, loadMigrations(MIGRATIONS_DIR));
+  return result;
 }
