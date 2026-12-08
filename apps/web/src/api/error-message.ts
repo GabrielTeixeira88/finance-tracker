@@ -15,6 +15,12 @@ const TRANSLATED_CODES = [
   'category_kind_mismatch',
   'opening_balance_exists',
   'part_of_transfer',
+  'file_too_large',
+  'unknown_format',
+  'no_statement',
+  'several_statements',
+  'unsupported_currency',
+  'invalid_row',
 ] as const;
 type TranslatedCode = (typeof TRANSLATED_CODES)[number];
 

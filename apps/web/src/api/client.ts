@@ -13,6 +13,8 @@ import type {
   CreateCategoryInput,
   CreateTransactionInput,
   CreateTransferInput,
+  ImportFileInput,
+  ImportPreview,
   ListTransactionsQuery,
   SpendingQuery,
   Transaction,
@@ -153,6 +155,11 @@ export function createApi(send: Send = browserFetch) {
         request<CashFlowMonth[]>('GET', withQuery('/reports/cash-flow', query)),
       spending: (query: SpendingQuery = {}) =>
         request<CategorySpending[]>('GET', withQuery('/reports/spending', query)),
+    },
+    /** Bank files: a preview of what importing one would do, which saves nothing. */
+    imports: {
+      preview: (input: ImportFileInput) =>
+        request<ImportPreview>('POST', '/imports/preview', input),
     },
   };
 }

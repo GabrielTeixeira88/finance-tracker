@@ -21,6 +21,7 @@ export const ptBR = {
   nav: {
     overview: 'Visão geral',
     transactions: 'Transações',
+    import: 'Importar',
     accounts: 'Contas',
     categories: 'Categorias',
     settings: 'Configurações',
@@ -195,6 +196,62 @@ export const ptBR = {
       create: 'Criar categoria',
     },
   },
+  imports: {
+    title: 'Importar extrato',
+    description:
+      'Traga as transações de um arquivo do seu banco. Nada é salvo antes de você confirmar.',
+    noAccounts: {
+      title: 'Nenhuma conta ativa',
+      description: 'Um extrato é importado para uma conta. Crie uma conta primeiro.',
+      action: 'Ir para Contas',
+    },
+    form: {
+      account: 'Conta',
+      chooseAccount: 'Escolha uma conta',
+      accountMissing: 'Escolha a conta deste extrato.',
+      file: 'Arquivo',
+      chooseFile: 'Escolher arquivo',
+      noFile: 'Nenhum arquivo escolhido',
+      fileHint: 'Um arquivo OFX exportado pelo banco, de até 2 MB.',
+      fileMissing: 'Escolha um arquivo.',
+      fileEmpty: 'Esse arquivo está vazio.',
+      fileUnreadable: 'Não foi possível ler esse arquivo.',
+      // Rows are counted from 1, as the person would count them.
+      invalidRow: 'A transação {{row}} do arquivo não pôde ser lida. Exporte o arquivo de novo.',
+      submit: 'Ver prévia',
+      reading: 'Lendo…',
+    },
+    preview: {
+      title: 'Prévia',
+      source: '{{file}} para {{account}}',
+      another: 'Escolher outro arquivo',
+      rows_one: '{{count}} transação no arquivo',
+      rows_other: '{{count}} transações no arquivo',
+      empty: 'O arquivo não tem transações.',
+      skipped_one: '{{count}} transação com valor zero ficou de fora.',
+      skipped_other: '{{count}} transações com valor zero ficaram de fora.',
+      // Counts of each status; only those above zero are shown.
+      counts: {
+        new_one: '{{count}} nova',
+        new_other: '{{count}} novas',
+        duplicate_one: '{{count}} já importada',
+        duplicate_other: '{{count}} já importadas',
+        possible_duplicate_one: '{{count}} possível duplicata',
+        possible_duplicate_other: '{{count}} possíveis duplicatas',
+      },
+      statuses: {
+        new: 'Nova',
+        duplicate: 'Já importada',
+        possible_duplicate: 'Possível duplicata',
+      },
+      statusNotes: {
+        duplicate: 'Já importadas estão na conta com o mesmo código do banco.',
+        possible_duplicate:
+          'Possíveis duplicatas têm o mesmo dia e valor de uma transação que a conta já tem.',
+      },
+      noDescription: 'Sem descrição',
+    },
+  },
   settings: {
     title: 'Configurações',
     description: 'Estas preferências ficam salvas neste navegador.',
@@ -218,6 +275,13 @@ export const ptBR = {
     category_kind_mismatch: 'Use uma categoria de despesa em despesas e de receita em receitas.',
     opening_balance_exists: 'Essa conta já tem um saldo inicial.',
     part_of_transfer: 'Essa transação é parte de uma transferência e só muda junto com ela.',
+    file_too_large: 'Esse arquivo tem mais de 2 MB.',
+    unknown_format: 'O app não lê esse tipo de arquivo. Use um arquivo OFX do seu banco.',
+    no_statement: 'Esse arquivo não tem extrato de conta nem de cartão.',
+    several_statements:
+      'Esse arquivo tem extratos de mais de uma conta. Exporte uma conta por vez.',
+    unsupported_currency: 'Esse extrato não está em reais.',
+    invalid_row: 'Uma transação do arquivo não pôde ser lida.',
   },
   notFound: {
     title: 'Página não encontrada',

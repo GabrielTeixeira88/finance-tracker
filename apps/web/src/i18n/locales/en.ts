@@ -22,6 +22,7 @@ export const en: Messages = {
   nav: {
     overview: 'Overview',
     transactions: 'Transactions',
+    import: 'Import',
     accounts: 'Accounts',
     categories: 'Categories',
     settings: 'Settings',
@@ -191,6 +192,60 @@ export const en: Messages = {
       create: 'Create category',
     },
   },
+  imports: {
+    title: 'Import a statement',
+    description:
+      'Bring in the transactions from a file from your bank. Nothing is saved until you confirm.',
+    noAccounts: {
+      title: 'No active accounts',
+      description: 'A statement is imported into an account. Create an account first.',
+      action: 'Go to Accounts',
+    },
+    form: {
+      account: 'Account',
+      chooseAccount: 'Choose an account',
+      accountMissing: 'Choose the account this statement is for.',
+      file: 'File',
+      chooseFile: 'Choose file',
+      noFile: 'No file chosen',
+      fileHint: 'An OFX file exported from your bank, up to 2 MB.',
+      fileMissing: 'Choose a file.',
+      fileEmpty: 'This file is empty.',
+      fileUnreadable: 'This file could not be read.',
+      invalidRow: 'Transaction {{row}} of the file could not be read. Export the file again.',
+      submit: 'Preview',
+      reading: 'Reading…',
+    },
+    preview: {
+      title: 'Preview',
+      source: '{{file}} into {{account}}',
+      another: 'Choose another file',
+      rows_one: '{{count}} transaction in the file',
+      rows_other: '{{count}} transactions in the file',
+      empty: 'The file has no transactions.',
+      skipped_one: '{{count}} transaction with a zero amount was left out.',
+      skipped_other: '{{count}} transactions with a zero amount were left out.',
+      counts: {
+        new_one: '{{count}} new',
+        new_other: '{{count}} new',
+        duplicate_one: '{{count}} already imported',
+        duplicate_other: '{{count}} already imported',
+        possible_duplicate_one: '{{count}} possible duplicate',
+        possible_duplicate_other: '{{count}} possible duplicates',
+      },
+      statuses: {
+        new: 'New',
+        duplicate: 'Already imported',
+        possible_duplicate: 'Possible duplicate',
+      },
+      statusNotes: {
+        duplicate: 'Already imported ones are in the account with the same bank code.',
+        possible_duplicate:
+          'Possible duplicates have the same day and amount as a transaction the account already has.',
+      },
+      noDescription: 'No description',
+    },
+  },
   settings: {
     title: 'Settings',
     description: 'These preferences are saved in this browser.',
@@ -214,6 +269,13 @@ export const en: Messages = {
     category_kind_mismatch: 'Use an expense category for expenses and an income one for income.',
     opening_balance_exists: 'That account already has an opening balance.',
     part_of_transfer: 'This transaction is part of a transfer and changes only with it.',
+    file_too_large: 'This file is larger than 2 MB.',
+    unknown_format: 'The app cannot read this kind of file. Use an OFX file from your bank.',
+    no_statement: 'This file has no account or card statement.',
+    several_statements:
+      'This file has statements for more than one account. Export one account at a time.',
+    unsupported_currency: 'This statement is not in reais.',
+    invalid_row: 'A transaction in the file could not be read.',
   },
   notFound: {
     title: 'Page not found',
