@@ -21,11 +21,15 @@ import { localToday } from '../i18n/format-day.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
 import { amountText } from './amount-text.ts';
 import { DeleteConfirmation } from './delete-confirmation.tsx';
-import { useSaveTransaction } from './queries.ts';
+import { useSaveTransaction, useSaveTransfer } from './queries.ts';
 
-/** The kinds people choose between. An opening balance keeps its kind. */
+/**
+ * The kinds people choose between. A new transaction can also be a transfer; an existing one
+ * keeps being one or not, and an opening balance keeps its kind.
+ */
+const NEW_KINDS = ['expense', 'income', 'transfer'] as const;
 const ENTRY_KINDS = ['expense', 'income'] as const;
-type EntryKind = (typeof ENTRY_KINDS)[number];
+type ChosenKind = (typeof NEW_KINDS)[number];
 
 /** API errors shown under the field they concern rather than below the form. */
 const ACCOUNT_ERRORS = new Set(['unknown_account', 'account_archived', 'opening_balance_exists']);
@@ -35,11 +39,12 @@ const CATEGORY_ERRORS = new Set([
   'category_kind_mismatch',
 ]);
 
+// Options share the width, but none gets narrower than its word, such as "Transferência".
 const KIND_OPTION_CLASS =
-  'cursor-pointer rounded px-3 py-1.5 text-center font-medium text-sm text-zinc-600 transition-colors has-checked:bg-white has-checked:text-zinc-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent-600 dark:text-zinc-400 dark:has-checked:bg-zinc-900 dark:has-checked:text-zinc-100';
+  'flex-1 cursor-pointer rounded px-2 py-1.5 text-center font-medium text-sm text-zinc-600 transition-colors has-checked:bg-white has-checked:text-zinc-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent-600 dark:text-zinc-400 dark:has-checked:bg-zinc-900 dark:has-checked:text-zinc-100';
 
 interface TransactionFormProps {
-  /** The transaction to edit; leave out to add a new one. */
+  /** The transaction to edit; leave out to add a new one, which may be a transfer. */
   transaction?: SingleTransaction;
   /** Every account and category, archived ones included. Only active ones are offered. */
   accounts: Account[];
@@ -60,22 +65,32 @@ export function TransactionForm({
     accounts.filter((account) => !account.archived || account.id === transaction?.accountId),
     i18n.language,
   );
-  const [kind, setKind] = useState<SingleTransaction['kind']>(transaction?.kind ?? 'expense');
+  const [kind, setKind] = useState<ChosenKind | 'opening_balance'>(transaction?.kind ?? 'expense');
   const [amount, setAmount] = useState(() =>
     transaction ? typedAmount(transaction, i18n.language) : '',
   );
   const [date, setDate] = useState(() => transaction?.date ?? localToday());
   const [accountId, setAccountId] = useState(transaction?.accountId ?? accountChoices[0]?.id ?? '');
   const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? '');
+  // Where a transfer goes. `accountId` is where it comes from.
+  const [toAccountId, setToAccountId] = useState('');
   const [description, setDescription] = useState(transaction?.description ?? '');
   const [errors, setErrors] = useState<{ amount?: string; date?: string }>({});
-  const save = useSaveTransaction(transaction);
+  const saveTransaction = useSaveTransaction(transaction);
+  const saveTransfer = useSaveTransfer();
   const [deleting, setDeleting] = useState(false);
   const deleteRef = useRef<HTMLButtonElement>(null);
 
   if (accountChoices.length === 0) return <NoAccounts onDone={onDone} />;
 
   const isOpening = kind === 'opening_balance';
+  const isTransfer = kind === 'transfer';
+  const save = isTransfer ? saveTransfer : saveTransaction;
+  // A transfer goes to another account: the one chosen, or else the first one.
+  const toChoices = accountChoices.filter((account) => account.id !== accountId);
+  const toId = toChoices.some((account) => account.id === toAccountId)
+    ? toAccountId
+    : (toChoices[0]?.id ?? '');
   // Active categories of this kind, plus the transaction's own if it was archived since.
   const categoryChoices = sortByName(
     categories.filter(
@@ -88,12 +103,13 @@ export function TransactionForm({
     item.archived ? t('transactions.form.archived', { name: item.name }) : item.name;
 
   const code = save.error instanceof ApiError ? save.error.code : '';
-  const accountError = ACCOUNT_ERRORS.has(code) ? errorMessage(save.error, t) : null;
+  // A transfer's account errors don't say which of its two accounts, so they go below the form.
+  const accountError = ACCOUNT_ERRORS.has(code) && !isTransfer ? errorMessage(save.error, t) : null;
   const categoryError = CATEGORY_ERRORS.has(code) ? errorMessage(save.error, t) : null;
   const formError =
     save.error && !accountError && !categoryError ? errorMessage(save.error, t) : null;
 
-  function changeKind(next: EntryKind) {
+  function changeKind(next: ChosenKind) {
     setKind(next);
     // A category belongs to one kind, so switching kinds clears it.
     if (categories.find((category) => category.id === categoryId)?.kind !== next) {
@@ -120,7 +136,21 @@ export function TransactionForm({
     setErrors(found);
     if (!parsed || found.amount || found.date) return;
 
-    save.mutate(
+    if (isTransfer) {
+      if (!toId) return;
+      saveTransfer.mutate(
+        {
+          fromAccountId: accountId,
+          toAccountId: toId,
+          date,
+          amount: parsed.toJSON(),
+          description: description.trim(),
+        },
+        { onSuccess: onDone },
+      );
+      return;
+    }
+    saveTransaction.mutate(
       {
         accountId,
         kind,
@@ -147,8 +177,8 @@ export function TransactionForm({
       ) : (
         <fieldset>
           <legend className={LABEL_CLASS}>{t('transactions.form.kind')}</legend>
-          <div className="grid grid-cols-2 gap-1 rounded-md bg-zinc-100 p-1 dark:bg-zinc-800">
-            {ENTRY_KINDS.map((value) => (
+          <div className="flex gap-1 rounded-md bg-zinc-100 p-1 dark:bg-zinc-800">
+            {(transaction ? ENTRY_KINDS : NEW_KINDS).map((value) => (
               <label key={value} className={KIND_OPTION_CLASS}>
                 <input
                   type="radio"
@@ -183,7 +213,7 @@ export function TransactionForm({
         error={errors.date}
       />
       <SelectField
-        label={t('transactions.form.account')}
+        label={isTransfer ? t('transactions.form.from') : t('transactions.form.account')}
         value={accountId}
         onChange={setAccountId}
         error={accountError}
@@ -194,7 +224,22 @@ export function TransactionForm({
           </option>
         ))}
       </SelectField>
-      {!isOpening && (
+      {isTransfer && (
+        <SelectField
+          label={t('transactions.form.to')}
+          value={toId}
+          onChange={setToAccountId}
+          error={toChoices.length === 0 ? t('transactions.form.noOtherAccount') : null}
+        >
+          {toChoices.length === 0 && <option value="">—</option>}
+          {toChoices.map((account) => (
+            <option key={account.id} value={account.id}>
+              {optionName(account)}
+            </option>
+          ))}
+        </SelectField>
+      )}
+      {!isOpening && !isTransfer && (
         <SelectField
           label={t('transactions.form.category')}
           value={categoryId}
