@@ -8,11 +8,13 @@ import type {
   Category,
   CategoryChanges,
   CategoryKind,
+  CategorySpending,
   CreateAccountInput,
   CreateCategoryInput,
   CreateTransactionInput,
   CreateTransferInput,
   ListTransactionsQuery,
+  SpendingQuery,
   Transaction,
   TransactionPage,
   Transfer,
@@ -149,6 +151,8 @@ export function createApi(send: Send = browserFetch) {
     reports: {
       cashFlow: (query: CashFlowQuery) =>
         request<CashFlowMonth[]>('GET', withQuery('/reports/cash-flow', query)),
+      spending: (query: SpendingQuery = {}) =>
+        request<CategorySpending[]>('GET', withQuery('/reports/spending', query)),
     },
   };
 }
