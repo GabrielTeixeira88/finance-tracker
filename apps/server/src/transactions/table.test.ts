@@ -1,6 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
-import { openMigratedTestDatabase } from '../test-support.ts';
+import { loadMigrations, migrate } from '../db/migrate.ts';
+import { MIGRATIONS_DIR } from '../db/setup.ts';
+import { openMigratedTestDatabase, openTestDatabase } from '../test-support.ts';
 
 // These tests check the table's own rules, which protect the data even if the API
 // validation were bypassed.
@@ -9,8 +11,7 @@ const NOW = '2026-12-07T12:00:00.000Z';
 
 type Fields = Record<string, string | number | bigint | null>;
 
-function setup() {
-  const { db } = openMigratedTestDatabase();
+function setup(db = openMigratedTestDatabase().db) {
   db.prepare(
     `INSERT INTO account (id, name, type, currency, archived, created_at, updated_at)
      VALUES ('nubank', 'Nubank', 'checking', 'BRL', 0, :now, :now)`,
@@ -33,14 +34,20 @@ function insert(db: DatabaseSync, fields: Fields = {}) {
     amount_micros: -42_500_000n,
     category_id: 'mercado',
     description: 'Padaria',
+    transfer_id: null,
     ...fields,
   };
   db.prepare(
     `INSERT INTO "transaction" (id, account_id, currency, kind, date, amount_micros, category_id,
-                                description, created_at, updated_at)
+                                description, transfer_id, created_at, updated_at)
      VALUES (:id, :account_id, :currency, :kind, :date, :amount_micros, :category_id,
-             :description, :now, :now)`,
+             :description, :transfer_id, :now, :now)`,
   ).run({ ...row, now: NOW });
+}
+
+/** A transfer leg of `amount_micros`, from or to the account 'nubank' unless told otherwise. */
+function leg(amount_micros: bigint, fields: Fields = {}): Fields {
+  return { kind: 'transfer', amount_micros, category_id: null, transfer_id: 'pix', ...fields };
 }
 
 describe('transaction table', () => {
@@ -130,5 +137,76 @@ describe('transaction table', () => {
     };
 
     expect(total).toBe(0n);
+  });
+});
+
+describe('transfer legs', () => {
+  function setupTwoAccounts() {
+    const db = setup();
+    db.prepare(
+      `INSERT INTO account (id, name, type, currency, archived, created_at, updated_at)
+       VALUES ('inter', 'Inter', 'checking', 'BRL', 0, :now, :now)`,
+    ).run({ now: NOW });
+    return db;
+  }
+
+  it('stores a transfer as a leg leaving one account and a leg arriving in another', () => {
+    const db = setupTwoAccounts();
+
+    insert(db, leg(-100_000_000n));
+    insert(db, leg(100_000_000n, { account_id: 'inter' }));
+
+    const legs = db
+      .prepare('SELECT account_id, amount_micros FROM "transaction" WHERE transfer_id = ?')
+      .all('pix');
+    expect(legs).toHaveLength(2);
+  });
+
+  it.each([
+    ['a transfer leg without a transfer', leg(-1n, { transfer_id: null })],
+    ['an expense in a transfer', { transfer_id: 'pix' }],
+    [
+      'income in a transfer',
+      { kind: 'income', amount_micros: 1n, category_id: 'salario', transfer_id: 'pix' },
+    ],
+    [
+      'an opening balance in a transfer',
+      { kind: 'opening_balance', amount_micros: 1n, category_id: null, transfer_id: 'pix' },
+    ],
+    ['a transfer leg of zero', leg(0n)],
+    ['a transfer leg with a category', leg(-1n, { category_id: 'mercado' })],
+  ])('rejects %s', (_, fields) => {
+    expect(() => insert(setup(), fields)).toThrow('CHECK constraint failed');
+  });
+
+  it('allows one leg leaving and one arriving per transfer', () => {
+    const db = setupTwoAccounts();
+    insert(db, leg(-1n));
+    insert(db, leg(1n, { account_id: 'inter' }));
+
+    expect(() => insert(db, leg(-1n, { account_id: 'inter' }))).toThrow('UNIQUE constraint failed');
+    expect(() => insert(db, leg(1n))).toThrow('UNIQUE constraint failed');
+    expect(() => insert(db, leg(1n, { transfer_id: 'ted' }))).not.toThrow();
+  });
+});
+
+describe('the transfers migration', () => {
+  it('keeps the transactions already stored, outside any transfer', () => {
+    const { db } = openTestDatabase();
+    const migrations = loadMigrations(MIGRATIONS_DIR);
+    const before = migrations.findIndex((migration) => migration.name === 'add_transfers');
+    migrate(db, migrations.slice(0, before));
+    setup(db);
+    db.prepare(
+      `INSERT INTO "transaction" (id, account_id, currency, kind, date, amount_micros, category_id,
+                                  description, created_at, updated_at)
+       VALUES ('padaria', 'nubank', 'BRL', 'expense', '2026-12-07', -42500000, 'mercado',
+               'Padaria', :now, :now)`,
+    ).run({ now: NOW });
+
+    migrate(db, migrations);
+
+    const row = db.prepare('SELECT id, transfer_id FROM "transaction"').get();
+    expect(row).toEqual({ id: 'padaria', transfer_id: null });
   });
 });

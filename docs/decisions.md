@@ -155,3 +155,22 @@ _2026-12-07_
   currency and a category of its own kind, even if the API's checks were bypassed.
 - **Lists continue from where the last page ended** (keyset pagination) instead of counting
   rows from the start, so changes between pages never repeat or skip a transaction.
+
+## 13. Transfers as two linked transactions
+
+_2026-12-07_
+
+- **A transfer is a pair of transactions** of kind `transfer`, its legs, sharing a
+  `transfer_id`: a negative leg leaving one account and a positive leg arriving in another.
+  Each account's balance is still the sum of its amounts, so balances need no special case.
+- **Transfers are never income or expenses.** Legs have no category, and totals of what came
+  in and went out leave them out, like opening balances.
+- **A transfer changes only as a whole.** Its own API creates, edits and deletes both legs in
+  one SQLite transaction. The transactions API lists legs but won't change or delete one
+  alone, so the two sides can't disagree.
+- **No separate transfer table.** The pair is the transfer. The database ensures that
+  `transfer_id` is set exactly on transfer legs, that no leg is zero, and that a transfer has
+  at most one leg each way.
+- **Legs keep their own amounts and dates.** For now a transfer has one date and amount, since
+  only BRL exists. Storing them per leg leaves room for a transfer that arrives a day later
+  or changes currency, without rebuilding the table.
