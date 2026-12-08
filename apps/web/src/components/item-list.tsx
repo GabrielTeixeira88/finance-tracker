@@ -17,6 +17,8 @@ interface ItemRowProps {
   name: string;
   /** A second line, such as the account type. */
   detail?: string;
+  /** Shown at the end of the row, before the buttons, such as an account's balance. */
+  value?: ReactNode;
   archived: boolean;
   onEdit: () => void;
   onToggleArchived: () => void;
@@ -30,6 +32,7 @@ interface ItemRowProps {
 export function ItemRow({
   name,
   detail,
+  value,
   archived,
   onEdit,
   onToggleArchived,
@@ -39,18 +42,27 @@ export function ItemRow({
   const { t } = useTranslation();
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-      <div className={archived ? 'text-zinc-500' : undefined}>
-        <p className="font-medium">{name}</p>
-        {detail && <p className="text-sm text-zinc-600 dark:text-zinc-400">{detail}</p>}
-        {error != null && (
-          <p role="alert" className="mt-1 text-red-700 text-sm dark:text-red-400">
-            {errorMessage(error, t)}
-          </p>
-        )}
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+      {/*
+       * The name and value share a line. With a value they need more room, so on a narrow
+       * screen the buttons go below them rather than squeeze the name.
+       */}
+      <div
+        className={`flex min-w-0 grow items-center justify-between gap-4 ${value != null ? 'basis-72' : ''} ${archived ? 'text-zinc-500' : ''}`}
+      >
+        <div className="min-w-0">
+          <p className="font-medium">{name}</p>
+          {detail && <p className="text-sm text-zinc-600 dark:text-zinc-400">{detail}</p>}
+          {error != null && (
+            <p role="alert" className="mt-1 text-red-700 text-sm dark:text-red-400">
+              {errorMessage(error, t)}
+            </p>
+          )}
+        </div>
+        {value != null && <div className="shrink-0 font-medium tabular-nums">{value}</div>}
       </div>
       {/* The labels name the item, so screen readers say which row a button acts on. */}
-      <div className="flex gap-1">
+      <div className="ml-auto flex gap-1">
         <Button variant="ghost" onClick={onEdit} aria-label={t('common.editNamed', { name })}>
           <Pencil aria-hidden className="size-4" />
           {t('common.edit')}

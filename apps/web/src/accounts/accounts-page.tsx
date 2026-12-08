@@ -1,4 +1,10 @@
-import type { Account } from '@finance-tracker/core';
+import {
+  type Account,
+  type AccountBalance,
+  formatMoney,
+  Money,
+  type MoneyJSON,
+} from '@finance-tracker/core';
 import { Landmark, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,13 +13,17 @@ import { Dialog } from '../components/dialog.tsx';
 import { ArchivedSection, EmptyState, ItemList, ItemRow } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
 import { PageHeader } from '../components/page-header.tsx';
+import { localToday } from '../i18n/format-day.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
+import { useBalances } from '../transactions/queries.ts';
 import { AccountForm } from './account-form.tsx';
 import { useAccounts, useSetAccountArchived } from './queries.ts';
 
 export function AccountsPage() {
   const { t } = useTranslation();
   const accounts = useAccounts();
+  // As of today, like a bank's balance: transactions dated later do not count yet.
+  const balances = useBalances(localToday());
   // 'new' while creating an account, the account while editing one, null when closed.
   const [editing, setEditing] = useState<Account | 'new' | null>(null);
 
@@ -35,7 +45,15 @@ export function AccountsPage() {
       ) : accounts.isError ? (
         <LoadError error={accounts.error} onRetry={() => void accounts.refetch()} />
       ) : (
-        <AccountLists accounts={accounts.data} onEdit={setEditing} />
+        <>
+          {/* The accounts stay usable without their balances. */}
+          {balances.isError && (
+            <div className="mb-6">
+              <LoadError error={balances.error} onRetry={() => void balances.refetch()} />
+            </div>
+          )}
+          <AccountLists accounts={accounts.data} balances={balances.data} onEdit={setEditing} />
+        </>
       )}
 
       <Dialog
@@ -54,11 +72,14 @@ export function AccountsPage() {
 
 interface AccountListsProps {
   accounts: Account[];
+  /** Left out while loading, or when they could not be loaded. */
+  balances: AccountBalance[] | undefined;
   onEdit: (account: Account) => void;
 }
 
-function AccountLists({ accounts, onEdit }: AccountListsProps) {
+function AccountLists({ accounts, balances, onEdit }: AccountListsProps) {
   const { t, i18n } = useTranslation();
+  const balanceOf = new Map(balances?.map(({ accountId, balance }) => [accountId, balance]));
   const sorted = sortByName(accounts, i18n.language);
   const active = sorted.filter((account) => !account.archived);
   const archived = sorted.filter((account) => account.archived);
@@ -76,7 +97,7 @@ function AccountLists({ accounts, onEdit }: AccountListsProps) {
   return (
     <div className="flex flex-col gap-8">
       {active.length > 0 ? (
-        <AccountList accounts={active} onEdit={onEdit} />
+        <AccountList accounts={active} balanceOf={balanceOf} onEdit={onEdit} />
       ) : (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('accounts.noActive')}</p>
       )}
@@ -86,31 +107,49 @@ function AccountLists({ accounts, onEdit }: AccountListsProps) {
           title={t('accounts.archived.title')}
           description={t('accounts.archived.description')}
         >
-          <AccountList accounts={archived} onEdit={onEdit} />
+          <AccountList accounts={archived} balanceOf={balanceOf} onEdit={onEdit} />
         </ArchivedSection>
       )}
     </div>
   );
 }
 
-function AccountList({ accounts, onEdit }: AccountListsProps) {
+interface AccountListProps {
+  accounts: Account[];
+  balanceOf: Map<string, MoneyJSON>;
+  onEdit: (account: Account) => void;
+}
+
+function AccountList({ accounts, balanceOf, onEdit }: AccountListProps) {
   return (
     <ItemList>
       {accounts.map((account) => (
-        <AccountRow key={account.id} account={account} onEdit={() => onEdit(account)} />
+        <AccountRow
+          key={account.id}
+          account={account}
+          balance={balanceOf.get(account.id)}
+          onEdit={() => onEdit(account)}
+        />
       ))}
     </ItemList>
   );
 }
 
-function AccountRow({ account, onEdit }: { account: Account; onEdit: () => void }) {
-  const { t } = useTranslation();
+interface AccountRowProps {
+  account: Account;
+  balance: MoneyJSON | undefined;
+  onEdit: () => void;
+}
+
+function AccountRow({ account, balance, onEdit }: AccountRowProps) {
+  const { t, i18n } = useTranslation();
   const setArchived = useSetAccountArchived();
 
   return (
     <ItemRow
       name={account.name}
       detail={t(`accounts.types.${account.type}`)}
+      value={balance && formatMoney(Money.fromJSON(balance), i18n.language)}
       archived={account.archived}
       onEdit={onEdit}
       onToggleArchived={() => setArchived.mutate({ id: account.id, archived: !account.archived })}
