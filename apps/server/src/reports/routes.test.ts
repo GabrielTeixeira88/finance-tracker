@@ -1,4 +1,4 @@
-import type { Account, CashFlowMonth, Category } from '@finance-tracker/core';
+import type { Account, CashFlowMonth, Category, CategorySpending } from '@finance-tracker/core';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
 import type { ErrorBody } from '../errors.ts';
@@ -87,5 +87,62 @@ describe('GET /api/reports/cash-flow', () => {
       const response = await call('GET', `/reports/cash-flow?${query}`);
       expect([response.status, issuePaths(response)]).toEqual([400, [path]]);
     }
+  });
+});
+
+describe('GET /api/reports/spending', () => {
+  async function setupSpending() {
+    const context = await setup();
+    const { post, add, nubank, wallet, groceries, salary } = context;
+    const transport = await post<Category>('/categories', { name: 'Transporte', kind: 'expense' });
+    await add('opening_balance', '2026-12-01', '-500');
+    await add('income', '2026-12-05', '5000', { categoryId: salary.id });
+    await add('expense', '2026-12-01', '-42.50', { categoryId: groceries.id });
+    await add('expense', '2026-12-31', '-300', { categoryId: groceries.id });
+    await add('expense', '2026-12-10', '-15', { categoryId: transport.id });
+    await add('expense', '2026-12-11', '-60');
+    await add('expense', '2026-11-30', '-1000', { categoryId: transport.id });
+    await post('/transfers', {
+      fromAccountId: nubank.id,
+      toAccountId: wallet.id,
+      date: '2026-12-10',
+      amount: brl('200'),
+    });
+    return { ...context, transport };
+  }
+
+  it('adds up each category’s expenses in a period, most spent first', async () => {
+    const { call, groceries, transport } = await setupSpending();
+
+    const { status, body } = await call<CategorySpending[]>(
+      'GET',
+      '/reports/spending?from=2026-12-01&to=2026-12-31',
+    );
+
+    expect(status).toBe(200);
+    expect(body).toEqual([
+      { categoryId: groceries.id, amount: brl('-342.50') },
+      // Expenses without a category are grouped together.
+      { categoryId: null, amount: brl('-60.00') },
+      { categoryId: transport.id, amount: brl('-15.00') },
+    ]);
+  });
+
+  it('covers every expense without a period, archived categories included', async () => {
+    const { call, transport } = await setupSpending();
+    await call('PATCH', `/categories/${transport.id}`, { archived: true });
+
+    const { body } = await call<CategorySpending[]>('GET', '/reports/spending');
+
+    expect(body.map((item) => item.amount.amount)).toEqual(['-1015.00', '-342.50', '-60.00']);
+    expect(body[0]?.categoryId).toBe(transport.id);
+  });
+
+  it('refuses a period that ends before it starts', async () => {
+    const { call } = await setup();
+
+    const response = await call('GET', '/reports/spending?from=2026-12-31&to=2026-12-01');
+
+    expect([response.status, issuePaths(response)]).toEqual([400, ['to']]);
   });
 });

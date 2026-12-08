@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import {
   type CashFlowMonth,
+  type CategorySpending,
   type Currency,
   listMonths,
   Money,
@@ -48,5 +49,34 @@ export function cashFlow(
           expenses: Money.fromMicros(row.expenses, currency).toJSON(),
         };
       }),
+  }));
+}
+
+/**
+ * What was spent in each category from `from` to `to`, per currency, most spent first.
+ * Expenses without a category are grouped together, with a null `categoryId`. Archived
+ * categories still count, since their expenses happened.
+ */
+export function spending(
+  db: DatabaseSync,
+  { from, to }: { from?: string | undefined; to?: string | undefined },
+): CategorySpending[] {
+  const rows = db
+    .prepare(
+      `SELECT category_id, currency, SUM(amount_micros) AS micros
+       FROM "transaction"
+       WHERE kind = 'expense'
+         AND (:from IS NULL OR date >= :from) AND (:to IS NULL OR date <= :to)
+       GROUP BY category_id, currency
+       ORDER BY micros, category_id IS NULL, category_id`,
+    )
+    .all({ from: from ?? null, to: to ?? null }) as unknown as {
+    category_id: string | null;
+    currency: string;
+    micros: bigint;
+  }[];
+  return rows.map((row) => ({
+    categoryId: row.category_id,
+    amount: Money.fromMicros(row.micros, row.currency as Currency).toJSON(),
   }));
 }
