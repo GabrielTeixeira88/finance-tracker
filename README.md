@@ -30,7 +30,7 @@ Steps to the first usable version (MVP), in order:
 - [x] App layout, with screens for accounts and categories
 - [x] Transactions: income and expenses, opening balances and account balances
 - [x] Transfers between accounts
-- [ ] Dashboard: balances, monthly income and expenses, spending by category
+- [x] Dashboard: balances, monthly income and expenses, spending by category
 - [ ] Nubank import (CSV and OFX), with a preview and duplicate detection
 - [ ] Pluggy sync: optional import from connected banks, with the same preview and duplicate
       checks

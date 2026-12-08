@@ -286,7 +286,7 @@ describe('OverviewPage, month', () => {
     const { user } = await renderApp('/', {
       seed: seedMonths,
       send: (path, init) =>
-        reportsFail && path.includes('/reports/')
+        reportsFail && path.includes('/reports/cash-flow')
           ? Promise.resolve(new Response(null, { status: 500 }))
           : Promise.resolve(server.request(path, init)),
     });
@@ -300,5 +300,121 @@ describe('OverviewPage, month', () => {
     await user.click(within(month).getByRole('button', { name: 'Tentar de novo' }));
 
     expect(await figures('dezembro de 2026')).toMatchObject({ Receitas: 'R$ 6.500,00' });
+  });
+});
+
+describe('OverviewPage, spending by category', () => {
+  // The overview opens on this month, so today is fixed.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 7, 12));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  /**
+   * December's expenses in three categories, one of them archived since, and one without a
+   * category. November has one more expense; income and a transfer never count.
+   */
+  async function seedSpending(api: Api) {
+    const nubank = await api.accounts.create({ name: 'Nubank', type: 'checking' });
+    const wallet = await api.accounts.create({ name: 'Carteira', type: 'cash' });
+    const category = async (name: string, kind: 'income' | 'expense' = 'expense') =>
+      (await api.categories.create({ name, kind })).id;
+    const groceries = await category('Mercado');
+    const transport = await category('Transporte');
+    const leisure = await category('Lazer');
+    const salary = await category('Salário', 'income');
+    for (const [kind, date, amount, categoryId] of [
+      ['expense', '2026-11-30', '-500', groceries],
+      ['expense', '2026-12-01', '-300', groceries],
+      ['expense', '2026-12-03', '-120', transport],
+      ['expense', '2026-12-10', '-80', leisure],
+      ['expense', '2026-12-15', '-542.10', groceries],
+      ['expense', '2026-12-31', '-60', null],
+      ['income', '2026-12-05', '6500', salary],
+    ] as const) {
+      await api.transactions.create({
+        accountId: nubank.id,
+        kind,
+        date,
+        amount: brl(amount),
+        categoryId,
+      });
+    }
+    await api.transfers.create({
+      fromAccountId: nubank.id,
+      toAccountId: wallet.id,
+      date: '2026-12-06',
+      amount: brl('200'),
+    });
+    await api.categories.update(leisure, { archived: true });
+  }
+
+  /** Each category's row, as its text and its bar's length. */
+  async function spendingRows() {
+    const region = await screen.findByRole('region', { name: 'Gastos por categoria' });
+    return (await within(region).findAllByRole('listitem')).map((item) => ({
+      text: item.textContent?.replaceAll(' ', ' '),
+      bar: item.querySelector<HTMLElement>('[style]')?.style.width,
+    }));
+  }
+
+  it('shows where the month’s money went, most first', async () => {
+    await renderApp('/', { seed: seedSpending });
+
+    // The share is of the month's expenses; the bar compares with the largest category.
+    expect(await spendingRows()).toEqual([
+      { text: 'MercadoR$ 842,1076,4%', bar: '100%' },
+      { text: 'TransporteR$ 120,0010,9%', bar: '14.25%' },
+      { text: 'LazerR$ 80,007,3%', bar: '9.5%' },
+      { text: 'Sem categoriaR$ 60,005,4%', bar: '7.12%' },
+    ]);
+  });
+
+  it('opens a category’s transactions in the month', async () => {
+    const { api, router, user } = await renderApp('/', { seed: seedSpending });
+    const groceries = (await api.categories.list()).find((item) => item.name === 'Mercado');
+    const region = await screen.findByRole('region', { name: 'Gastos por categoria' });
+
+    // The transaction list cannot show only the ones without a category.
+    expect(within(region).queryByRole('link', { name: /^Sem categoria/ })).toBeNull();
+    await user.click(await within(region).findByRole('link', { name: /^Mercado/ }));
+
+    expect(router.state.location.pathname).toBe('/transactions');
+    expect(router.state.location.search).toBe(
+      `?category=${groceries?.id}&from=2026-12-01&to=2026-12-31`,
+    );
+  });
+
+  it('follows the chosen month', async () => {
+    await renderApp('/?month=2026-11', { seed: seedSpending });
+
+    expect(await spendingRows()).toEqual([{ text: 'MercadoR$ 500,00100%', bar: '100%' }]);
+  });
+
+  it('says so when nothing was spent', async () => {
+    await renderApp('/?month=2026-10', { seed: seedSpending });
+
+    expect(await screen.findByText('Nenhuma despesa em outubro de 2026.')).toBeDefined();
+  });
+
+  it('offers to try again when the spending cannot be loaded', async () => {
+    const server = openTestApp();
+    let spendingFails = true;
+    const { user } = await renderApp('/', {
+      seed: seedSpending,
+      send: (path, init) =>
+        spendingFails && path.includes('/reports/spending')
+          ? Promise.resolve(new Response(null, { status: 500 }))
+          : Promise.resolve(server.request(path, init)),
+    });
+
+    const region = await screen.findByRole('region', { name: 'Gastos por categoria' });
+    expect(await within(region).findByText('Algo deu errado. Tente de novo.')).toBeDefined();
+
+    spendingFails = false;
+    await user.click(within(region).getByRole('button', { name: 'Tentar de novo' }));
+
+    expect(await spendingRows()).toHaveLength(4);
   });
 });

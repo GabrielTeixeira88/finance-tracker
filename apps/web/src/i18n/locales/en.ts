@@ -44,6 +44,12 @@ export const en: Messages = {
       note: 'Net is income minus expenses. Transfers between your accounts and opening balances are not counted here.',
       seeTransactions: 'See the month’s transactions',
     },
+    spending: {
+      title: 'Spending by category',
+      none: 'No expenses in {{month}}.',
+      uncategorized: 'No category',
+      unknown: 'Category not found',
+    },
     history: {
       title: 'Last {{count}} months',
       month: 'Month',

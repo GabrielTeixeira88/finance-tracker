@@ -43,6 +43,12 @@ export const ptBR = {
       note: 'Resultado é receitas menos despesas. Transferências entre suas contas e saldos iniciais não contam aqui.',
       seeTransactions: 'Ver as transações do mês',
     },
+    spending: {
+      title: 'Gastos por categoria',
+      none: 'Nenhuma despesa em {{month}}.',
+      uncategorized: 'Sem categoria',
+      unknown: 'Categoria não encontrada',
+    },
     history: {
       title: 'Últimos {{count}} meses',
       month: 'Mês',

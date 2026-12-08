@@ -20,6 +20,7 @@ import { formatMonth, localToday } from '../i18n/format-day.ts';
 import { filterParams } from '../transactions/filters.ts';
 import { CashFlowHistory } from './cash-flow-history.tsx';
 import { useCashFlow } from './queries.ts';
+import { SpendingByCategory } from './spending-by-category.tsx';
 
 /** The month's name in the page address, such as `?month=2026-11`. */
 const MONTH_PARAM = 'month';
@@ -125,11 +126,10 @@ export function MonthSection({ accounts }: { accounts: Account[] }) {
         </Link>
       </div>
 
-      {cashFlow.isSuccess && (
-        <div className="mt-8">
-          <CashFlowHistory months={cashFlow.data} currencies={currencies} />
-        </div>
-      )}
+      <div className="mt-8 flex flex-col gap-8">
+        <SpendingByCategory month={month} />
+        {cashFlow.isSuccess && <CashFlowHistory months={cashFlow.data} currencies={currencies} />}
+      </div>
     </section>
   );
 }

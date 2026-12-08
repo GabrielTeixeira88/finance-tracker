@@ -2,12 +2,8 @@ import { type CashFlowMonth, type Currency, formatMoney, Money } from '@finance-
 import { type ReactNode, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatShortMonth } from '../i18n/format-day.ts';
-import { barPercent } from './bar-percent.ts';
-
-// Checked with the palette validator against the light and dark backgrounds: the two stay
-// apart for colour-blind readers too. Red and green are kept for money in and out.
-const INCOME_BAR = 'bg-emerald-600';
-const EXPENSES_BAR = 'bg-red-600 dark:bg-red-500';
+import { percentOf } from './percent-of.ts';
+import { EXPENSES_BAR, INCOME_BAR } from './series-colors.ts';
 
 // On the text's baseline, so a row's amounts line up whether or not a bar is below them.
 const CELL = 'px-2 py-2 align-baseline sm:px-3';
@@ -99,12 +95,12 @@ function HistoryTable({ currency, months, showCurrency }: HistoryTableProps) {
               </th>
               <AmountCell
                 amount={format(income)}
-                percent={barPercent(income.micros, longest)}
+                percent={percentOf(income.micros, longest)}
                 bar={INCOME_BAR}
               />
               <AmountCell
                 amount={format(expenses.abs())}
-                percent={barPercent(expenses.micros, longest)}
+                percent={percentOf(expenses.micros, longest)}
                 bar={EXPENSES_BAR}
               />
               <td
