@@ -28,6 +28,7 @@ is for developers.
 | 409    | `category_name_taken`    | Another category of the same kind has that name            |
 | 409    | `opening_balance_exists` | The account already has an opening balance                 |
 | 409    | `part_of_transfer`       | A transfer leg changes only with its transfer              |
+| 409    | `already_imported`       | A row of an imported file is already in the account        |
 | 422    | `unknown_account`        | The account does not exist                                 |
 | 422    | `unknown_category`       | The category does not exist                                |
 | 422    | `account_archived`       | New transactions cannot go into an archived account        |
@@ -350,3 +351,45 @@ recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one
   refused with one of the import error codes above. For `invalid_row`, the issue's path is
   `content.<row>`, counting the file's transactions from 1; messages never include the file's
   contents.
+
+### Import
+
+`POST /api/imports` imports the rows the person chose from the preview. It takes the same file
+again, with the chosen rows:
+
+```json
+{
+  "accountId": "01a2523c-bc78-79d7-b5ab-bc87adc62f86",
+  "fileName": "extrato.ofx",
+  "content": "OFXHEADER:100\nDATA:OFXSGML\n...",
+  "rows": [
+    { "index": 0 },
+    { "index": 2, "transferAccountId": "01a2523d-1f0e-7c55-a3b1-6d2e8f4c9a10" }
+  ]
+}
+```
+
+It answers `201` with the import:
+
+```json
+{
+  "id": "01a25241-7c3e-7f10-9d2a-5b8e4f6a1c23",
+  "accountId": "01a2523c-bc78-79d7-b5ab-bc87adc62f86",
+  "format": "ofx",
+  "fileName": "extrato.ofx",
+  "createdAt": "2026-12-08T14:02:11.540Z",
+  "rowCount": 2
+}
+```
+
+- The server reads and matches the file again; nothing from the preview is trusted.
+- A row becomes income if its amount is positive and an expense if negative, with no category.
+- With `transferAccountId`, the row becomes a transfer with that other account instead: money
+  leaving the file's account goes to it, money arriving comes from it. This is how a credit
+  card bill paid from a checking account is imported without counting it twice.
+- Each transaction made remembers the import, and the file's account keeps the row's bank id, so
+  a later preview shows the row as a `duplicate`.
+- `rows` names each row at most once. An index the file doesn't have, or a transfer with the
+  file's own account, is `invalid_input`. A `duplicate` row is refused with `already_imported`;
+  a `possible_duplicate` is imported when chosen.
+- The whole import is saved or nothing is: if any row is refused, no row is saved.
