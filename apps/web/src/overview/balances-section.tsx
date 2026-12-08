@@ -1,49 +1,27 @@
 import { type Account, type AccountBalance, formatMoney, Money } from '@finance-tracker/core';
-import { ChevronRight, Landmark } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { useAccounts } from '../accounts/queries.ts';
-import { buttonClass } from '../components/button.tsx';
-import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
 import { localToday } from '../i18n/format-day.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
 import { filterParams } from '../transactions/filters.ts';
 import { useBalances } from '../transactions/queries.ts';
 
-/** How much the accounts hold today, together and one by one. */
-export function BalancesSection() {
+/** How much `accounts` hold today, together and one by one. */
+export function BalancesSection({ accounts }: { accounts: Account[] }) {
   const { t } = useTranslation();
-  const accounts = useAccounts();
   // As of today, like the Contas page: transactions dated later do not count yet.
   const balances = useBalances(localToday());
 
-  if (accounts.isError) {
-    return <LoadError error={accounts.error} onRetry={() => void accounts.refetch()} />;
-  }
   if (balances.isError) {
     return <LoadError error={balances.error} onRetry={() => void balances.refetch()} />;
   }
-  if (accounts.isPending || balances.isPending) {
+  if (balances.isPending) {
     return <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>;
   }
-
-  if (accounts.data.length === 0) {
-    return (
-      <EmptyState
-        icon={Landmark}
-        title={t('overview.noAccounts.title')}
-        description={t('overview.noAccounts.description')}
-      >
-        <Link to="/accounts" className={buttonClass('primary')}>
-          {t('overview.noAccounts.action')}
-        </Link>
-      </EmptyState>
-    );
-  }
-
-  return <Balances accounts={accounts.data} balances={balances.data} />;
+  return <Balances accounts={accounts} balances={balances.data} />;
 }
 
 /** One total per currency, never converted, in a stable order. */
