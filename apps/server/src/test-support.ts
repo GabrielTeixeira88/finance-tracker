@@ -7,6 +7,10 @@ import { createApp } from './app.ts';
 import { loadMigrations, migrate } from './db/migrate.ts';
 import { openDatabase } from './db/open.ts';
 import { MIGRATIONS_DIR } from './db/setup.ts';
+import type { PluggyClient } from './pluggy/client.ts';
+
+export type { PluggyClient } from './pluggy/client.ts';
+export { fakeAccount, fakeItem, fakePluggyClient } from './pluggy/fake-client.ts';
 
 /** A new folder under the system temp directory, deleted when the test ends. */
 export function makeTempDir(): string {
@@ -37,11 +41,12 @@ export function openMigratedTestDatabase(): { db: DatabaseSync; file: string } {
 
 /**
  * The real API on an empty in-memory database, closed when the test ends. Other packages'
- * tests use it instead of faking the server's answers.
+ * tests use it instead of faking the server's answers. Pass `pluggy`, such as a
+ * `fakePluggyClient`, to have Pluggy sync on.
  */
-export function openTestApp() {
+export function openTestApp({ pluggy = null }: { pluggy?: PluggyClient | null } = {}) {
   const db = openDatabase(':memory:');
   onTestFinished(() => db.close());
   migrate(db, loadMigrations(MIGRATIONS_DIR));
-  return createApp({ db });
+  return createApp({ db, pluggy });
 }
