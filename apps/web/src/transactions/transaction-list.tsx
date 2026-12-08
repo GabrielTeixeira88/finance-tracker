@@ -3,6 +3,7 @@ import {
   type Category,
   formatMoney,
   Money,
+  type SingleTransaction,
   type Transaction,
   type TransactionKind,
 } from '@finance-tracker/core';
@@ -14,17 +15,23 @@ const AMOUNT_COLORS: Record<TransactionKind, string> = {
   income: 'text-emerald-700 dark:text-emerald-400',
   expense: '',
   opening_balance: 'text-zinc-600 dark:text-zinc-400',
+  transfer: 'text-zinc-600 dark:text-zinc-400',
 };
+
+const ROW_CLASS = 'flex w-full items-center justify-between gap-4 px-4 py-3 text-left';
 
 interface TransactionListProps {
   /** Newest first, as the API lists them. */
   transactions: Transaction[];
   accounts: Account[];
   categories: Category[];
-  onEdit: (transaction: Transaction) => void;
+  onEdit: (transaction: SingleTransaction) => void;
 }
 
-/** Transactions under a heading for each day. Choosing one opens it for editing. */
+/**
+ * Transactions under a heading for each day. Choosing one opens it for editing, except a
+ * transfer leg, since a transfer changes only as a whole.
+ */
 export function TransactionList({
   transactions,
   accounts,
@@ -46,7 +53,7 @@ export function TransactionList({
               categoryName={
                 transaction.categoryId ? categoryNames.get(transaction.categoryId) : undefined
               }
-              onEdit={() => onEdit(transaction)}
+              onEdit={transaction.kind === 'transfer' ? undefined : () => onEdit(transaction)}
             />
           ))}
         </DaySection>
@@ -86,42 +93,58 @@ interface TransactionRowProps {
   transaction: Transaction;
   accountName: string | undefined;
   categoryName: string | undefined;
-  onEdit: () => void;
+  /** Left out when the transaction can't be edited on its own. */
+  onEdit: (() => void) | undefined;
 }
 
 function TransactionRow({ transaction, accountName, categoryName, onEdit }: TransactionRowProps) {
   const { t, i18n } = useTranslation();
   const kindName = t(`transactions.kinds.${transaction.kind}`);
-  // What kind of money this is: its category, or "Saldo inicial" for an opening balance.
-  const label = transaction.kind === 'opening_balance' ? kindName : categoryName;
+  // What kind of money this is: its category, or the kind for those without one.
+  const label =
+    transaction.kind === 'opening_balance' || transaction.kind === 'transfer'
+      ? kindName
+      : categoryName;
   const title = transaction.description || label || kindName;
   const detail = [transaction.description ? label : undefined, accountName]
     .filter(Boolean)
     .join(' · ');
-  const amount = formatMoney(Money.fromJSON(transaction.amount), i18n.language);
+  const money = Money.fromJSON(transaction.amount);
+  const amount = formatMoney(money, i18n.language);
+  // Money arriving gets a plus: income, or a transfer leg into this account. An opening
+  // balance is what was already there.
+  const arriving = transaction.kind !== 'opening_balance' && money.isPositive();
+
+  const content = (
+    <>
+      <span className="min-w-0">
+        <span className="block truncate font-medium text-sm">{title}</span>
+        {detail && (
+          <span className="block truncate text-sm text-zinc-600 dark:text-zinc-400">{detail}</span>
+        )}
+      </span>
+      <span
+        className={`shrink-0 font-medium text-sm tabular-nums ${AMOUNT_COLORS[transaction.kind]}`}
+      >
+        {arriving ? `+${amount}` : amount}
+      </span>
+    </>
+  );
 
   return (
     <li>
       {/* A button holds only inline content, so the lines are block spans, not paragraphs. */}
-      <button
-        type="button"
-        onClick={onEdit}
-        className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-accent-600 focus-visible:-outline-offset-2 dark:hover:bg-zinc-900"
-      >
-        <span className="min-w-0">
-          <span className="block truncate font-medium text-sm">{title}</span>
-          {detail && (
-            <span className="block truncate text-sm text-zinc-600 dark:text-zinc-400">
-              {detail}
-            </span>
-          )}
-        </span>
-        <span
-          className={`shrink-0 font-medium text-sm tabular-nums ${AMOUNT_COLORS[transaction.kind]}`}
+      {onEdit ? (
+        <button
+          type="button"
+          onClick={onEdit}
+          className={`${ROW_CLASS} transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-accent-600 focus-visible:-outline-offset-2 dark:hover:bg-zinc-900`}
         >
-          {transaction.kind === 'income' ? `+${amount}` : amount}
-        </span>
-      </button>
+          {content}
+        </button>
+      ) : (
+        <div className={ROW_CLASS}>{content}</div>
+      )}
     </li>
   );
 }

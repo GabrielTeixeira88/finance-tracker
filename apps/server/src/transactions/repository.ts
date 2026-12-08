@@ -26,12 +26,14 @@ interface TransactionRow {
   amount_micros: bigint;
   category_id: string | null;
   description: string;
+  transfer_id: string | null;
   created_at: string;
   updated_at: string;
 }
 
 const COLUMNS =
-  'id, account_id, currency, kind, date, amount_micros, category_id, description, created_at, updated_at';
+  'id, account_id, currency, kind, date, amount_micros, category_id, description, transfer_id, ' +
+  'created_at, updated_at';
 
 /** The fields a client can set, as the rules and the database check them. */
 interface Fields {
@@ -57,13 +59,15 @@ function toFields(row: TransactionRow): Fields {
 
 function toTransaction(row: TransactionRow): Transaction {
   const fields = toFields(row);
+  // The table keeps transfer_id set exactly on transfer legs.
   return {
     id: row.id,
     ...fields,
     amount: fields.amount.toJSON(),
+    transferId: row.transfer_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-  };
+  } as Transaction;
 }
 
 function readRow(db: DatabaseSync, id: string): TransactionRow {
@@ -86,6 +90,20 @@ const unprocessable = (code: string, message: string) => new AppError(422, code,
 
 const openingBalanceExists = () =>
   new AppError(409, 'opening_balance_exists', 'This account already has an opening balance');
+
+const partOfTransfer = () =>
+  new AppError(
+    409,
+    'part_of_transfer',
+    'This transaction is a leg of a transfer, which changes only as a whole',
+  );
+
+/** Reads a transaction that may change on its own, which a transfer leg cannot. */
+function readChangeableRow(db: DatabaseSync, id: string): TransactionRow {
+  const row = readRow(db, id);
+  if (row.transfer_id !== null) throw partOfTransfer();
+  return row;
+}
 
 /** Checks the rules that need no database, on the transaction as it would be saved. */
 function checkRules(fields: Fields): void {
@@ -233,7 +251,7 @@ export function insertTransaction(
   checkReferences(db, input);
   write(
     db,
-    `INSERT INTO "transaction" (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO "transaction" (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
     input.accountId,
     input.amount.currency,
@@ -242,6 +260,7 @@ export function insertTransaction(
     input.amount.micros,
     input.categoryId,
     input.description,
+    null,
     timestamp,
     timestamp,
   );
@@ -256,7 +275,7 @@ export function updateTransaction(
   now = new Date(),
 ): Transaction {
   return atomically(db, () => {
-    const before = toFields(readRow(db, id));
+    const before = toFields(readChangeableRow(db, id));
     if (before.kind === 'opening_balance' && changes.kind !== undefined) {
       throw invalid([{ path: ['kind'], message: 'An opening balance cannot change kind' }]);
     }
@@ -291,6 +310,8 @@ export function updateTransaction(
 }
 
 export function deleteTransaction(db: DatabaseSync, id: string): void {
-  const { changes } = db.prepare('DELETE FROM "transaction" WHERE id = ?').run(id);
-  if (Number(changes) === 0) throw notFound('Transaction');
+  atomically(db, () => {
+    readChangeableRow(db, id);
+    db.prepare('DELETE FROM "transaction" WHERE id = ?').run(id);
+  });
 }

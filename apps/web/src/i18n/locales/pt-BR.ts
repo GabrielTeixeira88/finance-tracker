@@ -39,7 +39,12 @@ export const ptBR = {
       description:
         'As receitas e despesas que você lançar aparecem aqui, das mais recentes para as mais antigas.',
     },
-    kinds: { income: 'Receita', expense: 'Despesa', opening_balance: 'Saldo inicial' },
+    kinds: {
+      income: 'Receita',
+      expense: 'Despesa',
+      opening_balance: 'Saldo inicial',
+      transfer: 'Transferência',
+    },
     filters: {
       // Read by screen readers; each select's first option shows what it filters by.
       account: 'Conta',
@@ -48,7 +53,12 @@ export const ptBR = {
       allAccounts: 'Todas as contas',
       allKinds: 'Todos os tipos',
       allCategories: 'Todas as categorias',
-      kinds: { expense: 'Despesas', income: 'Receitas', opening_balance: 'Saldos iniciais' },
+      kinds: {
+        expense: 'Despesas',
+        income: 'Receitas',
+        opening_balance: 'Saldos iniciais',
+        transfer: 'Transferências',
+      },
       period: 'Período',
       allTime: 'Todo o período',
       periods: {
@@ -171,6 +181,7 @@ export const ptBR = {
     currency_mismatch: 'O valor precisa estar na moeda da conta.',
     category_kind_mismatch: 'Use uma categoria de despesa em despesas e de receita em receitas.',
     opening_balance_exists: 'Essa conta já tem um saldo inicial.',
+    part_of_transfer: 'Essa transação é parte de uma transferência e só muda junto com ela.',
   },
   notFound: {
     title: 'Página não encontrada',

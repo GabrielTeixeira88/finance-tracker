@@ -7,15 +7,16 @@ import { CURRENCIES, type Money, type MoneyJSON } from './money.ts';
  *   positive and an expense is negative, so an account's balance is the sum of its amounts.
  * - `opening_balance` is what an account held before its first recorded transaction. It can
  *   be negative (a card bill, an overdraft) and is never counted as income or expense.
+ * - `transfer` is one leg of a transfer between two accounts: negative leaving one, positive
+ *   arriving in the other. It is never income or expense, and changes only with its transfer.
  */
-export const TRANSACTION_KINDS = ['income', 'expense', 'opening_balance'] as const;
+export const TRANSACTION_KINDS = ['income', 'expense', 'opening_balance', 'transfer'] as const;
 export type TransactionKind = (typeof TRANSACTION_KINDS)[number];
 
-/** A transaction as the API returns it. */
-export interface Transaction {
+/** What every transaction has, whatever its kind. */
+interface TransactionFields {
   id: string;
   accountId: string;
-  kind: TransactionKind;
   /** The calendar day it happened, such as "2026-12-07". */
   date: string;
   amount: MoneyJSON;
@@ -25,6 +26,22 @@ export interface Transaction {
   createdAt: string;
   updatedAt: string;
 }
+
+/** Income, an expense or an opening balance: a transaction that changes on its own. */
+export interface SingleTransaction extends TransactionFields {
+  kind: Exclude<TransactionKind, 'transfer'>;
+  transferId: null;
+}
+
+/** One leg of a transfer. It has no category, and changes only with its transfer. */
+export interface TransferLeg extends TransactionFields {
+  kind: 'transfer';
+  /** The transfer, shared by both legs. */
+  transferId: string;
+}
+
+/** A transaction as the API returns it. */
+export type Transaction = SingleTransaction | TransferLeg;
 
 /** An account's balance: the sum of its transactions up to a date. */
 export interface AccountBalance {
@@ -72,10 +89,11 @@ export function transactionRuleIssues({ kind, amount, categoryId }: TransactionD
 const id = z.string().min(1);
 const description = z.string().trim().max(200);
 
+/** A transfer's legs are created together, as a transfer, never one at a time. */
 export const createTransactionInput = z
   .strictObject({
     accountId: id,
-    kind: z.enum(TRANSACTION_KINDS),
+    kind: z.enum(TRANSACTION_KINDS).exclude(['transfer']),
     date: isoDate,
     amount: moneyInput,
     categoryId: id.nullable().default(null),
