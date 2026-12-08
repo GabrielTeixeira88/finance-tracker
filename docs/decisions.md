@@ -215,3 +215,39 @@ _2026-12-08_
   person's choices.
 - **File contents are never logged.** Errors say which row is wrong and why, never what it
   contains.
+
+## 16. Syncing with Pluggy
+
+_2026-12-08_
+
+This shapes the Pluggy sync from decision 10.
+
+- **Personal use through Meu Pluggy.** The app follows Pluggy's free path for reading your own
+  accounts: you connect your banks at [Meu Pluggy](https://meu.pluggy.ai), connect Meu Pluggy
+  to an application in the Pluggy dashboard, and give the app that application's client id and
+  secret and the connection's item id. The app embeds no Pluggy widget and never sees a bank
+  password. Pluggy allows this only for personal, non-commercial use, with a few connections,
+  and refreshes the data once a day by itself; the app reads it and never asks for refreshes.
+- **Credentials stay in the environment.** The server reads `PLUGGY_CLIENT_ID` and
+  `PLUGGY_CLIENT_SECRET` from its environment, which may come from a `.env` file that Git
+  ignores. They are never stored in the database, sent to the browser or logged; the browser
+  only learns whether Pluggy is set up. The API key Pluggy gives in exchange, valid for two
+  hours, is kept in memory only.
+- **Pluggy stays behind one module.** `apps/server/src/pluggy` is the only code that knows
+  Pluggy's addresses and answers. It hands the rest of the app plain accounts and transactions,
+  then the same statement rows a bank file gives. Its errors never include what Pluggy sent.
+- **A sync is an import.** The preview, duplicate checks, choices, transfers and provenance work
+  as for files (decision 15), with Pluggy's transaction id as the bank id. Pluggy's data can
+  change between the preview and the import, so rows are chosen by that id rather than by
+  position, and the server asks Pluggy again before saving. Calls to Pluggy happen before the
+  database transaction, never inside it.
+- **Amounts are read from their digits.** Pluggy sends amounts as JSON numbers; the app reads
+  the digits from the answer's text and never through a JavaScript number.
+- **Signs and days follow the app.** Pluggy reports credit card charges as positive and
+  payments as negative; the app flips them, so money going out is negative everywhere. A
+  transaction's day is the calendar day of Pluggy's timestamp when it is midnight UTC, which is
+  how Pluggy writes a plain date, and otherwise the day in São Paulo.
+- **Pending transactions are the person's call.** Purchases on an open card bill stay pending
+  for weeks, so they are shown, marked as pending, and start unchosen: their amount can still
+  change. Pluggy keeps a transaction's id when it is posted, so one imported while pending is
+  later recognized.
