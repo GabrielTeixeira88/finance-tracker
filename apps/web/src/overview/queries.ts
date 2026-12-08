@@ -1,4 +1,4 @@
-import type { CashFlowQuery } from '@finance-tracker/core';
+import type { CashFlowQuery, SpendingQuery } from '@finance-tracker/core';
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from '../api/api-context.tsx';
 import { TRANSACTIONS_KEY } from '../transactions/queries.ts';
@@ -13,5 +13,14 @@ export function useCashFlow(query: CashFlowQuery) {
   return useQuery({
     queryKey: [...REPORTS_KEY, 'cash-flow', query],
     queryFn: () => api.reports.cashFlow(query),
+  });
+}
+
+/** What was spent in each category, most first. */
+export function useSpending(query: SpendingQuery) {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...REPORTS_KEY, 'spending', query],
+    queryFn: () => api.reports.spending(query),
   });
 }
