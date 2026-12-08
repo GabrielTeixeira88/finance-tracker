@@ -1,6 +1,7 @@
 const STYLES = {
   day: { dateStyle: 'full' },
   month: { month: 'long', year: 'numeric' },
+  shortMonth: { month: 'short', year: 'numeric' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -30,6 +31,11 @@ export function formatDay(day: string, language: string): string {
 /** Formats a month such as "2026-12" in full: "dezembro de 2026" in Portuguese. */
 export function formatMonth(month: string, language: string): string {
   return format(`${month}-01`, 'month', language);
+}
+
+/** Formats a month such as "2026-12" briefly: "dez. de 2026" in Portuguese. */
+export function formatShortMonth(month: string, language: string): string {
+  return format(`${month}-01`, 'shortMonth', language);
 }
 
 /** The calendar day it is now where the person is, such as "2026-12-07". */
