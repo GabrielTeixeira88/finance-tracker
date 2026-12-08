@@ -31,6 +31,17 @@ export function notFound(what: string): AppError {
 }
 
 type SchemaIssues = readonly { path: readonly PropertyKey[]; message: string }[];
+
+/** A 400 listing what is wrong with the request, field by field. */
+export function invalidInput(issues: SchemaIssues): AppError {
+  return new AppError(
+    400,
+    'invalid_input',
+    'The request has invalid fields',
+    issues.map((issue) => ({ path: issue.path.map(String).join('.'), message: issue.message })),
+  );
+}
+
 type ParseResult<T> =
   | { success: true; data: T }
   | { success: false; error: { issues: SchemaIssues } };
@@ -42,13 +53,7 @@ interface Schema<T> {
 
 function validate<T>(schema: Schema<T>, data: unknown): T {
   const result = schema.safeParse(data);
-  if (!result.success) {
-    const issues = result.error.issues.map((issue) => ({
-      path: issue.path.map(String).join('.'),
-      message: issue.message,
-    }));
-    throw new AppError(400, 'invalid_input', 'The request has invalid fields', issues);
-  }
+  if (!result.success) throw invalidInput(result.error.issues);
   return result.data;
 }
 
