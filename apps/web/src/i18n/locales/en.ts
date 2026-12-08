@@ -86,6 +86,9 @@ export const en: Messages = {
       date: 'Date',
       dateInvalid: 'Enter a valid date.',
       account: 'Account',
+      from: 'From account',
+      to: 'To account',
+      noOtherAccount: 'Create another account to transfer between them.',
       category: 'Category',
       noCategory: 'No category',
       // An archived account or category the transaction already uses.

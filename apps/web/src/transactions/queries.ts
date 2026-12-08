@@ -1,5 +1,6 @@
 import type {
   CreateTransactionInput,
+  CreateTransferInput,
   ListTransactionsQuery,
   SingleTransaction,
 } from '@finance-tracker/core';
@@ -70,6 +71,17 @@ export function useSaveTransaction(transaction?: SingleTransaction) {
       const changes = kind === 'opening_balance' ? fields : { kind, ...fields };
       return api.transactions.update(transaction.id, changes);
     },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY }),
+  });
+}
+
+/** Saves a new transfer, with both of its legs. */
+export function useSaveTransfer() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateTransferInput) => api.transfers.create(input),
+    // The legs are transactions, so this refreshes the list and the balances.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY }),
   });
 }

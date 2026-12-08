@@ -9,10 +9,13 @@ import type {
   CreateAccountInput,
   CreateCategoryInput,
   CreateTransactionInput,
+  CreateTransferInput,
   ListTransactionsQuery,
   Transaction,
   TransactionPage,
+  Transfer,
   UpdateTransactionInput,
+  UpdateTransferInput,
 } from '@finance-tracker/core';
 
 export interface ApiIssue {
@@ -126,6 +129,14 @@ export function createApi(send: Send = browserFetch) {
         request<Transaction>('PATCH', `/transactions/${id(transactionId)}`, changes),
       delete: (transactionId: string) =>
         request<undefined>('DELETE', `/transactions/${id(transactionId)}`),
+    },
+    /** A transfer is saved, changed and deleted with both of its legs at once. */
+    transfers: {
+      get: (transferId: string) => request<Transfer>('GET', `/transfers/${id(transferId)}`),
+      create: (input: CreateTransferInput) => request<Transfer>('POST', '/transfers', input),
+      update: (transferId: string, changes: UpdateTransferInput) =>
+        request<Transfer>('PATCH', `/transfers/${id(transferId)}`, changes),
+      delete: (transferId: string) => request<undefined>('DELETE', `/transfers/${id(transferId)}`),
     },
     balances: {
       /** Every account's balance at the end of `date`, or across all transactions. */

@@ -65,6 +65,31 @@ describe('TransactionsPage', () => {
     ]);
   });
 
+  it('shows both legs of a transfer, with a plus on the money arriving', async () => {
+    await renderApp('/transactions', {
+      seed: async (api) => {
+        const nubank = await api.accounts.create({ name: 'Nubank', type: 'checking' });
+        const wallet = await api.accounts.create({ name: 'Carteira', type: 'cash' });
+        await api.transfers.create({
+          fromAccountId: nubank.id,
+          toAccountId: wallet.id,
+          date: '2026-12-07',
+          amount: brl('200'),
+          description: 'Saque',
+        });
+      },
+    });
+
+    // findByText reads the no-break space as a plain one.
+    expect(await screen.findByText('+R$ 200,00')).toBeDefined();
+    expect(rows()).toEqual([
+      `SaqueTransferência · Carteira+R$${nbsp}200,00`,
+      `SaqueTransferência · Nubank-R$${nbsp}200,00`,
+    ]);
+    // A transfer changes only as a whole, so its legs don't open on their own.
+    expect(within(screen.getByRole('main')).queryByRole('button', { name: /^Saque/ })).toBeNull();
+  });
+
   it('loads older transactions a page at a time', async () => {
     const { user } = await renderApp('/transactions', {
       seed: async (api) => {

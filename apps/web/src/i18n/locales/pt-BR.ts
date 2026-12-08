@@ -89,6 +89,10 @@ export const ptBR = {
       date: 'Data',
       dateInvalid: 'Informe uma data válida.',
       account: 'Conta',
+      // A transfer's two accounts.
+      from: 'Da conta',
+      to: 'Para a conta',
+      noOtherAccount: 'Crie outra conta para transferir entre elas.',
       category: 'Categoria',
       noCategory: 'Sem categoria',
       // An archived account or category the transaction already uses.

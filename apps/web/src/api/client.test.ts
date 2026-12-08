@@ -69,6 +69,28 @@ describe('createApi', () => {
     await expect(api.transactions.get(bakery.id)).rejects.toMatchObject({ code: 'not_found' });
   });
 
+  it('creates, reads, updates and deletes transfers on the real API', async () => {
+    const api = realApi();
+    const nubank = await api.accounts.create({ name: 'Nubank', type: 'checking' });
+    const wallet = await api.accounts.create({ name: 'Carteira', type: 'cash' });
+
+    const created = await api.transfers.create({
+      fromAccountId: nubank.id,
+      toAccountId: wallet.id,
+      date: '2026-12-07',
+      amount: { amount: '200', currency: 'BRL' },
+    });
+    const changed = await api.transfers.update(created.id, { description: 'Saque' });
+
+    expect(await api.transfers.get(created.id)).toEqual(changed);
+    expect((await api.transactions.list()).items.map((leg) => leg.transferId)).toEqual([
+      created.id,
+      created.id,
+    ]);
+    await api.transfers.delete(created.id);
+    expect((await api.transactions.list()).items).toEqual([]);
+  });
+
   it('reads account balances on the real API', async () => {
     const api = realApi();
     const account = await api.accounts.create({ name: 'Nubank', type: 'checking' });

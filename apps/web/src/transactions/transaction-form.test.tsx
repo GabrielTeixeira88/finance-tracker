@@ -21,6 +21,8 @@ async function openForm(seed: (api: Api) => Promise<unknown> = seedBasics) {
   return { ...app, form };
 }
 
+const value = (field: HTMLElement) => (field as HTMLInputElement | HTMLSelectElement).value;
+
 const options = (select: HTMLElement) =>
   within(select)
     .getAllByRole('option')
@@ -120,6 +122,83 @@ describe('TransactionForm', () => {
   });
 });
 
+describe('TransactionForm, transfers', () => {
+  /** Nubank and a wallet, to move money between. */
+  async function seedTwoAccounts(api: Api) {
+    await seedBasics(api);
+    await api.accounts.create({ name: 'Carteira', type: 'cash' });
+  }
+
+  it('adds a transfer, as money leaving one account and arriving in another', async () => {
+    const { api, form, user } = await openForm(seedTwoAccounts);
+
+    // What was typed stays when switching to a transfer.
+    await user.type(form.getByLabelText('Valor (R$)'), '200');
+    await user.type(form.getByLabelText('Descrição'), 'Saque');
+    await user.click(form.getByRole('radio', { name: 'Transferência' }));
+    expect(form.queryByLabelText('Categoria')).toBeNull();
+    await user.selectOptions(form.getByLabelText('Da conta'), 'Nubank');
+    expect(value(form.getByLabelText('Para a conta'))).toBe(
+      form.getByRole<HTMLOptionElement>('option', { name: 'Carteira', selected: true }).value,
+    );
+    await user.click(form.getByRole('button', { name: 'Lançar' }));
+
+    expect(await screen.findByText('+R$ 200,00')).toBeDefined();
+    expect(screen.getByText('-R$ 200,00')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const names = new Map((await api.accounts.list()).map((account) => [account.id, account.name]));
+    const legs = (await api.transactions.list()).items.map((leg) => ({
+      kind: leg.kind,
+      account: names.get(leg.accountId),
+      amount: leg.amount.amount,
+      description: leg.description,
+    }));
+    expect(legs).toEqual([
+      { kind: 'transfer', account: 'Carteira', amount: '200.00', description: 'Saque' },
+      { kind: 'transfer', account: 'Nubank', amount: '-200.00', description: 'Saque' },
+    ]);
+  });
+
+  it('never offers the account it leaves as the one it goes to', async () => {
+    const { form, user } = await openForm(seedTwoAccounts);
+
+    await user.click(form.getByRole('radio', { name: 'Transferência' }));
+    await user.selectOptions(form.getByLabelText('Da conta'), 'Carteira');
+
+    expect(options(form.getByLabelText('Para a conta'))).toEqual(['Nubank']);
+  });
+
+  it('asks for a second account, sending nothing', async () => {
+    const { api, form, user } = await openForm();
+
+    await user.click(form.getByRole('radio', { name: 'Transferência' }));
+    await user.type(form.getByLabelText('Valor (R$)'), '200');
+    await user.click(form.getByRole('button', { name: 'Lançar' }));
+
+    expect(form.getByText('Crie outra conta para transferir entre elas.')).toBeDefined();
+    expect(form.getByLabelText('Para a conta').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByRole('dialog')).toBeDefined();
+    expect((await api.transactions.list()).items).toEqual([]);
+  });
+
+  it('shows a refusal from the server below the form, since it may be either account', async () => {
+    const { api, form, user } = await openForm(seedTwoAccounts);
+    const wallet = (await api.accounts.list()).find((account) => account.name === 'Carteira');
+    // Archived in another tab while this form was open.
+    await api.accounts.update(wallet?.id ?? '', { archived: true });
+
+    await user.click(form.getByRole('radio', { name: 'Transferência' }));
+    await user.type(form.getByLabelText('Valor (R$)'), '200');
+    await user.click(form.getByRole('button', { name: 'Lançar' }));
+
+    expect(
+      await form.findByText('Essa conta está arquivada. Reative-a para lançar transações nela.'),
+    ).toBeDefined();
+    expect(form.getByLabelText('Da conta').getAttribute('aria-invalid')).toBe('false');
+    expect(form.getByLabelText('Para a conta').getAttribute('aria-invalid')).toBe('false');
+  });
+});
+
 describe('TransactionForm, editing', () => {
   /** Nubank, with a categorized expense and an opening balance. */
   async function seedExpense(api: Api) {
@@ -149,8 +228,6 @@ describe('TransactionForm, editing', () => {
     await form.findByRole('button', { name: 'Salvar' });
     return { ...app, form };
   }
-
-  const value = (field: HTMLElement) => (field as HTMLInputElement | HTMLSelectElement).value;
 
   it('opens a transaction from the list with its values', async () => {
     const { form } = await openEdit(/^Feira/);
@@ -188,6 +265,12 @@ describe('TransactionForm, editing', () => {
     expect((await api.transactions.list({ kind: 'income' })).items).toMatchObject([
       { amount: { amount: '1042.50' }, categoryId: null },
     ]);
+  });
+
+  it('cannot turn a transaction into a transfer', async () => {
+    const { form } = await openEdit(/^Feira/);
+
+    expect(form.queryByRole('radio', { name: 'Transferência' })).toBeNull();
   });
 
   it('keeps an archived category the transaction already has', async () => {
