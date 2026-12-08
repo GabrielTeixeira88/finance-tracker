@@ -304,6 +304,101 @@ describe('TransactionForm, editing', () => {
   });
 });
 
+describe('TransactionForm, editing a transfer', () => {
+  /** A withdrawal from Nubank to the wallet, and a third account to move it to. */
+  async function seedTransfer(api: Api) {
+    const nubank = await seedBasics(api);
+    const wallet = await api.accounts.create({ name: 'Carteira', type: 'cash' });
+    await api.accounts.create({ name: 'Inter', type: 'checking' });
+    await api.transfers.create({
+      fromAccountId: nubank.id,
+      toAccountId: wallet.id,
+      date: '2026-12-05',
+      amount: { amount: '200', currency: 'BRL' },
+      description: 'Saque',
+    });
+  }
+
+  /** Opens the transfer from its leg leaving Nubank. */
+  async function openTransfer(seed: (api: Api) => Promise<unknown> = seedTransfer) {
+    const app = await renderApp('/transactions', { seed });
+    await app.user.click(await screen.findByRole('button', { name: /^Saque.*Nubank/ }));
+    const form = within(await screen.findByRole('dialog', { name: 'Editar transferência' }));
+    await form.findByRole('button', { name: 'Salvar' });
+    return { ...app, form };
+  }
+
+  /** Each leg as account and amount, the leg leaving first. */
+  async function legs(api: Api) {
+    const names = new Map((await api.accounts.list()).map((account) => [account.id, account.name]));
+    return (await api.transactions.list({ kind: 'transfer' })).items
+      .map((leg) => [names.get(leg.accountId), leg.amount.amount])
+      .reverse();
+  }
+
+  it('opens the whole transfer from a leg, keeping its kind', async () => {
+    const { form } = await openTransfer();
+
+    expect(form.queryByRole('radio')).toBeNull();
+    expect(form.getByText('Transferência')).toBeDefined();
+    expect(value(form.getByLabelText('Valor (R$)'))).toBe('200,00');
+    expect(value(form.getByLabelText('Data'))).toBe('2026-12-05');
+    expect(
+      within(form.getByLabelText('Da conta')).getByRole('option', { selected: true }).textContent,
+    ).toBe('Nubank');
+    expect(
+      within(form.getByLabelText('Para a conta')).getByRole('option', { selected: true })
+        .textContent,
+    ).toBe('Carteira');
+    expect(value(form.getByLabelText('Descrição'))).toBe('Saque');
+  });
+
+  it('saves the changes to both legs', async () => {
+    const { api, form, user } = await openTransfer();
+
+    await user.clear(form.getByLabelText('Valor (R$)'));
+    await user.type(form.getByLabelText('Valor (R$)'), '250');
+    await user.selectOptions(form.getByLabelText('Para a conta'), 'Inter');
+    await user.click(form.getByRole('button', { name: 'Salvar' }));
+
+    expect(await screen.findByText('+R$ 250,00')).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await legs(api)).toEqual([
+      ['Nubank', '-250.00'],
+      ['Inter', '250.00'],
+    ]);
+  });
+
+  it('deletes both legs after confirming', async () => {
+    const { api, form, user } = await openTransfer();
+
+    await user.click(form.getByRole('button', { name: 'Excluir' }));
+    const confirmation = within(
+      form.getByRole('group', {
+        name: 'Excluir esta transferência, das duas contas? Não dá para desfazer.',
+      }),
+    );
+    await user.click(confirmation.getByRole('button', { name: 'Excluir' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await screen.findByText('Nenhuma transação ainda')).toBeDefined();
+    expect(await legs(api)).toEqual([]);
+  });
+
+  it('keeps an archived account the transfer already uses', async () => {
+    const { form } = await openTransfer(async (api) => {
+      await seedTransfer(api);
+      const wallet = (await api.accounts.list()).find((account) => account.name === 'Carteira');
+      await api.accounts.update(wallet?.id ?? '', { archived: true });
+    });
+
+    expect(
+      within(form.getByLabelText('Para a conta')).getByRole('option', { selected: true })
+        .textContent,
+    ).toBe('Carteira (arquivada)');
+  });
+});
+
 describe('TransactionForm, deleting', () => {
   /** Nubank, with an opening balance and an expense. */
   async function seedTwo(api: Api) {

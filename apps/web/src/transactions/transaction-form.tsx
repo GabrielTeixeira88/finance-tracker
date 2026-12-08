@@ -5,6 +5,7 @@ import {
   Money,
   parseAmount,
   type SingleTransaction,
+  type Transfer,
 } from '@finance-tracker/core';
 import { Trash2 } from 'lucide-react';
 import { type FormEvent, useId, useRef, useState } from 'react';
@@ -44,8 +45,12 @@ const KIND_OPTION_CLASS =
   'flex-1 cursor-pointer rounded px-2 py-1.5 text-center font-medium text-sm text-zinc-600 transition-colors has-checked:bg-white has-checked:text-zinc-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent-600 dark:text-zinc-400 dark:has-checked:bg-zinc-900 dark:has-checked:text-zinc-100';
 
 interface TransactionFormProps {
-  /** The transaction to edit; leave out to add a new one, which may be a transfer. */
+  /**
+   * The transaction or transfer to edit; leave both out to add a new one, which may be either.
+   * A transfer stays a transfer, and a transaction can't become one.
+   */
   transaction?: SingleTransaction;
+  transfer?: Transfer;
   /** Every account and category, archived ones included. Only active ones are offered. */
   accounts: Account[];
   categories: Category[];
@@ -54,30 +59,36 @@ interface TransactionFormProps {
 
 export function TransactionForm({
   transaction,
+  transfer,
   accounts,
   categories,
   onDone,
 }: TransactionFormProps) {
   const { t, i18n } = useTranslation();
   const id = useId();
-  // Active accounts, plus the transaction's own account if it was archived since.
+  const editing = transaction ?? transfer;
+  // Active accounts, plus those the transaction or transfer has if they were archived since.
+  const ownAccounts = [transaction?.accountId, transfer?.fromAccountId, transfer?.toAccountId];
   const accountChoices = sortByName(
-    accounts.filter((account) => !account.archived || account.id === transaction?.accountId),
+    accounts.filter((account) => !account.archived || ownAccounts.includes(account.id)),
     i18n.language,
   );
-  const [kind, setKind] = useState<ChosenKind | 'opening_balance'>(transaction?.kind ?? 'expense');
-  const [amount, setAmount] = useState(() =>
-    transaction ? typedAmount(transaction, i18n.language) : '',
+  const [kind, setKind] = useState<ChosenKind | 'opening_balance'>(
+    transfer ? 'transfer' : (transaction?.kind ?? 'expense'),
   );
-  const [date, setDate] = useState(() => transaction?.date ?? localToday());
-  const [accountId, setAccountId] = useState(transaction?.accountId ?? accountChoices[0]?.id ?? '');
+  const [amount, setAmount] = useState(() => (editing ? typedAmount(editing, i18n.language) : ''));
+  const [date, setDate] = useState(() => editing?.date ?? localToday());
+  // Where the money is, or where a transfer comes from.
+  const [accountId, setAccountId] = useState(
+    transaction?.accountId ?? transfer?.fromAccountId ?? accountChoices[0]?.id ?? '',
+  );
   const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? '');
-  // Where a transfer goes. `accountId` is where it comes from.
-  const [toAccountId, setToAccountId] = useState('');
-  const [description, setDescription] = useState(transaction?.description ?? '');
+  // Where a transfer goes.
+  const [toAccountId, setToAccountId] = useState(transfer?.toAccountId ?? '');
+  const [description, setDescription] = useState(editing?.description ?? '');
   const [errors, setErrors] = useState<{ amount?: string; date?: string }>({});
   const saveTransaction = useSaveTransaction(transaction);
-  const saveTransfer = useSaveTransfer();
+  const saveTransfer = useSaveTransfer(transfer);
   const [deleting, setDeleting] = useState(false);
   const deleteRef = useRef<HTMLButtonElement>(null);
 
@@ -85,6 +96,8 @@ export function TransactionForm({
 
   const isOpening = kind === 'opening_balance';
   const isTransfer = kind === 'transfer';
+  // A transfer is deleted with both of its legs.
+  const deleteTarget = transfer ? { transfer } : transaction ? { transaction } : null;
   const save = isTransfer ? saveTransfer : saveTransaction;
   // A transfer goes to another account: the one chosen, or else the first one.
   const toChoices = accountChoices.filter((account) => account.id !== accountId);
@@ -166,13 +179,16 @@ export function TransactionForm({
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {isOpening ? (
+      {isOpening || transfer ? (
+        // These keep their kind.
         <div>
           <p className={LABEL_CLASS}>{t('transactions.form.kind')}</p>
-          <p className="text-sm">{t('transactions.kinds.opening_balance')}</p>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-            {t('transactions.form.openingHint')}
-          </p>
+          <p className="text-sm">{t(`transactions.kinds.${kind}`)}</p>
+          {isOpening && (
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+              {t('transactions.form.openingHint')}
+            </p>
+          )}
         </div>
       ) : (
         <fieldset>
@@ -267,11 +283,11 @@ export function TransactionForm({
         </p>
       )}
 
-      {deleting && transaction ? (
-        <DeleteConfirmation transaction={transaction} onCancel={keep} onDeleted={onDone} />
+      {deleting && deleteTarget ? (
+        <DeleteConfirmation target={deleteTarget} onCancel={keep} onDeleted={onDone} />
       ) : (
         <div className="mt-2 flex gap-2">
-          {transaction && (
+          {editing && (
             <Button ref={deleteRef} variant="ghost" onClick={() => setDeleting(true)}>
               <Trash2 aria-hidden className="size-4" />
               {t('common.delete')}
@@ -280,7 +296,7 @@ export function TransactionForm({
           <div className="ml-auto flex gap-2">
             <Button onClick={onDone}>{t('common.cancel')}</Button>
             <Button type="submit" variant="primary" disabled={save.isPending}>
-              {transaction ? t('common.save') : t('transactions.form.create')}
+              {editing ? t('common.save') : t('transactions.form.create')}
             </Button>
           </div>
         </div>
@@ -290,9 +306,10 @@ export function TransactionForm({
 }
 
 /** The amount as the form shows it: without a sign, except for an opening balance. */
-function typedAmount(transaction: SingleTransaction, language: string): string {
-  const money = Money.fromJSON(transaction.amount);
-  return amountText(transaction.kind === 'opening_balance' ? money : money.abs(), language);
+function typedAmount(editing: SingleTransaction | Transfer, language: string): string {
+  const money = Money.fromJSON(editing.amount);
+  const keepsSign = 'kind' in editing && editing.kind === 'opening_balance';
+  return amountText(keepsSign ? money : money.abs(), language);
 }
 
 /** Every transaction belongs to an account, so the form needs one first. */

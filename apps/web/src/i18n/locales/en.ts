@@ -98,6 +98,8 @@ export const en: Messages = {
       noAccounts: 'Every transaction belongs to an account. Create an account first.',
       goToAccounts: 'Go to Accounts',
       deleteConfirm: 'Delete this transaction? This can’t be undone.',
+      editTransferTitle: 'Edit transfer',
+      deleteTransferConfirm: 'Delete this transfer, from both accounts? This can’t be undone.',
     },
   },
   accounts: {

@@ -86,8 +86,6 @@ describe('TransactionsPage', () => {
       `SaqueTransferência · Carteira+R$${nbsp}200,00`,
       `SaqueTransferência · Nubank-R$${nbsp}200,00`,
     ]);
-    // A transfer changes only as a whole, so its legs don't open on their own.
-    expect(within(screen.getByRole('main')).queryByRole('button', { name: /^Saque/ })).toBeNull();
   });
 
   it('loads older transactions a page at a time', async () => {

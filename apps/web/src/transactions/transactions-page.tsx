@@ -1,4 +1,4 @@
-import type { Account, Category, SingleTransaction } from '@finance-tracker/core';
+import type { Account, Category, Transaction } from '@finance-tracker/core';
 import { ArrowLeftRight, Plus, SearchX } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +13,7 @@ import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
 import { PageHeader } from '../components/page-header.tsx';
 import { type FiltersChange, filterParams, hasFilters, readFilters } from './filters.ts';
-import { useTransactions } from './queries.ts';
+import { useTransactions, useTransfer } from './queries.ts';
 import { TransactionFilters } from './transaction-filters.tsx';
 import { TransactionForm } from './transaction-form.tsx';
 import { TransactionList } from './transaction-list.tsx';
@@ -21,7 +21,7 @@ import { TransactionList } from './transaction-list.tsx';
 export function TransactionsPage() {
   const { t } = useTranslation();
   // 'new' while adding a transaction, the transaction while editing one, null when closed.
-  const [editing, setEditing] = useState<SingleTransaction | 'new' | null>(null);
+  const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
 
   return (
     <>
@@ -41,7 +41,11 @@ export function TransactionsPage() {
         open={editing !== null}
         onClose={() => setEditing(null)}
         title={
-          editing === 'new' ? t('transactions.form.createTitle') : t('transactions.form.editTitle')
+          editing === 'new'
+            ? t('transactions.form.createTitle')
+            : editing?.kind === 'transfer'
+              ? t('transactions.form.editTransferTitle')
+              : t('transactions.form.editTitle')
         }
       >
         <FormWithChoices
@@ -54,7 +58,8 @@ export function TransactionsPage() {
 }
 
 interface FormWithChoicesProps {
-  transaction: SingleTransaction | undefined;
+  /** The transaction to edit, or a leg of the transfer to edit; none to add one. */
+  transaction: Transaction | undefined;
   onDone: () => void;
 }
 
@@ -63,20 +68,27 @@ function FormWithChoices({ transaction, onDone }: FormWithChoicesProps) {
   const { t } = useTranslation();
   const accounts = useAccounts();
   const categories = useCategories();
+  // A leg is edited through its transfer. With an empty id, the query waits.
+  const transferId = transaction?.kind === 'transfer' ? transaction.transferId : '';
+  const transfer = useTransfer(transferId);
 
-  if (accounts.isError || categories.isError) {
+  // Data loaded earlier stays shown if refreshing it fails, as after deleting the transfer.
+  const failed = [accounts, categories, ...(transferId ? [transfer] : [])].filter(
+    (query) => query.isError && !query.data,
+  );
+  if (failed.length > 0) {
     const retry = () => {
-      if (accounts.isError) void accounts.refetch();
-      if (categories.isError) void categories.refetch();
+      for (const query of failed) void query.refetch();
     };
-    return <LoadError error={accounts.error ?? categories.error} onRetry={retry} />;
+    return <LoadError error={failed[0]?.error} onRetry={retry} />;
   }
-  if (!accounts.data || !categories.data) {
+  if (!accounts.data || !categories.data || (transferId && !transfer.data)) {
     return <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>;
   }
   return (
     <TransactionForm
-      transaction={transaction}
+      transaction={transaction?.kind === 'transfer' ? undefined : transaction}
+      transfer={transferId ? transfer.data : undefined}
       accounts={accounts.data}
       categories={categories.data}
       onDone={onDone}
@@ -84,7 +96,7 @@ function FormWithChoices({ transaction, onDone }: FormWithChoicesProps) {
   );
 }
 
-type EditHandler = (transaction: SingleTransaction) => void;
+type EditHandler = (transaction: Transaction) => void;
 
 /** Loads the accounts and categories that the filters and each row's names come from. */
 function TransactionsContent({ onEdit }: { onEdit: EditHandler }) {

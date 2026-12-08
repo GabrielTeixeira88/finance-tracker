@@ -102,6 +102,8 @@ export const ptBR = {
       noAccounts: 'Toda transação pertence a uma conta. Crie uma conta primeiro.',
       goToAccounts: 'Ir para Contas',
       deleteConfirm: 'Excluir esta transação? Não dá para desfazer.',
+      editTransferTitle: 'Editar transferência',
+      deleteTransferConfirm: 'Excluir esta transferência, das duas contas? Não dá para desfazer.',
     },
   },
   accounts: {
