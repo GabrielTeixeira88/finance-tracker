@@ -1,0 +1,25 @@
+{
+  "results": [
+    {
+      "id": "00000000-0000-4000-8000-00000000c003",
+      "accountId": "00000000-0000-4000-8000-00000000b001",
+      "date": "2026-11-30T02:30:00.000Z",
+      "description": "Rendimento",
+      "amount": 0.1,
+      "currencyCode": "BRL",
+      "type": "CREDIT",
+      "status": "POSTED"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000c004",
+      "accountId": "00000000-0000-4000-8000-00000000b001",
+      "date": "2026-12-01T00:00:00.000Z",
+      "description": null,
+      "amount": -1234567.89,
+      "currencyCode": "BRL",
+      "type": "DEBIT",
+      "status": "PENDING"
+    }
+  ],
+  "next": null
+}

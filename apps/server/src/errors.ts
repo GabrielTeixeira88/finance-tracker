@@ -46,7 +46,7 @@ type ParseResult<T> =
   | { success: true; data: T }
   | { success: false; error: { issues: SchemaIssues } };
 
-/** The parts of a Zod schema this module uses, so the server does not depend on Zod itself. */
+/** The parts of a Zod schema this module uses, so it takes any schema of that shape. */
 interface Schema<T> {
   safeParse(data: unknown): ParseResult<T>;
 }
