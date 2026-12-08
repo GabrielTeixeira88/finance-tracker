@@ -189,3 +189,29 @@ _2026-12-07_
   sign in the API, like the transactions they add up.
 - **Charts never turn money into `number`.** Bar lengths are ratios worked out with
   `BigInt` micro-units, and every bar shows its exact amount as text.
+
+## 15. Importing bank files
+
+_2026-12-08_
+
+- **A preview comes first, and saves nothing.** The browser reads the file and sends its text
+  with the chosen account. The server reads it and answers what each row would become and
+  whether it is already there. Files are limited to 2 MB.
+- **Importing sends the file again,** with the rows the person chose. The server reads it
+  again, checks for duplicates again and saves everything in one SQLite transaction, or
+  nothing. No half-finished import is kept on the server between the two steps.
+- **The bank's own id identifies a transaction.** An OFX `FITID`, for example, is stored with
+  the transaction it became, unique within its account. A row whose id is already there is a
+  duplicate and cannot be imported twice.
+- **Other likely duplicates are the person's call.** A row without a known id that has the same
+  account, day and amount as an existing transaction is a possible duplicate: shown, left
+  unselected, and imported only if the person chooses it. Each existing transaction matches at
+  most one row.
+- **Every import is recorded,** with its account, file format, file name and time, and the
+  transactions it created point to it.
+- **Rows become income or expenses by their sign.** A row can instead become a transfer with
+  another account, such as a credit card bill paid from a checking account, so it is not
+  counted as income or spending. Nothing is guessed: categories and transfers are the
+  person's choices.
+- **File contents are never logged.** Errors say which row is wrong and why, never what it
+  contains.
