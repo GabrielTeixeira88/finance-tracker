@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { accountRoutes } from './accounts/routes.ts';
 import { categoryRoutes } from './categories/routes.ts';
 import { handleError, handleNotFound } from './errors.ts';
+import { reportRoutes } from './reports/routes.ts';
 import { balanceRoutes, transactionRoutes } from './transactions/routes.ts';
 import { transferRoutes } from './transfers/routes.ts';
 
@@ -21,7 +22,8 @@ export function createApp({ db }: AppDependencies) {
     .route('/categories', categoryRoutes(db))
     .route('/transactions', transactionRoutes(db))
     .route('/transfers', transferRoutes(db))
-    .route('/balances', balanceRoutes(db));
+    .route('/balances', balanceRoutes(db))
+    .route('/reports', reportRoutes(db));
   app.onError(handleError);
   app.notFound(handleNotFound);
   return app;

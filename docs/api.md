@@ -241,3 +241,34 @@ bank or a credit card bill paid from a checking account.
 A balance is the sum of the account's transactions, opening balance included. Add
 `?date=YYYY-MM-DD` for the balance at the end of that day; without it, every transaction
 counts, including any dated in the future. An account with no transactions shows zero.
+
+## Reports
+
+Reports are calculated from transactions on each request, like balances. Income and
+expenses leave out transfers, which only move money between accounts, and opening balances,
+which are what accounts already held. Amounts are grouped by currency and never converted.
+
+### Cash flow
+
+`GET /api/reports/cash-flow?from=2026-07&to=2026-12` answers each month's income and
+expenses, oldest first. Every month from `from` to `to` (both included, at most 120) is
+listed, even one without transactions:
+
+```json
+[
+  { "month": "2026-11", "totals": [] },
+  {
+    "month": "2026-12",
+    "totals": [
+      {
+        "currency": "BRL",
+        "income": { "amount": "6500.00", "currency": "BRL" },
+        "expenses": { "amount": "-1457.32", "currency": "BRL" }
+      }
+    ]
+  }
+]
+```
+
+`totals` has one entry per currency with income or expenses that month. `income` is
+positive or zero; `expenses` keeps the sign of the expenses, negative or zero.

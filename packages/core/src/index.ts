@@ -31,7 +31,22 @@ export {
   MoneyError,
   type MoneyJSON,
 } from './money.ts';
+export {
+  addMonths,
+  countMonths,
+  isoMonth,
+  listMonths,
+  monthDays,
+  monthOf,
+} from './months.ts';
 export { parseAmount } from './parse-amount.ts';
+export {
+  type CashFlowMonth,
+  type CashFlowQuery,
+  type CashFlowTotals,
+  cashFlowQuery,
+  MAX_CASH_FLOW_MONTHS,
+} from './reports.ts';
 export {
   type AccountBalance,
   type BalancesQuery,
