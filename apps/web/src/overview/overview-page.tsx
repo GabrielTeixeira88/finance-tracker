@@ -7,6 +7,7 @@ import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
 import { PageHeader } from '../components/page-header.tsx';
 import { BalancesSection } from './balances-section.tsx';
+import { MonthSection } from './month-section.tsx';
 
 export function OverviewPage() {
   const { t } = useTranslation();
@@ -32,7 +33,10 @@ export function OverviewPage() {
           </Link>
         </EmptyState>
       ) : (
-        <BalancesSection accounts={accounts.data} />
+        <div className="flex flex-col gap-10">
+          <BalancesSection accounts={accounts.data} />
+          <MonthSection accounts={accounts.data} />
+        </div>
       )}
     </>
   );

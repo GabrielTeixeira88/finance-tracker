@@ -117,11 +117,144 @@ describe('OverviewPage, balances', () => {
     });
 
     expect(await screen.findByText('Algo deu errado. Tente de novo.')).toBeDefined();
-    expect(screen.queryByText(/R\$/)).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Saldo total' })).toBeNull();
 
     balancesFail = false;
     await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
 
     expect(await (await accountLink('Nubank')).findByText('R$ 1.457,50')).toBeDefined();
+  });
+});
+
+describe('OverviewPage, month', () => {
+  // This month is the one the overview opens on, so today is fixed.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 7, 12));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  /**
+   * December and November with income and expenses, October with only an expense, and
+   * September with nothing. The opening balance and the transfer never count.
+   */
+  async function seedMonths(api: Api) {
+    const nubank = await api.accounts.create({ name: 'Nubank', type: 'checking' });
+    const wallet = await api.accounts.create({ name: 'Carteira', type: 'cash' });
+    for (const [kind, date, amount] of [
+      ['opening_balance', '2026-09-01', '1000'],
+      ['expense', '2026-10-15', '-250'],
+      ['income', '2026-11-10', '5000'],
+      ['expense', '2026-11-20', '-300'],
+      ['income', '2026-12-05', '6500'],
+      ['expense', '2026-12-05', '-42.50'],
+      ['expense', '2026-12-31', '-1414.82'],
+    ] as const) {
+      await api.transactions.create({ accountId: nubank.id, kind, date, amount: brl(amount) });
+    }
+    await api.transfers.create({
+      fromAccountId: nubank.id,
+      toAccountId: wallet.id,
+      date: '2026-12-06',
+      amount: brl('200'),
+    });
+  }
+
+  /** The figures shown under the heading `month`, by label. */
+  async function figures(month: string) {
+    const region = await screen.findByRole('region', { name: month });
+    const terms = await within(region).findAllByRole('term');
+    return Object.fromEntries(
+      terms.map((term) => [
+        term.textContent,
+        term.nextElementSibling?.textContent?.replaceAll(' ', ' '),
+      ]),
+    );
+  }
+
+  it('opens on this month’s income, expenses and result', async () => {
+    await renderApp('/', { seed: seedMonths });
+
+    expect(await figures('dezembro de 2026')).toEqual({
+      Receitas: 'R$ 6.500,00',
+      Despesas: 'R$ 1.457,32',
+      Resultado: 'R$ 5.042,68',
+    });
+    expect(screen.queryByRole('button', { name: 'Este mês' })).toBeNull();
+  });
+
+  it('moves between months, keeping the month in the address', async () => {
+    const { router, user } = await renderApp('/', { seed: seedMonths });
+    await figures('dezembro de 2026');
+
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    expect(router.state.location.search).toBe('?month=2026-11');
+    expect(await figures('novembro de 2026')).toEqual({
+      Receitas: 'R$ 5.000,00',
+      Despesas: 'R$ 300,00',
+      Resultado: 'R$ 4.700,00',
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    expect(await figures('outubro de 2026')).toEqual({
+      Receitas: 'R$ 0,00',
+      Despesas: 'R$ 250,00',
+      Resultado: '-R$ 250,00',
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Este mês' }));
+    expect(router.state.location.search).toBe('');
+    expect(await figures('dezembro de 2026')).toMatchObject({ Receitas: 'R$ 6.500,00' });
+
+    await user.click(screen.getByRole('button', { name: 'Próximo mês' }));
+    expect(router.state.location.search).toBe('?month=2027-01');
+    expect(await figures('janeiro de 2027')).toMatchObject({ Resultado: 'R$ 0,00' });
+  });
+
+  it('opens a bookmarked month', async () => {
+    await renderApp('/?month=2026-09', { seed: seedMonths });
+
+    expect(await figures('setembro de 2026')).toEqual({
+      Receitas: 'R$ 0,00',
+      Despesas: 'R$ 0,00',
+      Resultado: 'R$ 0,00',
+    });
+  });
+
+  it('opens on this month when the address has no valid month', async () => {
+    await renderApp('/?month=2026-13', { seed: seedMonths });
+
+    expect(await figures('dezembro de 2026')).toMatchObject({ Receitas: 'R$ 6.500,00' });
+  });
+
+  it('leads to the month’s transactions', async () => {
+    const { router, user } = await renderApp('/?month=2026-11', { seed: seedMonths });
+
+    await user.click(await screen.findByRole('link', { name: 'Ver as transações do mês' }));
+
+    expect(router.state.location.pathname).toBe('/transactions');
+    expect(router.state.location.search).toBe('?from=2026-11-01&to=2026-11-30');
+  });
+
+  it('offers to try again when the figures cannot be loaded', async () => {
+    const server = openTestApp();
+    let reportsFail = true;
+    const { user } = await renderApp('/', {
+      seed: seedMonths,
+      send: (path, init) =>
+        reportsFail && path.includes('/reports/')
+          ? Promise.resolve(new Response(null, { status: 500 }))
+          : Promise.resolve(server.request(path, init)),
+    });
+
+    const month = await screen.findByRole('region', { name: 'dezembro de 2026' });
+    expect(await within(month).findByText('Algo deu errado. Tente de novo.')).toBeDefined();
+    // The balances do not depend on it.
+    expect(await (await accountLink('Nubank')).findByText(/R\$/)).toBeDefined();
+
+    reportsFail = false;
+    await user.click(within(month).getByRole('button', { name: 'Tentar de novo' }));
+
+    expect(await figures('dezembro de 2026')).toMatchObject({ Receitas: 'R$ 6.500,00' });
   });
 });
