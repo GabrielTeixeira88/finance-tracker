@@ -1,5 +1,12 @@
 import { readFileSync } from 'node:fs';
-import type { Account, ImportPreview, Transaction, TransactionPage } from '@finance-tracker/core';
+import type {
+  Account,
+  AccountBalance,
+  Import,
+  ImportPreview,
+  Transaction,
+  TransactionPage,
+} from '@finance-tracker/core';
 import { MAX_IMPORT_FILE_BYTES } from '@finance-tracker/core';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
@@ -7,10 +14,9 @@ import type { ErrorBody } from '../errors.ts';
 import { openMigratedTestDatabase } from '../test-support.ts';
 
 const brl = (amount: string) => ({ amount, currency: 'BRL' });
-const checking = readFileSync(
-  new URL('./fixtures/synthetic/checking-sgml.ofx', import.meta.url),
-  'utf8',
-);
+const fixture = (name: string) =>
+  readFileSync(new URL(`./fixtures/synthetic/${name}`, import.meta.url), 'utf8');
+const checking = fixture('checking-sgml.ofx');
 
 /** A one-statement OFX file around the given transactions. */
 const ofx = (transactions: string) =>
@@ -52,7 +58,41 @@ async function setup() {
   const statuses = async (content: string) =>
     (await preview(content)).body.rows.map(({ status, matchId }) => ({ status, matchId }));
 
-  return { db, call, post, nubank, wallet, expense, giveBankId, preview, statuses };
+  type Choice = { index: number; transferAccountId?: string };
+  const importRows = (rows: Choice[], content = checking, accountId = nubank.id) =>
+    call<Import>('POST', '/imports', { accountId, fileName: 'extrato.ofx', content, rows });
+  /** Every transaction, oldest first, as the API shows it. */
+  const transactions = async () =>
+    (await call<TransactionPage>('GET', '/transactions')).body.items.reverse();
+  /** Where each transaction came from, by its amount. */
+  const provenance = () =>
+    db
+      .prepare(
+        'SELECT amount_micros, import_id, external_id FROM "transaction" ORDER BY amount_micros',
+      )
+      .all();
+  const importCount = () => db.prepare('SELECT count(*) AS count FROM import').get();
+  const balances = async () => {
+    const { body } = await call<AccountBalance[]>('GET', '/balances');
+    return Object.fromEntries(body.map((item) => [item.accountId, item.balance.amount]));
+  };
+
+  return {
+    db,
+    call,
+    post,
+    nubank,
+    wallet,
+    expense,
+    giveBankId,
+    preview,
+    statuses,
+    importRows,
+    transactions,
+    provenance,
+    importCount,
+    balances,
+  };
 }
 
 const errorOf = (response: { body: unknown }) => (response.body as ErrorBody).error;
@@ -207,5 +247,157 @@ describe('POST /api/imports/preview', () => {
     });
     expect(huge.status).toBe(413);
     expect(errorOf(huge).code).toBe('file_too_large');
+  });
+});
+
+describe('POST /api/imports', () => {
+  it('imports the chosen rows as income and expenses, recording where they came from', async () => {
+    const { db, nubank, importRows, transactions, provenance } = await setup();
+
+    const response = await importRows([{ index: 3 }, { index: 0 }, { index: 1 }]);
+
+    expect(response.status).toBe(201);
+    expect(response.body).toMatchObject({
+      accountId: nubank.id,
+      format: 'ofx',
+      fileName: 'extrato.ofx',
+      rowCount: 3,
+    });
+    expect(
+      (await transactions()).map(({ kind, date, amount, description, categoryId }) => ({
+        kind,
+        date,
+        amount: amount.amount,
+        description,
+        categoryId,
+      })),
+    ).toEqual([
+      {
+        kind: 'expense',
+        date: '2026-11-03',
+        amount: '-45.90',
+        description: 'Compra no débito - Padaria Pão Doce',
+        categoryId: null,
+      },
+      {
+        kind: 'income',
+        date: '2026-11-05',
+        amount: '6500.00',
+        description: 'Transferência recebida pelo Pix - EMPRESA FICTÍCIA LTDA',
+        categoryId: null,
+      },
+      {
+        kind: 'expense',
+        date: '2026-11-15',
+        amount: '-89.90',
+        description: 'Compra no débito - Mercado Bom & Barato',
+        categoryId: null,
+      },
+    ]);
+    const { id } = response.body;
+    expect(provenance()).toEqual([
+      { amount_micros: -89_900_000n, import_id: id, external_id: 'synthetic-checking-0005' },
+      { amount_micros: -45_900_000n, import_id: id, external_id: 'synthetic-checking-0001' },
+      { amount_micros: 6_500_000_000n, import_id: id, external_id: 'synthetic-checking-0002' },
+    ]);
+    expect(db.prepare('SELECT account_id, format, file_name FROM import').all()).toEqual([
+      { account_id: nubank.id, format: 'ofx', file_name: 'extrato.ofx' },
+    ]);
+  });
+
+  it('knows imported rows afterwards, and refuses to import them again', async () => {
+    const { importRows, statuses, importCount } = await setup();
+    await importRows([{ index: 0 }]);
+
+    expect((await statuses(checking))[0]?.status).toBe('duplicate');
+
+    const again = await importRows([{ index: 1 }, { index: 0 }]);
+    expect(again.status).toBe(409);
+    expect(errorOf(again)).toMatchObject({
+      code: 'already_imported',
+      issues: [{ path: 'rows.1.index' }],
+    });
+    expect(importCount()).toEqual({ count: 1n });
+  });
+
+  it('imports a possible duplicate when the person chooses it', async () => {
+    const { expense, importRows, transactions } = await setup();
+    await expense('2026-11-15', '-89.90');
+
+    expect((await importRows([{ index: 3 }])).status).toBe(201);
+
+    expect((await transactions()).map((item) => item.amount.amount)).toEqual(['-89.90', '-89.90']);
+  });
+
+  it('makes a row going out a transfer to another account', async () => {
+    const { post, nubank, importRows, transactions, provenance, balances } = await setup();
+    const card = await post<Account>('/accounts', { name: 'Cartão', type: 'credit_card' });
+
+    const response = await importRows([{ index: 2, transferAccountId: card.id }]);
+
+    expect(response.body.rowCount).toBe(1);
+    const legs = await transactions();
+    expect(
+      legs.map(({ kind, accountId, amount, description }) => [
+        kind,
+        accountId,
+        amount.amount,
+        description,
+      ]),
+    ).toEqual([
+      ['transfer', nubank.id, '-1200.00', 'Pagamento de fatura'],
+      ['transfer', card.id, '1200.00', 'Pagamento de fatura'],
+    ]);
+    expect(legs[0]?.transferId).toBe(legs[1]?.transferId);
+    // Both legs were made by the import; the bank id belongs to the file's account.
+    expect(provenance()).toEqual([
+      {
+        amount_micros: -1_200_000_000n,
+        import_id: response.body.id,
+        external_id: 'synthetic-checking-0003',
+      },
+      { amount_micros: 1_200_000_000n, import_id: response.body.id, external_id: null },
+    ]);
+    expect(await balances()).toMatchObject({ [nubank.id]: '-1200.00', [card.id]: '1200.00' });
+  });
+
+  it('makes a row coming in a transfer from another account', async () => {
+    const { post, nubank, importRows, balances } = await setup();
+    const card = await post<Account>('/accounts', { name: 'Cartão', type: 'credit_card' });
+
+    await importRows(
+      [{ index: 0 }, { index: 2, transferAccountId: nubank.id }],
+      fixture('card-xml.ofx'),
+      card.id,
+    );
+
+    // The bill was paid from Nubank: the card's purchase and payment add up to its balance.
+    expect(await balances()).toMatchObject({ [nubank.id]: '-1200.00', [card.id]: '1167.50' });
+  });
+
+  it('saves nothing when one choice is refused', async () => {
+    const { call, wallet, importRows, transactions, importCount } = await setup();
+    await call('PATCH', `/accounts/${wallet.id}`, { archived: true });
+
+    const response = await importRows([{ index: 0 }, { index: 2, transferAccountId: wallet.id }]);
+
+    expect(response.status).toBe(422);
+    expect(errorOf(response).code).toBe('account_archived');
+    expect(await transactions()).toEqual([]);
+    expect(importCount()).toEqual({ count: 0n });
+  });
+
+  it('refuses rows the file does not have, and a transfer to the same account', async () => {
+    const { nubank, importRows } = await setup();
+
+    const missing = await importRows([{ index: 0 }, { index: 5 }]);
+    expect(missing.status).toBe(400);
+    expect(errorOf(missing).issues?.map((issue) => issue.path)).toEqual(['rows.1.index']);
+
+    const itself = await importRows([{ index: 2, transferAccountId: nubank.id }]);
+    expect(itself.status).toBe(400);
+    expect(errorOf(itself).issues?.map((issue) => issue.path)).toEqual([
+      'rows.0.transferAccountId',
+    ]);
   });
 });
