@@ -3,7 +3,6 @@ import {
   type Category,
   formatMoney,
   Money,
-  type SingleTransaction,
   type Transaction,
   type TransactionKind,
 } from '@finance-tracker/core';
@@ -18,19 +17,17 @@ const AMOUNT_COLORS: Record<TransactionKind, string> = {
   transfer: 'text-zinc-600 dark:text-zinc-400',
 };
 
-const ROW_CLASS = 'flex w-full items-center justify-between gap-4 px-4 py-3 text-left';
-
 interface TransactionListProps {
   /** Newest first, as the API lists them. */
   transactions: Transaction[];
   accounts: Account[];
   categories: Category[];
-  onEdit: (transaction: SingleTransaction) => void;
+  onEdit: (transaction: Transaction) => void;
 }
 
 /**
- * Transactions under a heading for each day. Choosing one opens it for editing, except a
- * transfer leg, since a transfer changes only as a whole.
+ * Transactions under a heading for each day. Choosing one opens it for editing; choosing a
+ * transfer leg opens its whole transfer.
  */
 export function TransactionList({
   transactions,
@@ -53,7 +50,7 @@ export function TransactionList({
               categoryName={
                 transaction.categoryId ? categoryNames.get(transaction.categoryId) : undefined
               }
-              onEdit={transaction.kind === 'transfer' ? undefined : () => onEdit(transaction)}
+              onEdit={() => onEdit(transaction)}
             />
           ))}
         </DaySection>
@@ -93,8 +90,7 @@ interface TransactionRowProps {
   transaction: Transaction;
   accountName: string | undefined;
   categoryName: string | undefined;
-  /** Left out when the transaction can't be edited on its own. */
-  onEdit: (() => void) | undefined;
+  onEdit: () => void;
 }
 
 function TransactionRow({ transaction, accountName, categoryName, onEdit }: TransactionRowProps) {
@@ -115,36 +111,28 @@ function TransactionRow({ transaction, accountName, categoryName, onEdit }: Tran
   // balance is what was already there.
   const arriving = transaction.kind !== 'opening_balance' && money.isPositive();
 
-  const content = (
-    <>
-      <span className="min-w-0">
-        <span className="block truncate font-medium text-sm">{title}</span>
-        {detail && (
-          <span className="block truncate text-sm text-zinc-600 dark:text-zinc-400">{detail}</span>
-        )}
-      </span>
-      <span
-        className={`shrink-0 font-medium text-sm tabular-nums ${AMOUNT_COLORS[transaction.kind]}`}
-      >
-        {arriving ? `+${amount}` : amount}
-      </span>
-    </>
-  );
-
   return (
     <li>
       {/* A button holds only inline content, so the lines are block spans, not paragraphs. */}
-      {onEdit ? (
-        <button
-          type="button"
-          onClick={onEdit}
-          className={`${ROW_CLASS} transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-accent-600 focus-visible:-outline-offset-2 dark:hover:bg-zinc-900`}
+      <button
+        type="button"
+        onClick={onEdit}
+        className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-accent-600 focus-visible:-outline-offset-2 dark:hover:bg-zinc-900"
+      >
+        <span className="min-w-0">
+          <span className="block truncate font-medium text-sm">{title}</span>
+          {detail && (
+            <span className="block truncate text-sm text-zinc-600 dark:text-zinc-400">
+              {detail}
+            </span>
+          )}
+        </span>
+        <span
+          className={`shrink-0 font-medium text-sm tabular-nums ${AMOUNT_COLORS[transaction.kind]}`}
         >
-          {content}
-        </button>
-      ) : (
-        <div className={ROW_CLASS}>{content}</div>
-      )}
+          {arriving ? `+${amount}` : amount}
+        </span>
+      </button>
     </li>
   );
 }

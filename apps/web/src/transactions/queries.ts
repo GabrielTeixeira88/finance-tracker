@@ -3,6 +3,7 @@ import type {
   CreateTransferInput,
   ListTransactionsQuery,
   SingleTransaction,
+  Transfer,
 } from '@finance-tracker/core';
 import {
   keepPreviousData,
@@ -16,6 +17,8 @@ import { ApiError } from '../api/client.ts';
 
 export const TRANSACTIONS_KEY = ['transactions'] as const;
 const BALANCES_KEY = [...TRANSACTIONS_KEY, 'balances'] as const;
+// Outside the transactions key, so deleting a transfer doesn't refetch the one just deleted.
+const TRANSFERS_KEY = ['transfers'] as const;
 
 /**
  * Transactions newest first, a page at a time. `fetchNextPage` loads the next one.
@@ -75,13 +78,44 @@ export function useSaveTransaction(transaction?: SingleTransaction) {
   });
 }
 
-/** Saves a new transfer, with both of its legs. */
-export function useSaveTransfer() {
+/** A transfer, to edit it as a whole. Nothing is fetched while `id` is empty. */
+export function useTransfer(id: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...TRANSFERS_KEY, id],
+    queryFn: () => api.transfers.get(id),
+    enabled: id !== '',
+  });
+}
+
+/** Saves a new transfer, or changes to `transfer` when one is given, with both of its legs. */
+export function useSaveTransfer(transfer?: Transfer) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateTransferInput) => api.transfers.create(input),
-    // The legs are transactions, so this refreshes the list and the balances.
+    mutationFn: (input: CreateTransferInput) =>
+      transfer ? api.transfers.update(transfer.id, input) : api.transfers.create(input),
+    onSuccess: (saved) => {
+      queryClient.setQueryData([...TRANSFERS_KEY, saved.id], saved);
+      // The legs are transactions, so this refreshes the list and the balances.
+      return queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY });
+    },
+  });
+}
+
+/** Deletes a transfer with both of its legs. */
+export function useDeleteTransfer() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        await api.transfers.delete(id);
+      } catch (error) {
+        // Already deleted, say in another tab: it is gone, as asked.
+        if (!(error instanceof ApiError && error.code === 'not_found')) throw error;
+      }
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY }),
   });
 }
