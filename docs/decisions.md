@@ -174,3 +174,18 @@ _2026-12-07_
 - **Legs keep their own amounts and dates.** For now a transfer has one date and amount, since
   only BRL exists. Storing them per leg leaves room for a transfer that arrives a day later
   or changes currency, without rebuilding the table.
+
+## 14. Dashboard figures from transactions
+
+_2026-12-07_
+
+- **Reports are calculated on each request** from transactions, like balances, so the
+  dashboard can never disagree with the transaction list. Nothing is cached or stored.
+- **Income and expenses count only those two kinds.** Transfers move money between the
+  person's own accounts, and opening balances are what accounts already held, so neither is
+  money earned or spent.
+- **Months are calendar months of the transaction's day**, with no time zone involved.
+- **Amounts stay grouped by currency** and are never converted. Expenses keep their negative
+  sign in the API, like the transactions they add up.
+- **Charts never turn money into `number`.** Bar lengths are ratios worked out with
+  `BigInt` micro-units, and every bar shows its exact amount as text.
