@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ApiError } from '../api/client.ts';
 import { errorMessage } from '../api/error-message.ts';
-import { Button } from '../components/button.tsx';
+import { Button, buttonClass } from '../components/button.tsx';
 import { FIELD_ERROR_CLASS, LABEL_CLASS } from '../components/form-styles.ts';
 import { SelectField } from '../components/select-field.tsx';
 import { TextField } from '../components/text-field.tsx';
@@ -323,11 +323,7 @@ function NoAccounts({ onDone }: { onDone: () => void }) {
       </p>
       <div className="flex justify-end gap-2">
         <Button onClick={onDone}>{t('common.cancel')}</Button>
-        <Link
-          to="/accounts"
-          onClick={onDone}
-          className="inline-flex items-center justify-center rounded-md bg-accent-600 px-3 py-2 font-medium text-sm text-white shadow-sm hover:bg-accent-700 focus-visible:outline-2 focus-visible:outline-accent-600 focus-visible:outline-offset-2 dark:bg-accent-500 dark:hover:bg-accent-400"
-        >
+        <Link to="/accounts" onClick={onDone} className={buttonClass('primary')}>
           {t('transactions.form.goToAccounts')}
         </Link>
       </div>

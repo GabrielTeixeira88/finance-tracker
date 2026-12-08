@@ -27,7 +27,17 @@ export const ptBR = {
   },
   overview: {
     title: 'Visão geral',
-    empty: 'Suas contas e transações aparecerão aqui.',
+    balances: {
+      total: 'Saldo total',
+      totalNote: 'Somando todas as contas, até hoje.',
+      accounts: 'Saldo por conta',
+      archived: '{{type}} · arquivada',
+    },
+    noAccounts: {
+      title: 'Nenhuma conta ainda',
+      description: 'Crie suas contas para acompanhar aqui quanto há em cada uma.',
+      action: 'Ir para Contas',
+    },
   },
   transactions: {
     title: 'Transações',
