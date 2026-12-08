@@ -1,5 +1,5 @@
 import { openTestApp } from '@finance-tracker/server/test-support';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Api } from '../api/client.ts';
 import { renderApp } from '../test-support.tsx';
@@ -206,5 +206,81 @@ describe('AccountsPage, balances', () => {
 
     expect(await (await row('Nubank')).findByText('R$ 1.457,50')).toBeDefined();
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+});
+
+describe('AccountsPage, opening balance', () => {
+  // The opening balance is dated today unless changed, so today is fixed.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 7, 12));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  async function fillNewAccount(name: string, amount: string) {
+    const app = await renderApp('/accounts');
+    await app.user.click(await screen.findByRole('button', { name: 'Nova conta' }));
+    await app.user.type(accountDialog().getByLabelText('Nome'), name);
+    if (amount) await app.user.type(accountDialog().getByLabelText('Valor (R$)'), amount);
+    return app;
+  }
+
+  const create = () => accountDialog().getByRole('button', { name: 'Criar conta' });
+
+  it('creates an account with its opening balance, dated today', async () => {
+    const { api, user } = await fillNewAccount('Nubank', '1.500,00');
+    expect(accountDialog().getByLabelText<HTMLInputElement>('Data').value).toBe('2026-12-07');
+
+    await user.click(create());
+
+    const edit = await screen.findByRole('button', { name: 'Editar Nubank' });
+    expect(await within(edit.closest('li') as HTMLElement).findByText('R$ 1.500,00')).toBeDefined();
+    expect((await api.transactions.list()).items).toMatchObject([
+      { kind: 'opening_balance', date: '2026-12-07', amount: { amount: '1500.00' } },
+    ]);
+  });
+
+  it('takes a negative opening balance, such as a card bill, on another day', async () => {
+    const { api, user } = await fillNewAccount('Cartão', '-1.338,67');
+    await user.selectOptions(accountDialog().getByLabelText('Tipo'), 'Cartão de crédito');
+    fireEvent.change(accountDialog().getByLabelText('Data'), { target: { value: '2026-11-30' } });
+
+    await user.click(create());
+
+    expect(await screen.findByText('-R$ 1.338,67')).toBeDefined();
+    expect((await api.transactions.list()).items).toMatchObject([
+      { kind: 'opening_balance', date: '2026-11-30', amount: { amount: '-1338.67' } },
+    ]);
+  });
+
+  it.each([
+    ['left blank', ''],
+    ['zero', '0'],
+  ])('creates the account alone when the opening balance is %s', async (_, amount) => {
+    const { api, user } = await fillNewAccount('Nubank', amount);
+
+    await user.click(create());
+
+    expect(await screen.findByRole('button', { name: 'Editar Nubank' })).toBeDefined();
+    expect((await api.transactions.list()).items).toEqual([]);
+  });
+
+  it('checks the amount before sending anything', async () => {
+    const { api, user } = await fillNewAccount('Nubank', 'mil reais');
+
+    await user.click(create());
+
+    expect(accountDialog().getByText('Digite um valor, como 1.500,00 ou -350,00.')).toBeDefined();
+    expect(accountDialog().getByLabelText('Valor (R$)').getAttribute('aria-invalid')).toBe('true');
+    expect(await api.accounts.list()).toEqual([]);
+  });
+
+  it('is only offered for a new account', async () => {
+    const { user } = await renderApp('/accounts', { seed: withNubank });
+
+    await user.click(await screen.findByRole('button', { name: 'Editar Nubank' }));
+
+    expect(accountDialog().queryByLabelText('Valor (R$)')).toBeNull();
+    expect(accountDialog().queryByText('Saldo inicial (opcional)')).toBeNull();
   });
 });
