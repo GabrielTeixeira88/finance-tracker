@@ -112,6 +112,7 @@ describe('POST /api/imports/preview', () => {
       amount: brl('-45.90'),
       description: 'Compra no débito - Padaria Pão Doce',
       externalId: 'synthetic-checking-0001',
+      pending: false,
       status: 'new',
       matchId: null,
     });

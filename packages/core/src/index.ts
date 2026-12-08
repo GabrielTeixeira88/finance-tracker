@@ -31,6 +31,7 @@ export {
   type ImportPreview,
   type ImportPreviewRow,
   type ImportRowStatus,
+  type ImportSource,
   importFileInput,
   importRowChoice,
   MAX_IMPORT_FILE_BYTES,
