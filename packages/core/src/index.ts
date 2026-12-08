@@ -56,6 +56,7 @@ export {
   monthOf,
 } from './months.ts';
 export { parseAmount } from './parse-amount.ts';
+export type { PluggyStatus } from './pluggy.ts';
 export {
   type CashFlowMonth,
   type CashFlowQuery,

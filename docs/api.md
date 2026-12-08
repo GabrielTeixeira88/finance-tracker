@@ -393,3 +393,17 @@ It answers `201` with the import:
   file's own account, is `invalid_input`. A `duplicate` row is refused with `already_imported`;
   a `possible_duplicate` is imported when chosen.
 - The whole import is saved or nothing is: if any row is refused, no row is saved.
+
+## Pluggy
+
+Syncing with [Pluggy](https://pluggy.ai) is optional (decision 16). The server has it on when
+`PLUGGY_CLIENT_ID` and `PLUGGY_CLIENT_SECRET` are set in its environment.
+
+### Status
+
+`GET /api/pluggy/status` answers whether the server has Pluggy credentials. The credentials
+themselves never leave the server.
+
+```json
+{ "configured": true }
+```

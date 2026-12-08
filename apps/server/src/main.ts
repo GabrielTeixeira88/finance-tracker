@@ -3,6 +3,7 @@ import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { openAppDatabase } from './db/setup.ts';
+import { createPluggyClient } from './pluggy/client.ts';
 
 const config = loadConfig(process.env, {
   platform: process.platform,
@@ -13,7 +14,11 @@ const config = loadConfig(process.env, {
 const { db, schemaVersion } = openAppDatabase(config.dataDir);
 console.log(`Data folder: ${config.dataDir} (schema version ${schemaVersion})`);
 
-serve({ fetch: createApp({ db }).fetch, hostname: config.host, port: config.port }, (info) => {
+const pluggy = config.pluggy ? createPluggyClient(config.pluggy) : null;
+console.log(`Pluggy sync: ${pluggy ? 'on' : 'off (no credentials)'}`);
+
+const app = createApp({ db, pluggy });
+serve({ fetch: app.fetch, hostname: config.host, port: config.port }, (info) => {
   console.log(`API listening on http://${config.host}:${info.port}`);
 });
 

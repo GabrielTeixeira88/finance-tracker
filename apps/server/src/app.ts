@@ -4,15 +4,19 @@ import { accountRoutes } from './accounts/routes.ts';
 import { categoryRoutes } from './categories/routes.ts';
 import { handleError, handleNotFound } from './errors.ts';
 import { importRoutes } from './imports/routes.ts';
+import type { PluggyClient } from './pluggy/client.ts';
+import { pluggyRoutes } from './pluggy/routes.ts';
 import { reportRoutes } from './reports/routes.ts';
 import { balanceRoutes, transactionRoutes } from './transactions/routes.ts';
 import { transferRoutes } from './transfers/routes.ts';
 
 export interface AppDependencies {
   db: DatabaseSync;
+  /** Talks to Pluggy, when its credentials are set. */
+  pluggy?: PluggyClient | null;
 }
 
-export function createApp({ db }: AppDependencies) {
+export function createApp({ db, pluggy = null }: AppDependencies) {
   const app = new Hono()
     .basePath('/api')
     .get('/health', (c) => {
@@ -25,7 +29,8 @@ export function createApp({ db }: AppDependencies) {
     .route('/transfers', transferRoutes(db))
     .route('/balances', balanceRoutes(db))
     .route('/reports', reportRoutes(db))
-    .route('/imports', importRoutes(db));
+    .route('/imports', importRoutes(db))
+    .route('/pluggy', pluggyRoutes(pluggy));
   app.onError(handleError);
   app.notFound(handleNotFound);
   return app;
