@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatDay, formatMonth, formatShortMonth, localToday } from './format-day.ts';
+import {
+  formatDay,
+  formatMonth,
+  formatShortDay,
+  formatShortMonth,
+  localToday,
+} from './format-day.ts';
 
 describe('formatDay', () => {
   it('writes the day in full, in the given language', () => {
@@ -10,6 +16,17 @@ describe('formatDay', () => {
   it('keeps the first day of the year in its own year', () => {
     // A local-time reading west of UTC would show 31 December 2025.
     expect(formatDay('2026-01-01', 'pt-BR')).toBe('quinta-feira, 1 de janeiro de 2026');
+  });
+});
+
+describe('formatShortDay', () => {
+  it('writes the day briefly, in the given language', () => {
+    expect(formatShortDay('2026-12-07', 'pt-BR')).toBe('7 de dez. de 2026');
+    expect(formatShortDay('2026-12-07', 'en')).toBe('Dec 7, 2026');
+  });
+
+  it('keeps the first day of the year in its own year', () => {
+    expect(formatShortDay('2027-01-01', 'en')).toBe('Jan 1, 2027');
   });
 });
 

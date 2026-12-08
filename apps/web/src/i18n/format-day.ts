@@ -1,5 +1,6 @@
 const STYLES = {
   day: { dateStyle: 'full' },
+  shortDay: { dateStyle: 'medium' },
   month: { month: 'long', year: 'numeric' },
   shortMonth: { month: 'short', year: 'numeric' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
@@ -26,6 +27,11 @@ function format(day: string, style: keyof typeof STYLES, language: string): stri
  */
 export function formatDay(day: string, language: string): string {
   return format(day, 'day', language);
+}
+
+/** Formats a calendar day such as "2026-12-07" briefly: "7 de dez. de 2026" in Portuguese. */
+export function formatShortDay(day: string, language: string): string {
+  return format(day, 'shortDay', language);
 }
 
 /** Formats a month such as "2026-12" in full: "dezembro de 2026" in Portuguese. */
