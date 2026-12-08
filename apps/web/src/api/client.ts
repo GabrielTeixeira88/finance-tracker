@@ -3,6 +3,8 @@ import type {
   AccountBalance,
   AccountChanges,
   BalancesQuery,
+  CashFlowMonth,
+  CashFlowQuery,
   Category,
   CategoryChanges,
   CategoryKind,
@@ -142,6 +144,11 @@ export function createApi(send: Send = browserFetch) {
       /** Every account's balance at the end of `date`, or across all transactions. */
       list: (query: BalancesQuery = {}) =>
         request<AccountBalance[]>('GET', withQuery('/balances', query)),
+    },
+    /** Figures calculated from the transactions, such as each month's income and expenses. */
+    reports: {
+      cashFlow: (query: CashFlowQuery) =>
+        request<CashFlowMonth[]>('GET', withQuery('/reports/cash-flow', query)),
     },
   };
 }
