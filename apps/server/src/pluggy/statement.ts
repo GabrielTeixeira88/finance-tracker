@@ -55,6 +55,8 @@ export function pluggyStatement(
     throw new StatementError('unsupported_currency', 'The account is not in a supported currency');
   }
   const rows: SyncedRow[] = [];
+  // Rows are chosen by their id, so each must name one transaction.
+  const ids = new Set<string>();
   let skipped = 0;
   transactions.forEach((transaction, position) => {
     const row = position + 1;
@@ -72,6 +74,10 @@ export function pluggyStatement(
     if (transaction.id.length > MAX_EXTERNAL_ID_LENGTH) {
       throw new StatementError('invalid_row', `Transaction ${row} has too long an id`, row);
     }
+    if (ids.has(transaction.id)) {
+      throw new StatementError('invalid_row', `Transaction ${row} repeats an earlier id`, row);
+    }
+    ids.add(transaction.id);
     if (amount.isZero()) {
       skipped += 1;
       return;
