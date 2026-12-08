@@ -315,6 +315,7 @@ recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one
   "accountId": "01a2523c-bc78-79d7-b5ab-bc87adc62f86",
   "fileName": "extrato.ofx",
   "content": "OFXHEADER:100
+DATA:OFXSGML
 ..."
 }
 ```
