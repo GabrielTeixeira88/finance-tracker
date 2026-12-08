@@ -160,6 +160,16 @@ describe('parseOfx', () => {
     expect(error.message).not.toContain('Compra');
   });
 
+  it('refuses an id that repeats an earlier row', () => {
+    const text = ofx(
+      transaction('20261201', '-1.00', 'same') +
+        transaction('20261202', '-2.00', 'other') +
+        transaction('20261203', '-3.00', 'same'),
+    );
+
+    expect(errorOf(() => parseOfx(text))).toMatchObject({ code: 'invalid_row', row: 3 });
+  });
+
   it('refuses an id too long to keep whole', () => {
     const error = errorOf(() => parseOfx(ofx(transaction('20261201', '-1.00', 'x'.repeat(256)))));
 

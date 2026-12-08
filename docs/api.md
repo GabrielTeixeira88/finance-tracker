@@ -34,6 +34,12 @@ is for developers.
 | 422    | `category_archived`      | New transactions cannot use an archived category           |
 | 422    | `currency_mismatch`      | The amount is not in the account's currency                |
 | 422    | `category_kind_mismatch` | An expense needs an expense category, income an income one |
+| 413    | `file_too_large`         | An imported file is larger than 2 MB                       |
+| 422    | `unknown_format`         | An imported file is not in a format the import reads       |
+| 422    | `no_statement`           | An imported file has no bank or credit card statement      |
+| 422    | `several_statements`     | An imported file has statements for several accounts       |
+| 422    | `unsupported_currency`   | An imported file is not in a supported currency            |
+| 422    | `invalid_row`            | A row of an imported file cannot be read; see `issues`     |
 | 500    | `internal_error`         | Unexpected failure; details are only in the log            |
 
 ## Health
@@ -293,3 +299,54 @@ side.
 - Archived categories still count, since their expenses happened.
 - Each currency has its own entries, so a category can appear once per currency.
 - Amounts keep the sign of the expenses, negative.
+
+## Imports
+
+Bank files are imported in two steps: a preview that saves nothing, then the import itself.
+The browser reads the file and sends its text. Files are limited to 2 MB, and the format is
+recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one statement.
+
+### Preview
+
+`POST /api/imports/preview` answers what importing a file into an account would do, row by row.
+
+```json
+{
+  "accountId": "01a2523c-bc78-79d7-b5ab-bc87adc62f86",
+  "fileName": "extrato.ofx",
+  "content": "OFXHEADER:100\nDATA:OFXSGML\n..."
+}
+```
+
+```json
+{
+  "format": "ofx",
+  "rows": [
+    {
+      "index": 0,
+      "date": "2026-11-03",
+      "amount": { "amount": "-45.90", "currency": "BRL" },
+      "description": "Compra no débito - Padaria",
+      "externalId": "6a1f0c2e-0001",
+      "status": "new",
+      "matchId": null
+    }
+  ],
+  "skipped": 0
+}
+```
+
+- `index` is the row's position among the rows read, from 0. The import refers to rows by it.
+- `externalId` is the bank's own id for the row, such as an OFX `FITID`, or `null`.
+- `status` says what importing the row would do:
+  - `new`: the account doesn't have it yet.
+  - `duplicate`: a transaction of the account already has its bank id (`matchId`). It cannot be
+    imported again.
+  - `possible_duplicate`: a transaction of the account (`matchId`) has the same day and amount,
+    and the two don't have different bank ids. The person decides.
+- Each existing transaction matches at most one row. Opening balances never match.
+- `skipped` counts rows left out because their amount is zero.
+- The account must exist, be active and have the file's currency. A file that can't be read is
+  refused with one of the import error codes above. For `invalid_row`, the issue's path is
+  `content.<row>`, counting the file's transactions from 1; messages never include the file's
+  contents.

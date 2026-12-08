@@ -1,0 +1,50 @@
+import { z } from 'zod';
+import type { MoneyJSON } from './money.ts';
+
+/** The bank file formats the import reads. Each is recognised from the file's contents. */
+export const IMPORT_FORMATS = ['ofx'] as const;
+
+/** The largest bank file the import reads: 2 MB. */
+export const MAX_IMPORT_FILE_BYTES = 2 * 1024 * 1024;
+
+/** A bank file for one account, as the text the browser read from it. */
+export const importFileInput = z.strictObject({
+  accountId: z.string().min(1),
+  fileName: z.string().trim().min(1).max(255),
+  // Each byte of a file becomes at most one character of text, whatever its encoding.
+  content: z.string().min(1).max(MAX_IMPORT_FILE_BYTES),
+});
+
+/**
+ * What importing a row would do:
+ * - `new`: it is not in the account yet.
+ * - `duplicate`: a transaction already has its bank id, so it cannot be imported again.
+ * - `possible_duplicate`: a transaction has the same day and amount; the person decides.
+ */
+export const IMPORT_ROW_STATUSES = ['new', 'duplicate', 'possible_duplicate'] as const;
+
+export interface ImportPreviewRow {
+  /** The row's position among the rows read, from 0. Importing refers to rows by it. */
+  index: number;
+  /** Such as "2026-12-07". */
+  date: string;
+  /** Signed: positive came in, negative went out. */
+  amount: MoneyJSON;
+  description: string;
+  /** The bank's own id for it, when the file has one. */
+  externalId: string | null;
+  status: ImportRowStatus;
+  /** The existing transaction it matches, for a duplicate or a possible duplicate. */
+  matchId: string | null;
+}
+
+export interface ImportPreview {
+  format: ImportFormat;
+  rows: ImportPreviewRow[];
+  /** Rows left out because their amount was zero. */
+  skipped: number;
+}
+
+export type ImportFormat = (typeof IMPORT_FORMATS)[number];
+export type ImportRowStatus = (typeof IMPORT_ROW_STATUSES)[number];
+export type ImportFileInput = z.input<typeof importFileInput>;
