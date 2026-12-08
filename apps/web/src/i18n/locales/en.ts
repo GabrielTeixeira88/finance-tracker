@@ -28,7 +28,17 @@ export const en: Messages = {
   },
   overview: {
     title: 'Overview',
-    empty: 'Your accounts and transactions will show up here.',
+    balances: {
+      total: 'Total balance',
+      totalNote: 'All accounts added up, as of today.',
+      accounts: 'Balance by account',
+      archived: '{{type}} · archived',
+    },
+    noAccounts: {
+      title: 'No accounts yet',
+      description: 'Create your accounts to follow here how much each one holds.',
+      action: 'Go to Accounts',
+    },
   },
   transactions: {
     title: 'Transactions',
