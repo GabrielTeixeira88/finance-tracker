@@ -1,0 +1,40 @@
+import { z } from 'zod';
+import type { Currency, MoneyJSON } from './money.ts';
+import { countMonths, isoMonth } from './months.ts';
+
+// Reports are calculated from transactions whenever they are asked for, like balances.
+// Income and expenses leave out transfers, which only move money between accounts, and
+// opening balances, which are what accounts already held.
+
+/** The most months one cash flow request covers: ten years. */
+export const MAX_CASH_FLOW_MONTHS = 120;
+
+/** Months from `from` to `to`, both included, such as "2026-07" to "2026-12". */
+export const cashFlowQuery = z
+  .strictObject({ from: isoMonth, to: isoMonth })
+  .refine((query) => query.from <= query.to, {
+    path: ['to'],
+    message: 'Expected a month on or after "from"',
+  })
+  .refine((query) => countMonths(query.from, query.to) <= MAX_CASH_FLOW_MONTHS, {
+    path: ['to'],
+    message: `Expected at most ${MAX_CASH_FLOW_MONTHS} months`,
+  });
+
+/** One currency's income and expenses in a month. */
+export interface CashFlowTotals {
+  currency: Currency;
+  /** Positive, or zero. */
+  income: MoneyJSON;
+  /** Negative like the expenses themselves, or zero. */
+  expenses: MoneyJSON;
+}
+
+export interface CashFlowMonth {
+  /** Such as "2026-12". */
+  month: string;
+  /** One entry per currency with income or expenses that month; none for a quiet month. */
+  totals: CashFlowTotals[];
+}
+
+export type CashFlowQuery = z.input<typeof cashFlowQuery>;
