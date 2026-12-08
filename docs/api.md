@@ -272,3 +272,24 @@ listed, even one without transactions:
 
 `totals` has one entry per currency with income or expenses that month. `income` is
 positive or zero; `expenses` keeps the sign of the expenses, negative or zero.
+
+### Spending by category
+
+`GET /api/reports/spending?from=2026-12-01&to=2026-12-31` answers what was spent in each
+category, most spent first. Both days are included; leave either out for no limit on that
+side.
+
+```json
+[
+  {
+    "categoryId": "01a25140-2b6e-7d1c-9f3a-0c5e8b7d4a21",
+    "amount": { "amount": "-342.50", "currency": "BRL" }
+  },
+  { "categoryId": null, "amount": { "amount": "-60.00", "currency": "BRL" } }
+]
+```
+
+- Expenses without a category are grouped together, with a `null` `categoryId`.
+- Archived categories still count, since their expenses happened.
+- Each currency has its own entries, so a category can appear once per currency.
+- Amounts keep the sign of the expenses, negative.

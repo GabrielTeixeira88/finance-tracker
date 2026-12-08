@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isoDate } from './inputs.ts';
 import type { Currency, MoneyJSON } from './money.ts';
 import { countMonths, isoMonth } from './months.ts';
 
@@ -37,4 +38,21 @@ export interface CashFlowMonth {
   totals: CashFlowTotals[];
 }
 
+/** Expenses from `from` to `to`, both days included; all of them when left out. */
+export const spendingQuery = z
+  .strictObject({ from: isoDate.optional(), to: isoDate.optional() })
+  .refine((query) => !(query.from && query.to && query.from > query.to), {
+    path: ['to'],
+    message: 'Expected a day on or after "from"',
+  });
+
+/** What was spent in one category, in one currency. */
+export interface CategorySpending {
+  /** Null for expenses without a category. */
+  categoryId: string | null;
+  /** The sum of its expenses, negative like them. */
+  amount: MoneyJSON;
+}
+
 export type CashFlowQuery = z.input<typeof cashFlowQuery>;
+export type SpendingQuery = z.input<typeof spendingQuery>;

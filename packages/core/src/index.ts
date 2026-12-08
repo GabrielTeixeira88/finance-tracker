@@ -44,8 +44,11 @@ export {
   type CashFlowMonth,
   type CashFlowQuery,
   type CashFlowTotals,
+  type CategorySpending,
   cashFlowQuery,
   MAX_CASH_FLOW_MONTHS,
+  type SpendingQuery,
+  spendingQuery,
 } from './reports.ts';
 export {
   type AccountBalance,
