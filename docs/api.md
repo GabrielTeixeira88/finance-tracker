@@ -31,6 +31,8 @@ is for developers.
 | 409    | `already_imported`           | A row of an imported file is already in the account        |
 | 409    | `connection_exists`          | That Pluggy connection was already added                   |
 | 409    | `account_already_linked`     | The account already syncs from another Pluggy account      |
+| 409    | `row_gone`                   | Pluggy no longer lists a chosen row on those days          |
+| 409    | `link_changed`               | The account was linked to another Pluggy account meanwhile |
 | 422    | `unknown_account`            | The account does not exist                                 |
 | 422    | `unknown_category`           | The category does not exist                                |
 | 422    | `account_archived`           | New transactions cannot go into an archived account        |
@@ -44,6 +46,8 @@ is for developers.
 | 422    | `unsupported_currency`       | An imported file is not in a supported currency            |
 | 422    | `invalid_row`                | A row of an imported file cannot be read; see `issues`     |
 | 422    | `unknown_pluggy_item`        | Pluggy has no connection with that item id                 |
+| 422    | `unknown_pluggy_account`     | Pluggy no longer has the linked account                    |
+| 422    | `account_not_linked`         | The account is not linked to a Pluggy account              |
 | 500    | `internal_error`             | Unexpected failure; details are only in the log            |
 | 502    | `pluggy_unauthorized`        | Pluggy refused the server's credentials                    |
 | 502    | `pluggy_unexpected_response` | Pluggy answered something the server cannot read           |
@@ -337,6 +341,7 @@ recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one
       "amount": { "amount": "-45.90", "currency": "BRL" },
       "description": "Compra no débito - Padaria",
       "externalId": "6a1f0c2e-0001",
+      "pending": false,
       "status": "new",
       "matchId": null
     }
@@ -347,6 +352,8 @@ recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one
 
 - `index` is the row's position among the rows read, from 0. The import refers to rows by it.
 - `externalId` is the bank's own id for the row, such as an OFX `FITID`, or `null`.
+- `pending` says the bank hasn't settled the row yet, so its amount may change. Rows from a file
+  are never pending; rows from Pluggy can be.
 - `status` says what importing the row would do:
   - `new`: the account doesn't have it yet.
   - `duplicate`: a transaction of the account already has its bank id (`matchId`). It cannot be
@@ -456,3 +463,51 @@ id, the institution's name, and which of its Pluggy accounts syncs into which ac
   link.
 - **Listing, unlinking and deleting** never call Pluggy, so they work without credentials.
   Deleting a connection forgets it and its links; the transactions it brought in stay.
+
+### Sync
+
+Syncing works like importing a file (see [Imports](#imports)), with Pluggy in place of the file:
+a preview that saves nothing, then the import of the chosen rows. The account must be linked to
+a Pluggy account.
+
+`POST /api/pluggy/sync/preview` takes the account and the days to sync, both included, at most
+366:
+
+```json
+{ "accountId": "01a2523c-bc78-79d7-b5ab-bc87adc62f86", "from": "2026-11-01", "to": "2026-11-30" }
+```
+
+It answers like a file's preview, with `"format": "pluggy"`. `externalId` is Pluggy's id for
+the transaction, which it keeps when a pending transaction is settled.
+
+- A transaction's day is its day in São Paulo, unless Pluggy wrote it as a plain date. The
+  server asks Pluggy for a day more on each side and leaves out what falls outside the days
+  asked.
+- Card charges, which Pluggy sends as positive, come out negative like any money going out, and
+  card payments come out positive.
+- An account in a currency the app doesn't support is refused with `unsupported_currency`, and
+  a transaction the server can't read with `invalid_row`. Neither has issues, since no field of
+  the request is to blame.
+
+`POST /api/pluggy/sync` takes the same days again, with the chosen rows by Pluggy's id, each
+maybe as a transfer as for a file:
+
+```json
+{
+  "accountId": "01a2523c-bc78-79d7-b5ab-bc87adc62f86",
+  "from": "2026-11-01",
+  "to": "2026-11-30",
+  "rows": [
+    { "externalId": "pluggy-transaction-1" },
+    { "externalId": "pluggy-transaction-2", "transferAccountId": "0193b6c2-7d1e-7c4a-9f00-3c5e8a1b2d40" }
+  ]
+}
+```
+
+It answers `201` with the import, which has `"format": "pluggy"` and the Pluggy account's name
+as its `fileName`.
+
+- The server asks Pluggy again before saving, since what it lists may have changed. A chosen row
+  it no longer lists on those days is refused with `row_gone`, and one already in the account
+  with `already_imported`; the issue's path is `rows.<n>.externalId`.
+- As for a file, the whole import is saved or nothing is.
