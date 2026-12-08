@@ -91,15 +91,18 @@ interface EmptyStateProps {
   icon: LucideIcon;
   title: string;
   description: string;
+  /** What to do about it, such as a link to where things are created. */
+  children?: ReactNode;
 }
 
 /** Shown instead of a list that has nothing in it yet. */
-export function EmptyState({ icon: Icon, title, description }: EmptyStateProps) {
+export function EmptyState({ icon: Icon, title, description, children }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center rounded-lg border border-zinc-300 border-dashed px-6 py-12 text-center dark:border-zinc-700">
       <Icon aria-hidden className="mb-3 size-8 text-zinc-400" />
       <p className="font-medium">{title}</p>
       <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{description}</p>
+      {children && <div className="mt-4">{children}</div>}
     </div>
   );
 }
