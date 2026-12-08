@@ -2,16 +2,20 @@ import {
   type Account,
   formatMoney,
   IMPORT_ROW_STATUSES,
+  type Import,
+  type ImportFileInput,
   type ImportPreview,
   type ImportPreviewRow,
   type ImportRowStatus,
   Money,
 } from '@finance-tracker/core';
 import { CopyCheck, type LucideIcon, TriangleAlert } from 'lucide-react';
-import { useId } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { errorMessage } from '../api/error-message.ts';
 import { Button } from '../components/button.tsx';
 import { formatShortDay } from '../i18n/format-day.ts';
+import { useCreateImport } from './queries.ts';
 
 /** Marks for the rows that need a second look. New rows, the usual case, have none. */
 const STATUS_MARKS: Record<
@@ -29,36 +33,72 @@ const STATUS_MARKS: Record<
   },
 };
 
+const CHECKBOX_CLASS = 'size-4 shrink-0 accent-accent-600 dark:accent-accent-500';
+
 interface ImportPreviewSectionProps {
-  fileName: string;
+  /** The file previewed, sent again to import it. */
+  file: ImportFileInput;
   account: Account;
   preview: ImportPreview;
   onChooseAnother: () => void;
+  onImported: (result: Import) => void;
 }
 
-/** What importing the file would do: a summary, then each row with its status. */
+/**
+ * What importing the file would do: a summary, then each row with its status and a box to mark
+ * it for importing. New rows start marked, possible duplicates unmarked, and rows already
+ * imported cannot be marked.
+ */
 export function ImportPreviewSection({
-  fileName,
+  file,
   account,
   preview,
   onChooseAnother,
+  onImported,
 }: ImportPreviewSectionProps) {
   const { t } = useTranslation();
   const headingId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [chosen, setChosen] = useState(
+    () => new Set(preview.rows.filter((row) => row.status === 'new').map((row) => row.index)),
+  );
+  const create = useCreateImport();
+  const importable = preview.rows.filter((row) => row.status !== 'duplicate');
   // What each status that needs a second look means, for those the file has.
   const notes = (['duplicate', 'possible_duplicate'] as const).filter((status) =>
     preview.rows.some((row) => row.status === status),
   );
 
+  // The form that was focused is gone; reading goes on from the preview's heading.
+  useEffect(() => headingRef.current?.focus(), []);
+
+  function toggle(index: number) {
+    setChosen((current) => {
+      const next = new Set(current);
+      if (!next.delete(index)) next.add(index);
+      return next;
+    });
+  }
+
+  function submit() {
+    const rows = importable.filter((row) => chosen.has(row.index)).map(({ index }) => ({ index }));
+    create.mutate({ ...file, rows }, { onSuccess: onImported });
+  }
+
   return (
     <section aria-labelledby={headingId}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 id={headingId} className="font-semibold text-base">
+          <h2
+            id={headingId}
+            ref={headingRef}
+            tabIndex={-1}
+            className="font-semibold text-base outline-none"
+          >
             {t('imports.preview.title')}
           </h2>
           <p className="break-words text-sm text-zinc-600 dark:text-zinc-400">
-            {t('imports.preview.source', { file: fileName, account: account.name })}
+            {t('imports.preview.source', { file: file.fileName, account: account.name })}
           </p>
         </div>
         <Button onClick={onChooseAnother}>{t('imports.preview.another')}</Button>
@@ -78,14 +118,59 @@ export function ImportPreviewSection({
             {t(`imports.preview.statusNotes.${status}`)}
           </p>
         ))}
+        {preview.rows.length > 0 && importable.length === 0 && (
+          <p className="font-medium">{t('imports.preview.nothingNew')}</p>
+        )}
       </div>
 
       {preview.rows.length > 0 && (
-        <ul className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-          {preview.rows.map((row) => (
-            <PreviewRow key={row.index} row={row} />
-          ))}
-        </ul>
+        <div className="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
+          {importable.length > 0 && (
+            <ChooseAll
+              importable={importable}
+              chosen={chosen}
+              onChange={(all) => setChosen(new Set(all ? importable.map((row) => row.index) : []))}
+            />
+          )}
+          <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+            {preview.rows.map((row) => (
+              <PreviewRow
+                key={row.index}
+                row={row}
+                checked={chosen.has(row.index)}
+                onToggle={() => toggle(row.index)}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {importable.length > 0 && (
+        // Stays in view at the bottom of the window while the rows scroll past.
+        <div className="sticky bottom-0 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-zinc-200 border-t bg-white py-4 dark:border-zinc-800 dark:bg-zinc-950">
+          <Button
+            variant="primary"
+            onClick={submit}
+            disabled={chosen.size === 0 || create.isPending}
+          >
+            {create.isPending
+              ? t('imports.preview.importing')
+              : chosen.size === 0
+                ? t('imports.preview.import')
+                : t('imports.preview.submit', { count: chosen.size })}
+          </Button>
+          {create.error ? (
+            <p role="alert" className="text-red-700 text-sm dark:text-red-400">
+              {errorMessage(create.error, t)}
+            </p>
+          ) : (
+            chosen.size === 0 && (
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                {t('imports.preview.noneChosen')}
+              </p>
+            )
+          )}
+        </div>
       )}
     </section>
   );
@@ -105,35 +190,85 @@ function Summary({ rows }: { rows: ImportPreviewRow[] }) {
   return `${t('imports.preview.rows', { count: rows.length })}: ${list}.`;
 }
 
-function PreviewRow({ row }: { row: ImportPreviewRow }) {
+interface ChooseAllProps {
+  importable: ImportPreviewRow[];
+  chosen: Set<number>;
+  onChange: (all: boolean) => void;
+}
+
+/** Marks every row that can be imported, or none; shown half-marked when only some are. */
+function ChooseAll({ importable, chosen, onChange }: ChooseAllProps) {
+  const { t } = useTranslation();
+  const all = importable.every((row) => chosen.has(row.index));
+
+  return (
+    <label className="flex cursor-pointer items-center gap-3 border-zinc-200 border-b bg-zinc-50 px-4 py-2 font-medium text-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <input
+        type="checkbox"
+        checked={all}
+        ref={(input) => {
+          if (input) input.indeterminate = !all && chosen.size > 0;
+        }}
+        onChange={() => onChange(!all)}
+        className={CHECKBOX_CLASS}
+      />
+      {t('imports.preview.chooseAll')}
+    </label>
+  );
+}
+
+interface PreviewRowProps {
+  row: ImportPreviewRow;
+  checked: boolean;
+  onToggle: () => void;
+}
+
+function PreviewRow({ row, checked, onToggle }: PreviewRowProps) {
   const { t, i18n } = useTranslation();
   const money = Money.fromJSON(row.amount);
   const amount = formatMoney(money, i18n.language);
   const mark = row.status === 'new' ? null : STATUS_MARKS[row.status];
+  const imported = row.status === 'duplicate';
 
   return (
-    <li className="flex items-center justify-between gap-4 px-4 py-3">
-      <div className="min-w-0">
-        <p className="break-words font-medium text-sm">
-          {row.description || t('imports.preview.noDescription')}
-        </p>
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
-          <span>{formatShortDay(row.date, i18n.language)}</span>
-          {mark && (
-            <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium text-xs ${mark.className}`}
-            >
-              <mark.icon aria-hidden className="size-3.5" />
-              {t(`imports.preview.statuses.${row.status}`)}
-            </span>
-          )}
-        </p>
-      </div>
-      <span
-        className={`shrink-0 font-medium text-sm tabular-nums ${money.isPositive() ? 'text-emerald-700 dark:text-emerald-400' : ''}`}
+    <li>
+      {/* The whole row marks it. A label holds only inline content, so the lines are spans. */}
+      <label
+        className={`flex items-center gap-3 px-4 py-3 ${imported ? '' : 'cursor-pointer transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900'}`}
       >
-        {money.isPositive() ? `+${amount}` : amount}
-      </span>
+        <input
+          type="checkbox"
+          checked={!imported && checked}
+          disabled={imported}
+          onChange={onToggle}
+          className={CHECKBOX_CLASS}
+        />
+        <span
+          className={`flex min-w-0 flex-1 items-center justify-between gap-4 ${imported ? 'opacity-60' : ''}`}
+        >
+          <span className="min-w-0">
+            <span className="block break-words font-medium text-sm">
+              {row.description || t('imports.preview.noDescription')}
+            </span>
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+              <span>{formatShortDay(row.date, i18n.language)}</span>
+              {mark && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium text-xs ${mark.className}`}
+                >
+                  <mark.icon aria-hidden className="size-3.5" />
+                  {t(`imports.preview.statuses.${row.status}`)}
+                </span>
+              )}
+            </span>
+          </span>
+          <span
+            className={`shrink-0 font-medium text-sm tabular-nums ${money.isPositive() ? 'text-emerald-700 dark:text-emerald-400' : ''}`}
+          >
+            {money.isPositive() ? `+${amount}` : amount}
+          </span>
+        </span>
+      </label>
     </li>
   );
 }

@@ -1,4 +1,4 @@
-import type { Account, ImportFileInput, ImportPreview } from '@finance-tracker/core';
+import type { Account, Import, ImportFileInput, ImportPreview } from '@finance-tracker/core';
 import { Landmark } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
 import { PageHeader } from '../components/page-header.tsx';
 import { sortByName } from '../i18n/sort-by-name.ts';
+import { ImportDone } from './import-done.tsx';
 import { ImportFileForm } from './import-file-form.tsx';
 import { ImportPreviewSection } from './import-preview-section.tsx';
 
@@ -55,34 +56,41 @@ function ImportContent() {
   return <ImportSteps accounts={active} />;
 }
 
-/** The file read and previewed, with the account it goes into. */
-interface PreviewedFile {
-  file: ImportFileInput;
-  account: Account;
-  preview: ImportPreview;
-}
+/** Where the import has got to: a file previewed, or imported, with the account it goes into. */
+type Step =
+  | { name: 'previewed'; file: ImportFileInput; account: Account; preview: ImportPreview }
+  | { name: 'imported'; account: Account; result: Import };
 
-/** First the account and file, then the preview of that file in place of the form. */
+/**
+ * First the account and file, then the preview of that file in place of the form, then what was
+ * imported in place of the preview.
+ */
 function ImportSteps({ accounts }: { accounts: Account[] }) {
-  const [previewed, setPreviewed] = useState<PreviewedFile | null>(null);
+  const [step, setStep] = useState<Step | null>(null);
+  const startOver = () => setStep(null);
 
-  if (!previewed) {
+  if (step?.name === 'imported') {
+    return <ImportDone result={step.result} account={step.account} onImportAnother={startOver} />;
+  }
+  if (step?.name === 'previewed') {
+    const { account } = step;
     return (
-      <ImportFileForm
-        accounts={accounts}
-        onPreview={(file, preview) => {
-          const account = accounts.find((item) => item.id === file.accountId);
-          if (account) setPreviewed({ file, account, preview });
-        }}
+      <ImportPreviewSection
+        file={step.file}
+        account={account}
+        preview={step.preview}
+        onChooseAnother={startOver}
+        onImported={(result) => setStep({ name: 'imported', account, result })}
       />
     );
   }
   return (
-    <ImportPreviewSection
-      fileName={previewed.file.fileName}
-      account={previewed.account}
-      preview={previewed.preview}
-      onChooseAnother={() => setPreviewed(null)}
+    <ImportFileForm
+      accounts={accounts}
+      onPreview={(file, preview) => {
+        const account = accounts.find((item) => item.id === file.accountId);
+        if (account) setStep({ name: 'previewed', file, account, preview });
+      }}
     />
   );
 }
