@@ -145,8 +145,8 @@ A transaction is money coming into or going out of one account.
 - A `transfer` is one leg of a transfer between two accounts: negative leaving one, positive
   arriving in the other. Both legs share a `transferId`, which is `null` on every other kind.
   A leg has no category and is never counted as income or expense. Legs are created, changed
-  and deleted only with their transfer; changing or deleting one here answers
-  `409 part_of_transfer`.
+  and deleted only with their transfer (see [Transfers](#transfers)); changing or deleting
+  one here answers `409 part_of_transfer`.
 - `date` is a calendar day, `YYYY-MM-DD`, between 1900 and 2999.
 - `categoryId` is optional; when set, the category must have the transaction's kind.
 - `description` is up to 200 characters, trimmed, and may be empty.
@@ -189,6 +189,41 @@ deleting transactions between requests never repeats one, or skips one that is s
 | `from`, `to` | Only these days, `YYYY-MM-DD`, both included              |
 | `limit`      | Page size, 1 to 200; 50 when left out                     |
 | `cursor`     | The previous page's `nextCursor`                          |
+
+## Transfers
+
+A transfer moves money between two of the person's accounts, such as cash taken out of the
+bank or a credit card bill paid from a checking account.
+
+```json
+{
+  "id": "01a25160-4d2f-7a8b-8e1c-3f6b2d9a0e47",
+  "fromAccountId": "01a25137-e30b-7379-8ab9-5467910e61d5",
+  "toAccountId": "01a25138-0c7e-7d42-9b5f-1e2a3c4d5e6f",
+  "date": "2026-12-07",
+  "amount": { "amount": "200.00", "currency": "BRL" },
+  "description": "Saque",
+  "createdAt": "2026-12-07T16:25:40.118Z",
+  "updatedAt": "2026-12-07T16:25:40.118Z"
+}
+```
+
+- It is saved as two transactions of kind `transfer`, its legs, whose `transferId` is the
+  transfer's `id`: the amount leaves the source account (negative) and arrives in the
+  destination (positive). Both legs show in the transaction list and count in balances, but
+  never as income or expense.
+- `amount` is positive, with at most the currency's decimal places.
+- The two accounts must differ, exist, be active and use the amount's currency.
+- Both legs are created, changed and deleted together, or not at all.
+- After a change, the whole transfer is checked again. A transfer keeps an account that was
+  archived since, but cannot move to one.
+
+| Method   | Path                 | Body                                                         | Answer                                |
+| -------- | -------------------- | ------------------------------------------------------------ | ------------------------------------- |
+| `POST`   | `/api/transfers`     | `{ fromAccountId, toAccountId, date, amount, description? }` | `201` with the new transfer           |
+| `GET`    | `/api/transfers/:id` |                                                              | The transfer                          |
+| `PATCH`  | `/api/transfers/:id` | Any of the fields above                                      | The updated transfer                  |
+| `DELETE` | `/api/transfers/:id` |                                                              | `204`, no body; both legs are deleted |
 
 ## Balances
 
