@@ -34,6 +34,16 @@ export const en: Messages = {
       accounts: 'Balance by account',
       archived: '{{type}} · archived',
     },
+    month: {
+      previous: 'Previous month',
+      next: 'Next month',
+      current: 'This month',
+      income: 'Income',
+      expenses: 'Expenses',
+      result: 'Net',
+      note: 'Net is income minus expenses. Transfers between your accounts and opening balances are not counted here.',
+      seeTransactions: 'See the month’s transactions',
+    },
     noAccounts: {
       title: 'No accounts yet',
       description: 'Create your accounts to follow here how much each one holds.',

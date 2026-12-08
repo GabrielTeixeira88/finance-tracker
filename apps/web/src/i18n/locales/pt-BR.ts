@@ -33,6 +33,16 @@ export const ptBR = {
       accounts: 'Saldo por conta',
       archived: '{{type}} · arquivada',
     },
+    month: {
+      previous: 'Mês anterior',
+      next: 'Próximo mês',
+      current: 'Este mês',
+      income: 'Receitas',
+      expenses: 'Despesas',
+      result: 'Resultado',
+      note: 'Resultado é receitas menos despesas. Transferências entre suas contas e saldos iniciais não contam aqui.',
+      seeTransactions: 'Ver as transações do mês',
+    },
     noAccounts: {
       title: 'Nenhuma conta ainda',
       description: 'Crie suas contas para acompanhar aqui quanto há em cada uma.',
