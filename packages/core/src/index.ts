@@ -59,14 +59,21 @@ export {
 export { parseAmount } from './parse-amount.ts';
 export {
   type CreateConnectionInput,
+  type CreateSyncInput,
   createConnectionInput,
+  createSyncInput,
   type LinkAccountInput,
   linkAccountInput,
+  MAX_SYNC_DAYS,
+  type NewSync,
   type PluggyAccountLink,
   type PluggyAccountSummary,
   type PluggyConnection,
   type PluggyConnectionDetails,
   type PluggyStatus,
+  type SyncPreviewInput,
+  syncPreviewInput,
+  syncRowChoice,
 } from './pluggy.ts';
 export {
   type CashFlowMonth,
