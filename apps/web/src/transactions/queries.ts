@@ -7,12 +7,14 @@ import {
   keepPreviousData,
   useInfiniteQuery,
   useMutation,
+  useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
 import { useApi } from '../api/api-context.tsx';
 import { ApiError } from '../api/client.ts';
 
 export const TRANSACTIONS_KEY = ['transactions'] as const;
+export const BALANCES_KEY = [...TRANSACTIONS_KEY, 'balances'] as const;
 
 /**
  * Transactions newest first, a page at a time. `fetchNextPage` loads the next one.
@@ -26,6 +28,18 @@ export function useTransactions(filters: Omit<ListTransactionsQuery, 'cursor'> =
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Each account's balance at the end of `date`. A balance is a sum of transactions, so it is kept
+ * under the transactions key: adding, changing or deleting a transaction refreshes it too.
+ */
+export function useBalances(date: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...BALANCES_KEY, date],
+    queryFn: () => api.balances.list({ date }),
   });
 }
 
