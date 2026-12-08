@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDay, formatMonth, localToday } from './format-day.ts';
+import { formatDay, formatMonth, formatShortMonth, localToday } from './format-day.ts';
 
 describe('formatDay', () => {
   it('writes the day in full, in the given language', () => {
@@ -21,6 +21,11 @@ describe('formatMonth', () => {
 
   it('keeps January in its own year', () => {
     expect(formatMonth('2026-01', 'pt-BR')).toBe('janeiro de 2026');
+  });
+
+  it('has a short form', () => {
+    expect(formatShortMonth('2026-12', 'pt-BR')).toBe('dez. de 2026');
+    expect(formatShortMonth('2026-12', 'en')).toBe('Dec 2026');
   });
 });
 

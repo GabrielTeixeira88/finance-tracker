@@ -1,6 +1,7 @@
 import {
   type Account,
   addMonths,
+  type CashFlowMonth,
   type CashFlowTotals,
   type Currency,
   formatMoney,
@@ -17,10 +18,17 @@ import { Button } from '../components/button.tsx';
 import { LoadError } from '../components/load-error.tsx';
 import { formatMonth, localToday } from '../i18n/format-day.ts';
 import { filterParams } from '../transactions/filters.ts';
+import { CashFlowHistory } from './cash-flow-history.tsx';
 import { useCashFlow } from './queries.ts';
 
 /** The month's name in the page address, such as `?month=2026-11`. */
 const MONTH_PARAM = 'month';
+
+/** How many months the history shows, the chosen one included. */
+const HISTORY_MONTHS = 6;
+
+/** The earliest month the API accepts. */
+const FIRST_MONTH = '1900-01';
 
 function isMonth(value: string | null): value is string {
   return isoMonth.safeParse(value).success;
@@ -54,7 +62,12 @@ export function MonthSection({ accounts }: { accounts: Account[] }) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const { month, thisMonth, setMonth } = useOverviewMonth();
-  const cashFlow = useCashFlow({ from: month, to: month });
+  const firstMonth = addMonths(month, 1 - HISTORY_MONTHS);
+  const cashFlow = useCashFlow({
+    from: firstMonth < FIRST_MONTH ? FIRST_MONTH : firstMonth,
+    to: month,
+  });
+  const currencies = cashFlow.isSuccess ? currenciesOf(accounts, cashFlow.data) : [];
   const previous = addMonths(month, -1);
   const next = addMonths(month, 1);
 
@@ -98,7 +111,7 @@ export function MonthSection({ accounts }: { accounts: Account[] }) {
       ) : cashFlow.isPending ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>
       ) : (
-        <MonthFigures accounts={accounts} totals={cashFlow.data.at(-1)?.totals ?? []} />
+        <MonthFigures currencies={currencies} totals={cashFlow.data.at(-1)?.totals ?? []} />
       )}
 
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-sm">
@@ -111,28 +124,38 @@ export function MonthSection({ accounts }: { accounts: Account[] }) {
           <ArrowRight aria-hidden className="size-4" />
         </Link>
       </div>
+
+      {cashFlow.isSuccess && (
+        <div className="mt-8">
+          <CashFlowHistory months={cashFlow.data} currencies={currencies} />
+        </div>
+      )}
     </section>
   );
 }
 
+/**
+ * Each currency the accounts use or that had income or expenses, so a quiet month still
+ * shows zeros. Currencies are never added together.
+ */
+function currenciesOf(accounts: Account[], months: CashFlowMonth[]): Currency[] {
+  return [
+    ...new Set<Currency>([
+      ...accounts.map((account) => account.currency),
+      ...months.flatMap(({ totals }) => totals.map((entry) => entry.currency)),
+    ]),
+  ].sort();
+}
+
 interface MonthFiguresProps {
-  accounts: Account[];
+  currencies: Currency[];
   /** The month's totals: one per currency that had income or expenses. */
   totals: CashFlowTotals[];
 }
 
-/**
- * The figures for each currency the accounts use, zero when nothing came in or went out.
- * Currencies are never added together.
- */
-function MonthFigures({ accounts, totals }: MonthFiguresProps) {
+/** The figures for each currency, zero when nothing came in or went out. */
+function MonthFigures({ currencies, totals }: MonthFiguresProps) {
   const totalsOf = new Map(totals.map((entry) => [entry.currency, entry]));
-  const currencies = [
-    ...new Set<Currency>([
-      ...accounts.map((account) => account.currency),
-      ...totals.map((entry) => entry.currency),
-    ]),
-  ].sort();
 
   return (
     <div className="flex flex-col gap-4">
