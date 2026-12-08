@@ -4,7 +4,6 @@ import {
   type Currency,
   Money,
   type NewTransaction,
-  type RuleIssue,
   type Transaction,
   type TransactionChanges,
   type TransactionFilters,
@@ -15,7 +14,7 @@ import {
 import { guardUnique } from '../db/errors.ts';
 import { newId } from '../db/ids.ts';
 import { transaction as atomically } from '../db/transaction.ts';
-import { AppError, notFound } from '../errors.ts';
+import { AppError, invalidInput, notFound } from '../errors.ts';
 
 interface TransactionRow {
   id: string;
@@ -78,14 +77,6 @@ function readRow(db: DatabaseSync, id: string): TransactionRow {
   return row;
 }
 
-const invalid = (issues: RuleIssue[]) =>
-  new AppError(
-    400,
-    'invalid_input',
-    'The request has invalid fields',
-    issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })),
-  );
-
 const unprocessable = (code: string, message: string) => new AppError(422, code, message);
 
 const openingBalanceExists = () =>
@@ -108,7 +99,7 @@ function readChangeableRow(db: DatabaseSync, id: string): TransactionRow {
 /** Checks the rules that need no database, on the transaction as it would be saved. */
 function checkRules(fields: Fields): void {
   const issues = transactionRuleIssues(fields);
-  if (issues.length > 0) throw invalid(issues);
+  if (issues.length > 0) throw invalidInput(issues);
 }
 
 /**
@@ -160,7 +151,7 @@ function decodeCursor(cursor: string): { date: string; id: string } {
   const text = Buffer.from(cursor, 'base64url').toString();
   const [, date, id] = /^(\d{4}-\d{2}-\d{2})_(.+)$/.exec(text) ?? [];
   if (date === undefined || id === undefined) {
-    throw invalid([{ path: ['cursor'], message: 'Unknown cursor' }]);
+    throw invalidInput([{ path: ['cursor'], message: 'Unknown cursor' }]);
   }
   return { date, id };
 }
@@ -277,7 +268,7 @@ export function updateTransaction(
   return atomically(db, () => {
     const before = toFields(readChangeableRow(db, id));
     if (before.kind === 'opening_balance' && changes.kind !== undefined) {
-      throw invalid([{ path: ['kind'], message: 'An opening balance cannot change kind' }]);
+      throw invalidInput([{ path: ['kind'], message: 'An opening balance cannot change kind' }]);
     }
     const after: Fields = {
       accountId: changes.accountId ?? before.accountId,
