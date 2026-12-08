@@ -119,6 +119,7 @@ export function parseOfx(text: string): Statement {
   }
 
   const rows: StatementRow[] = [];
+  const seenIds = new Set<string>();
   let skipped = 0;
   for (const [index, match] of [...text.matchAll(TRANSACTION)].entries()) {
     const block = match[1] ?? '';
@@ -126,6 +127,13 @@ export function parseOfx(text: string): Statement {
     const amount = readAmount(value(block, 'TRNAMT'), currency, row);
     const date = readDay(value(block, 'DTPOSTED'), row);
     const externalId = readExternalId(value(block, 'FITID'), row);
+    // Only one transaction of an account can keep an id, so the file must not repeat one.
+    if (externalId !== null) {
+      if (seenIds.has(externalId)) {
+        throw new StatementError('invalid_row', 'FITID repeats an earlier row', row);
+      }
+      seenIds.add(externalId);
+    }
     // A zero amount moves no money, and a transaction cannot be zero.
     if (amount.isZero()) {
       skipped++;
