@@ -110,6 +110,6 @@ describe('creating an account with an opening balance', () => {
         categoryId: null,
         description: '',
       }),
-    ).toThrow('insertTransaction must run inside a transaction');
+    ).toThrow('inside a database transaction');
   });
 });

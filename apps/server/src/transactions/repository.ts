@@ -9,6 +9,7 @@ import {
   type TransactionFilters,
   type TransactionKind,
   type TransactionPage,
+  type TransferLeg,
   transactionRuleIssues,
 } from '@finance-tracker/core';
 import { guardUnique } from '../db/errors.ts';
@@ -235,27 +236,58 @@ export function insertTransaction(
   input: NewTransaction,
   now = new Date(),
 ): Transaction {
-  if (!db.isTransaction) throw new Error('insertTransaction must run inside a transaction');
+  return insertRow(db, input, null, now);
+}
+
+function insertRow(
+  db: DatabaseSync,
+  fields: Fields,
+  transferId: string | null,
+  now: Date,
+): Transaction {
+  if (!db.isTransaction) throw new Error('Insert transactions inside a database transaction');
   const id = newId();
   const timestamp = now.toISOString();
-  checkRules(input);
-  checkReferences(db, input);
+  checkRules(fields);
+  checkReferences(db, fields);
   write(
     db,
     `INSERT INTO "transaction" (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
-    input.accountId,
-    input.amount.currency,
-    input.kind,
-    input.date,
-    input.amount.micros,
-    input.categoryId,
-    input.description,
-    null,
+    fields.accountId,
+    fields.amount.currency,
+    fields.kind,
+    fields.date,
+    fields.amount.micros,
+    fields.categoryId,
+    fields.description,
+    transferId,
     timestamp,
     timestamp,
   );
   return getTransaction(db, id);
+}
+
+/** Checks the transaction as it would be saved, then saves it over what it was (`before`). */
+function rewriteRow(db: DatabaseSync, id: string, before: Fields, after: Fields, now: Date) {
+  checkRules(after);
+  checkReferences(db, after, before);
+  write(
+    db,
+    `UPDATE "transaction"
+     SET account_id = ?, currency = ?, kind = ?, date = ?, amount_micros = ?, category_id = ?,
+         description = ?, updated_at = ?
+     WHERE id = ?`,
+    after.accountId,
+    after.amount.currency,
+    after.kind,
+    after.date,
+    after.amount.micros,
+    after.categoryId,
+    after.description,
+    now.toISOString(),
+    id,
+  );
 }
 
 /** Applies the changes, then checks the whole transaction again as it would be saved. */
@@ -270,31 +302,19 @@ export function updateTransaction(
     if (before.kind === 'opening_balance' && changes.kind !== undefined) {
       throw invalidInput([{ path: ['kind'], message: 'An opening balance cannot change kind' }]);
     }
-    const after: Fields = {
-      accountId: changes.accountId ?? before.accountId,
-      kind: changes.kind ?? before.kind,
-      date: changes.date ?? before.date,
-      amount: changes.amount ?? before.amount,
-      categoryId: changes.categoryId === undefined ? before.categoryId : changes.categoryId,
-      description: changes.description ?? before.description,
-    };
-    checkRules(after);
-    checkReferences(db, after, before);
-    write(
+    rewriteRow(
       db,
-      `UPDATE "transaction"
-       SET account_id = ?, currency = ?, kind = ?, date = ?, amount_micros = ?, category_id = ?,
-           description = ?, updated_at = ?
-       WHERE id = ?`,
-      after.accountId,
-      after.amount.currency,
-      after.kind,
-      after.date,
-      after.amount.micros,
-      after.categoryId,
-      after.description,
-      now.toISOString(),
       id,
+      before,
+      {
+        accountId: changes.accountId ?? before.accountId,
+        kind: changes.kind ?? before.kind,
+        date: changes.date ?? before.date,
+        amount: changes.amount ?? before.amount,
+        categoryId: changes.categoryId === undefined ? before.categoryId : changes.categoryId,
+        description: changes.description ?? before.description,
+      },
+      now,
     );
     return getTransaction(db, id);
   });
@@ -305,4 +325,53 @@ export function deleteTransaction(db: DatabaseSync, id: string): void {
     readChangeableRow(db, id);
     db.prepare('DELETE FROM "transaction" WHERE id = ?').run(id);
   });
+}
+
+// Transfer legs. A transfer (see transfers/repository.ts) saves both of its legs through these,
+// inside one database transaction, so the legs never disagree.
+
+/** What a transfer sets on each of its legs. A leg has no category. */
+export interface LegFields {
+  accountId: string;
+  date: string;
+  /** Negative leaving the account, positive arriving in it. */
+  amount: Money;
+  description: string;
+}
+
+const legFields = (leg: LegFields): Fields => ({ ...leg, kind: 'transfer', categoryId: null });
+
+/** Checks and saves a new leg of `transferId`, inside a database transaction already begun. */
+export function insertTransferLeg(
+  db: DatabaseSync,
+  transferId: string,
+  leg: LegFields,
+  now = new Date(),
+): TransferLeg {
+  return insertRow(db, legFields(leg), transferId, now) as TransferLeg;
+}
+
+/** A transfer's legs, in the order they were created; none when there is no such transfer. */
+export function readTransferLegs(db: DatabaseSync, transferId: string): TransferLeg[] {
+  const rows = db
+    .prepare(`SELECT ${COLUMNS} FROM "transaction" WHERE transfer_id = ? ORDER BY id`)
+    .all(transferId) as unknown as TransactionRow[];
+  return rows.map(toTransaction) as TransferLeg[];
+}
+
+/** Checks and saves a leg's new fields, inside a database transaction already begun. */
+export function updateTransferLeg(
+  db: DatabaseSync,
+  id: string,
+  leg: LegFields,
+  now = new Date(),
+): void {
+  if (!db.isTransaction) throw new Error('Update transfer legs inside a database transaction');
+  rewriteRow(db, id, toFields(readRow(db, id)), legFields(leg), now);
+}
+
+/** Deletes a transfer's legs, both in one statement, and answers how many there were. */
+export function deleteTransferLegs(db: DatabaseSync, transferId: string): number {
+  const { changes } = db.prepare('DELETE FROM "transaction" WHERE transfer_id = ?').run(transferId);
+  return Number(changes);
 }
