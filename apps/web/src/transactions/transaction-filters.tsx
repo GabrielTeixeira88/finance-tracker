@@ -82,8 +82,8 @@ export function TransactionFilters({
         label={t('transactions.filters.category')}
         value={filters.categoryId ?? ''}
         onChange={(categoryId) => onChange({ ...filters, categoryId })}
-        // An opening balance has no category.
-        disabled={kind === 'opening_balance'}
+        // Opening balances and transfers have no category.
+        disabled={kind === 'opening_balance' || kind === 'transfer'}
       >
         <option value="">{t('transactions.filters.allCategories')}</option>
         {kind === 'expense' || kind === 'income'

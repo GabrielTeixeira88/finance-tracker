@@ -75,6 +75,7 @@ describe('POST /api/transactions', () => {
       ...expense,
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       amount: { amount: '-42.50', currency: 'BRL' },
+      transferId: null,
       createdAt: expect.any(String),
       updatedAt: body.createdAt,
     });
@@ -349,7 +350,7 @@ describe('GET /api/transactions', () => {
 
     for (const [query, path] of [
       ['limit=0', 'limit'],
-      ['kind=transfer', 'kind'],
+      ['kind=gift', 'kind'],
       ['cursor=nonsense', 'cursor'],
     ]) {
       const response = await call('GET', `/transactions?${query}`);
@@ -383,5 +384,64 @@ describe('GET /api/balances', () => {
     const response = await call('GET', '/balances?date=2026-02-30');
 
     expect([response.status, issuePaths(response)]).toEqual([400, ['date']]);
+  });
+});
+
+describe('transfer legs', () => {
+  // Transfers are created through their own API; here the legs go straight into the table.
+  async function setupTransfer() {
+    const context = await setup();
+    const leg = context.db.prepare(
+      `INSERT INTO "transaction" (id, account_id, currency, kind, date, amount_micros,
+                                  description, transfer_id, created_at, updated_at)
+       VALUES (?, ?, 'BRL', 'transfer', '2026-12-07', ?, 'Saque', 'saque', ?, ?)`,
+    );
+    const now = new Date().toISOString();
+    leg.run('saque-out', context.nubank.id, -100_000_000n, now, now);
+    leg.run('saque-in', context.wallet.id, 100_000_000n, now, now);
+    return context;
+  }
+
+  it('lists both legs, sharing their transfer, and counts them in balances', async () => {
+    const { call, nubank, wallet } = await setupTransfer();
+
+    const { body } = await call<TransactionPage>('GET', '/transactions?kind=transfer');
+    const balances = await call<AccountBalance[]>('GET', '/balances');
+
+    // Both on the same day, so ordered by id.
+    expect(body.items).toEqual([
+      expect.objectContaining({ id: 'saque-out', amount: brl('-100.00'), transferId: 'saque' }),
+      expect.objectContaining({ id: 'saque-in', kind: 'transfer', transferId: 'saque' }),
+    ]);
+    expect(balances.body).toEqual([
+      { accountId: nubank.id, balance: brl('-100.00') },
+      { accountId: wallet.id, balance: brl('100.00') },
+    ]);
+  });
+
+  it('refuses to create a leg on its own', async () => {
+    const { call, expense } = await setup();
+
+    const response = await call('POST', '/transactions', {
+      ...expense,
+      kind: 'transfer',
+      categoryId: null,
+    });
+
+    expect(response.status).toBe(400);
+    expect(issuePaths(response)).toEqual(['kind']);
+  });
+
+  it('refuses to change or delete a leg on its own', async () => {
+    const { call } = await setupTransfer();
+
+    const changed = await call('PATCH', '/transactions/saque-out', { description: 'Pix' });
+    const deleted = await call('DELETE', '/transactions/saque-out');
+
+    expect([changed.status, errorCode(changed)]).toEqual([409, 'part_of_transfer']);
+    expect([deleted.status, errorCode(deleted)]).toEqual([409, 'part_of_transfer']);
+    expect((await call<Transaction>('GET', '/transactions/saque-out')).body.description).toBe(
+      'Saque',
+    );
   });
 });

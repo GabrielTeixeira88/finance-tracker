@@ -1,4 +1,4 @@
-import type { Transaction } from '@finance-tracker/core';
+import type { SingleTransaction } from '@finance-tracker/core';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/error-message.ts';
@@ -7,7 +7,7 @@ import { FIELD_ERROR_CLASS } from '../components/form-styles.ts';
 import { useDeleteTransaction } from './queries.ts';
 
 interface DeleteConfirmationProps {
-  transaction: Transaction;
+  transaction: SingleTransaction;
   onCancel: () => void;
   onDeleted: () => void;
 }

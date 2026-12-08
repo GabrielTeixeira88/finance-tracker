@@ -57,6 +57,10 @@ describe('createTransactionInput', () => {
     expect(paths({ ...opening, categoryId: 'category-1' })).toEqual(['categoryId']);
   });
 
+  it('refuses a transfer leg, since transfers are created as a whole', () => {
+    expect(paths({ ...expense, kind: 'transfer', categoryId: null })).toEqual(['kind']);
+  });
+
   it('refuses more decimal places than the currency uses', () => {
     expect(paths({ ...expense, amount: brl('-42.505') })).toEqual(['amount']);
   });
@@ -74,9 +78,10 @@ describe('updateTransactionInput', () => {
     expect(updateTransactionInput.safeParse({ categoryId: null }).success).toBe(true);
   });
 
-  it('refuses an empty change and turning anything into an opening balance', () => {
+  it('refuses an empty change and turning anything into an opening balance or a transfer', () => {
     expect(updateTransactionInput.safeParse({}).success).toBe(false);
     expect(updateTransactionInput.safeParse({ kind: 'opening_balance' }).success).toBe(false);
+    expect(updateTransactionInput.safeParse({ kind: 'transfer' }).success).toBe(false);
   });
 });
 
@@ -92,6 +97,7 @@ describe('listTransactionsQuery', () => {
       kind: 'income',
       limit: 10,
     });
+    expect(listTransactionsQuery.parse({ kind: 'transfer' })).toMatchObject({ kind: 'transfer' });
   });
 
   it('refuses page sizes that are not whole numbers from 1 to the maximum', () => {

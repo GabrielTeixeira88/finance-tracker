@@ -1,4 +1,4 @@
-import type { Account, Category, Transaction } from '@finance-tracker/core';
+import type { Account, Category, SingleTransaction } from '@finance-tracker/core';
 import { ArrowLeftRight, Plus, SearchX } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,7 @@ import { TransactionList } from './transaction-list.tsx';
 export function TransactionsPage() {
   const { t } = useTranslation();
   // 'new' while adding a transaction, the transaction while editing one, null when closed.
-  const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
+  const [editing, setEditing] = useState<SingleTransaction | 'new' | null>(null);
 
   return (
     <>
@@ -54,7 +54,7 @@ export function TransactionsPage() {
 }
 
 interface FormWithChoicesProps {
-  transaction: Transaction | undefined;
+  transaction: SingleTransaction | undefined;
   onDone: () => void;
 }
 
@@ -84,7 +84,7 @@ function FormWithChoices({ transaction, onDone }: FormWithChoicesProps) {
   );
 }
 
-type EditHandler = (transaction: Transaction) => void;
+type EditHandler = (transaction: SingleTransaction) => void;
 
 /** Loads the accounts and categories that the filters and each row's names come from. */
 function TransactionsContent({ onEdit }: { onEdit: EditHandler }) {

@@ -103,10 +103,12 @@ describe('TransactionFilters', () => {
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Receitas');
     expect(options('Categoria')).toEqual(['Todas as categorias', 'Salário']);
 
-    // An opening balance has no category.
+    // Opening balances and transfers have no category.
     await user.selectOptions(screen.getByLabelText('Tipo'), 'Saldos iniciais');
     expect(screen.getByLabelText('Categoria')).toHaveProperty('disabled', true);
     await waitFor(() => expect(listed()).toEqual(['Saldo inicial']));
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'Transferências');
+    expect(screen.getByLabelText('Categoria')).toHaveProperty('disabled', true);
   });
 
   it('lets go of the category when switching to another kind', async () => {
@@ -148,7 +150,7 @@ describe('TransactionFilters', () => {
   });
 
   it('ignores filters in the address that match nothing', async () => {
-    await openList('/transactions?account=gone&kind=transfer');
+    await openList('/transactions?account=gone&kind=gift');
 
     expect(listed()).toEqual(TITLES);
     expect(value('Conta')).toBe('');

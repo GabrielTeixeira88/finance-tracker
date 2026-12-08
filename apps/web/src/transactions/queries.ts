@@ -1,7 +1,7 @@
 import type {
   CreateTransactionInput,
   ListTransactionsQuery,
-  Transaction,
+  SingleTransaction,
 } from '@finance-tracker/core';
 import {
   keepPreviousData,
@@ -60,7 +60,7 @@ export function useDeleteTransaction() {
 }
 
 /** Adds a transaction, or saves changes to `transaction` when one is given. */
-export function useSaveTransaction(transaction?: Transaction) {
+export function useSaveTransaction(transaction?: SingleTransaction) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({

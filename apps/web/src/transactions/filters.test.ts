@@ -21,12 +21,13 @@ describe('readFilters', () => {
   });
 
   it('leaves out an account, category or kind that does not exist', () => {
-    expect(read('account=gone&category=gone&kind=transfer')).toEqual({});
+    expect(read('account=gone&category=gone&kind=gift')).toEqual({});
   });
 
   it('leaves out a category of another kind', () => {
     expect(read('category=cat-1&kind=income')).toEqual({ kind: 'income' });
     expect(read('category=cat-2&kind=opening_balance')).toEqual({ kind: 'opening_balance' });
+    expect(read('category=cat-2&kind=transfer')).toEqual({ kind: 'transfer' });
   });
 
   it('keeps a category without a kind', () => {

@@ -39,7 +39,12 @@ export const en: Messages = {
       title: 'No transactions yet',
       description: 'The income and expenses you add show up here, newest first.',
     },
-    kinds: { income: 'Income', expense: 'Expense', opening_balance: 'Opening balance' },
+    kinds: {
+      income: 'Income',
+      expense: 'Expense',
+      opening_balance: 'Opening balance',
+      transfer: 'Transfer',
+    },
     filters: {
       account: 'Account',
       kind: 'Type',
@@ -47,7 +52,12 @@ export const en: Messages = {
       allAccounts: 'All accounts',
       allKinds: 'All types',
       allCategories: 'All categories',
-      kinds: { expense: 'Expenses', income: 'Income', opening_balance: 'Opening balances' },
+      kinds: {
+        expense: 'Expenses',
+        income: 'Income',
+        opening_balance: 'Opening balances',
+        transfer: 'Transfers',
+      },
       period: 'Period',
       allTime: 'All time',
       periods: {
@@ -168,6 +178,7 @@ export const en: Messages = {
     currency_mismatch: 'The amount must be in the account’s currency.',
     category_kind_mismatch: 'Use an expense category for expenses and an income one for income.',
     opening_balance_exists: 'That account already has an opening balance.',
+    part_of_transfer: 'This transaction is part of a transfer and changes only with it.',
   },
   notFound: {
     title: 'Page not found',

@@ -14,6 +14,7 @@ const TRANSLATED_CODES = [
   'currency_mismatch',
   'category_kind_mismatch',
   'opening_balance_exists',
+  'part_of_transfer',
 ] as const;
 type TranslatedCode = (typeof TRANSLATED_CODES)[number];
 

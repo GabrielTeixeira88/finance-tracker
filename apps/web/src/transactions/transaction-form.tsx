@@ -4,8 +4,7 @@ import {
   isoDate,
   Money,
   parseAmount,
-  type Transaction,
-  type TransactionKind,
+  type SingleTransaction,
 } from '@finance-tracker/core';
 import { Trash2 } from 'lucide-react';
 import { type FormEvent, useId, useRef, useState } from 'react';
@@ -41,7 +40,7 @@ const KIND_OPTION_CLASS =
 
 interface TransactionFormProps {
   /** The transaction to edit; leave out to add a new one. */
-  transaction?: Transaction;
+  transaction?: SingleTransaction;
   /** Every account and category, archived ones included. Only active ones are offered. */
   accounts: Account[];
   categories: Category[];
@@ -61,7 +60,7 @@ export function TransactionForm({
     accounts.filter((account) => !account.archived || account.id === transaction?.accountId),
     i18n.language,
   );
-  const [kind, setKind] = useState<TransactionKind>(transaction?.kind ?? 'expense');
+  const [kind, setKind] = useState<SingleTransaction['kind']>(transaction?.kind ?? 'expense');
   const [amount, setAmount] = useState(() =>
     transaction ? typedAmount(transaction, i18n.language) : '',
   );
@@ -246,7 +245,7 @@ export function TransactionForm({
 }
 
 /** The amount as the form shows it: without a sign, except for an opening balance. */
-function typedAmount(transaction: Transaction, language: string): string {
+function typedAmount(transaction: SingleTransaction, language: string): string {
   const money = Money.fromJSON(transaction.amount);
   return amountText(transaction.kind === 'opening_balance' ? money : money.abs(), language);
 }
