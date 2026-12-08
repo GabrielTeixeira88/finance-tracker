@@ -14,6 +14,7 @@ import {
   deleteTransferLegs,
   insertTransferLeg,
   type LegFields,
+  type Provenance,
   readTransferLegs,
   updateTransferLeg,
 } from '../transactions/repository.ts';
@@ -65,14 +66,25 @@ export function getTransfer(db: DatabaseSync, id: string): Transfer {
  * account must exist, be active and use the amount's currency.
  */
 export function createTransfer(db: DatabaseSync, input: NewTransfer, now = new Date()): Transfer {
-  return atomically(db, () => {
-    checkRules(input);
-    const id = newId();
-    const legs = legsOf(input);
-    insertTransferLeg(db, id, legs.from, now);
-    insertTransferLeg(db, id, legs.to, now);
-    return getTransfer(db, id);
-  });
+  return atomically(db, () => getTransfer(db, insertTransfer(db, input, now)));
+}
+
+/**
+ * Checks and saves a new transfer inside a database transaction the caller has already begun,
+ * and answers its id. An import says where each leg came from.
+ */
+export function insertTransfer(
+  db: DatabaseSync,
+  input: NewTransfer,
+  now = new Date(),
+  provenance?: { from: Provenance; to: Provenance },
+): string {
+  checkRules(input);
+  const id = newId();
+  const legs = legsOf(input);
+  insertTransferLeg(db, id, legs.from, now, provenance?.from);
+  insertTransferLeg(db, id, legs.to, now, provenance?.to);
+  return id;
 }
 
 /**

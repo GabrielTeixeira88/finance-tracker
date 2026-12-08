@@ -83,6 +83,9 @@ const unprocessable = (code: string, message: string) => new AppError(422, code,
 const openingBalanceExists = () =>
   new AppError(409, 'opening_balance_exists', 'This account already has an opening balance');
 
+const alreadyImported = () =>
+  new AppError(409, 'already_imported', 'The account already has a transaction with this bank id');
+
 const partOfTransfer = () =>
   new AppError(
     409,
@@ -138,6 +141,13 @@ function checkReferences(db: DatabaseSync, fields: Fields, before?: Fields): voi
 
 function write(db: DatabaseSync, statement: string, ...params: (string | bigint | null)[]) {
   guardUnique(() => db.prepare(statement).run(...params), openingBalanceExists);
+}
+
+/** Where an imported transaction came from (decision 15). */
+export interface Provenance {
+  importId: string;
+  /** The bank's own id, kept only on the transaction from the file's account. */
+  externalId: string | null;
 }
 
 /**
@@ -235,8 +245,9 @@ export function insertTransaction(
   db: DatabaseSync,
   input: NewTransaction,
   now = new Date(),
+  provenance?: Provenance,
 ): Transaction {
-  return insertRow(db, input, null, now);
+  return insertRow(db, input, null, now, provenance);
 }
 
 function insertRow(
@@ -244,26 +255,38 @@ function insertRow(
   fields: Fields,
   transferId: string | null,
   now: Date,
+  provenance?: Provenance,
 ): Transaction {
   if (!db.isTransaction) throw new Error('Insert transactions inside a database transaction');
   const id = newId();
   const timestamp = now.toISOString();
   checkRules(fields);
   checkReferences(db, fields);
-  write(
-    db,
-    `INSERT INTO "transaction" (${COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    id,
-    fields.accountId,
-    fields.amount.currency,
-    fields.kind,
-    fields.date,
-    fields.amount.micros,
-    fields.categoryId,
-    fields.description,
-    transferId,
-    timestamp,
-    timestamp,
+  // A transaction with a bank id can only clash on it; without one, only on an opening balance.
+  const conflict = provenance?.externalId ? alreadyImported : openingBalanceExists;
+  guardUnique(
+    () =>
+      db
+        .prepare(
+          `INSERT INTO "transaction" (${COLUMNS}, import_id, external_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .run(
+          id,
+          fields.accountId,
+          fields.amount.currency,
+          fields.kind,
+          fields.date,
+          fields.amount.micros,
+          fields.categoryId,
+          fields.description,
+          transferId,
+          timestamp,
+          timestamp,
+          provenance?.importId ?? null,
+          provenance?.externalId ?? null,
+        ),
+    conflict,
   );
   return getTransaction(db, id);
 }
@@ -347,8 +370,9 @@ export function insertTransferLeg(
   transferId: string,
   leg: LegFields,
   now = new Date(),
+  provenance?: Provenance,
 ): TransferLeg {
-  return insertRow(db, legFields(leg), transferId, now) as TransferLeg;
+  return insertRow(db, legFields(leg), transferId, now, provenance) as TransferLeg;
 }
 
 /** A transfer's legs, in the order they were created; none when there is no such transfer. */
