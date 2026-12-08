@@ -239,11 +239,27 @@ export const en: Messages = {
         possible_duplicate: 'Possible duplicate',
       },
       statusNotes: {
-        duplicate: 'Already imported ones are in the account with the same bank code.',
+        duplicate:
+          'Already imported ones are in the account with the same bank code and cannot be imported again.',
         possible_duplicate:
-          'Possible duplicates have the same day and amount as a transaction the account already has.',
+          'Possible duplicates have the same day and amount as a transaction the account already has. They start unmarked: mark the ones that really are other transactions.',
       },
       noDescription: 'No description',
+      nothingNew: 'Every transaction in the file is already in the account.',
+      chooseAll: 'Mark all',
+      import: 'Import',
+      submit_one: 'Import {{count}} transaction',
+      submit_other: 'Import {{count}} transactions',
+      noneChosen: 'Mark the transactions you want to import.',
+      importing: 'Importing…',
+    },
+    done: {
+      title_one: '{{count}} transaction imported',
+      title_other: '{{count}} transactions imported',
+      description:
+        'They are in {{account}}, without a category. You can choose categories in Transactions.',
+      seeTransactions: 'See transactions',
+      another: 'Import another file',
     },
   },
   settings: {
@@ -276,6 +292,8 @@ export const en: Messages = {
       'This file has statements for more than one account. Export one account at a time.',
     unsupported_currency: 'This statement is not in reais.',
     invalid_row: 'A transaction in the file could not be read.',
+    already_imported:
+      'One of the marked transactions was already imported. Choose the file again to see an updated preview.',
   },
   notFound: {
     title: 'Page not found',

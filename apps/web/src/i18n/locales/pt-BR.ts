@@ -245,11 +245,28 @@ export const ptBR = {
         possible_duplicate: 'Possível duplicata',
       },
       statusNotes: {
-        duplicate: 'Já importadas estão na conta com o mesmo código do banco.',
+        duplicate:
+          'Já importadas estão na conta com o mesmo código do banco e não podem ser importadas de novo.',
         possible_duplicate:
-          'Possíveis duplicatas têm o mesmo dia e valor de uma transação que a conta já tem.',
+          'Possíveis duplicatas têm o mesmo dia e valor de uma transação que a conta já tem. Elas começam desmarcadas: marque as que forem mesmo outras transações.',
       },
       noDescription: 'Sem descrição',
+      nothingNew: 'Todas as transações do arquivo já estão na conta.',
+      // Marks or unmarks every row that can be imported.
+      chooseAll: 'Marcar todas',
+      import: 'Importar',
+      submit_one: 'Importar {{count}} transação',
+      submit_other: 'Importar {{count}} transações',
+      noneChosen: 'Marque as transações que quer importar.',
+      importing: 'Importando…',
+    },
+    done: {
+      title_one: '{{count}} transação importada',
+      title_other: '{{count}} transações importadas',
+      description:
+        'Estão em {{account}}, sem categoria. Dá para escolher as categorias em Transações.',
+      seeTransactions: 'Ver transações',
+      another: 'Importar outro arquivo',
     },
   },
   settings: {
@@ -282,6 +299,8 @@ export const ptBR = {
       'Esse arquivo tem extratos de mais de uma conta. Exporte uma conta por vez.',
     unsupported_currency: 'Esse extrato não está em reais.',
     invalid_row: 'Uma transação do arquivo não pôde ser lida.',
+    already_imported:
+      'Uma das transações marcadas já foi importada. Escolha o arquivo de novo para ver a prévia atualizada.',
   },
   notFound: {
     title: 'Página não encontrada',

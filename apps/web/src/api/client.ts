@@ -11,8 +11,10 @@ import type {
   CategorySpending,
   CreateAccountInput,
   CreateCategoryInput,
+  CreateImportInput,
   CreateTransactionInput,
   CreateTransferInput,
+  Import,
   ImportFileInput,
   ImportPreview,
   ListTransactionsQuery,
@@ -156,10 +158,14 @@ export function createApi(send: Send = browserFetch) {
       spending: (query: SpendingQuery = {}) =>
         request<CategorySpending[]>('GET', withQuery('/reports/spending', query)),
     },
-    /** Bank files: a preview of what importing one would do, which saves nothing. */
+    /**
+     * Bank files: a preview of what importing one would do, which saves nothing, then the
+     * import of the rows chosen from it, which sends the file again.
+     */
     imports: {
       preview: (input: ImportFileInput) =>
         request<ImportPreview>('POST', '/imports/preview', input),
+      create: (input: CreateImportInput) => request<Import>('POST', '/imports', input),
     },
   };
 }

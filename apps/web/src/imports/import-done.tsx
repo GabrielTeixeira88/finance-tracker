@@ -1,0 +1,42 @@
+import type { Account, Import } from '@finance-tracker/core';
+import { CircleCheck } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { Button, buttonClass } from '../components/button.tsx';
+
+interface ImportDoneProps {
+  result: Import;
+  account: Account;
+  onImportAnother: () => void;
+}
+
+/** Says what was imported and where to find it. */
+export function ImportDone({ result, account, onImportAnother }: ImportDoneProps) {
+  const { t } = useTranslation();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  // The button that was focused is gone; reading goes on from here.
+  useEffect(() => titleRef.current?.focus(), []);
+
+  return (
+    <div className="flex flex-col items-center rounded-lg border border-zinc-200 px-6 py-12 text-center dark:border-zinc-800">
+      <CircleCheck aria-hidden className="mb-3 size-8 text-emerald-600 dark:text-emerald-400" />
+      <h2 ref={titleRef} tabIndex={-1} className="font-medium outline-none">
+        {t('imports.done.title', { count: result.rowCount })}
+      </h2>
+      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+        {t('imports.done.description', { account: account.name })}
+      </p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <Link
+          to={`/transactions?account=${encodeURIComponent(account.id)}`}
+          className={buttonClass('primary')}
+        >
+          {t('imports.done.seeTransactions')}
+        </Link>
+        <Button onClick={onImportAnother}>{t('imports.done.another')}</Button>
+      </div>
+    </div>
+  );
+}

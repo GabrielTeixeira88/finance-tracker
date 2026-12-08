@@ -21,6 +21,7 @@ const TRANSLATED_CODES = [
   'several_statements',
   'unsupported_currency',
   'invalid_row',
+  'already_imported',
 ] as const;
 type TranslatedCode = (typeof TRANSLATED_CODES)[number];
 

@@ -244,3 +244,134 @@ describe('ImportPage', () => {
     );
   });
 });
+
+describe('ImportPage: importing', () => {
+  type User = Awaited<ReturnType<typeof renderApp>>['user'];
+
+  /** Previews the statement for Nubank and answers the preview's region. */
+  async function previewStatement(user: User) {
+    await user.selectOptions(await screen.findByLabelText('Conta'), 'Nubank');
+    await user.upload(screen.getByLabelText('Arquivo'), file(statement));
+    await user.click(screen.getByRole('button', { name: 'Ver prévia' }));
+    return within(await screen.findByRole('region', { name: 'Prévia' }));
+  }
+
+  /** Each row's box: whether it is marked, and whether it can be. */
+  function boxes() {
+    return within(screen.getByRole('region', { name: 'Prévia' }))
+      .getAllByRole('listitem')
+      .map((row) => within(row).getByRole<HTMLInputElement>('checkbox'))
+      .map((box) => ({ checked: box.checked, disabled: box.disabled }));
+  }
+
+  async function nubankAmounts(api: Api) {
+    const nubank = (await api.accounts.list()).find((account) => account.name === 'Nubank');
+    const page = await api.transactions.list({ accountId: nubank?.id });
+    return page.items.map((item) => [item.kind, item.amount.amount, item.description]);
+  }
+
+  it('imports the marked rows: new ones are marked from the start', async () => {
+    const { api, router, user } = await renderApp('/import', { seed: seedAccounts });
+    const preview = await previewStatement(user);
+
+    // The possible duplicate starts unmarked, so "mark all" is half-marked.
+    expect(boxes()).toEqual([
+      { checked: true, disabled: false },
+      { checked: true, disabled: false },
+      { checked: false, disabled: false },
+    ]);
+    const all = preview.getByRole('checkbox', { name: 'Marcar todas' }) as HTMLInputElement;
+    expect(all.indeterminate).toBe(true);
+    await user.click(preview.getByRole('button', { name: 'Importar 2 transações' }));
+
+    const done = await screen.findByRole('heading', { name: '2 transações importadas' });
+    expect(document.activeElement).toBe(done);
+    expect(
+      screen.getByText(
+        'Estão em Nubank, sem categoria. Dá para escolher as categorias em Transações.',
+      ),
+    ).toBeDefined();
+    expect(await nubankAmounts(api)).toEqual([
+      ['expense', '-89.90', ''],
+      ['income', '6500.00', 'Salário'],
+      ['expense', '-45.90', 'Padaria Pão Doce'],
+    ]);
+
+    await user.click(screen.getByRole('link', { name: 'Ver transações' }));
+    expect(router.state.location.pathname).toBe('/transactions');
+    expect(router.state.location.search).toMatch(/^\?account=/);
+  });
+
+  it('lets the person mark a possible duplicate, or unmark everything', async () => {
+    const { api, user } = await renderApp('/import', { seed: seedAccounts });
+    const preview = await previewStatement(user);
+
+    await user.click(preview.getByRole('checkbox', { name: /^Mercado/ }));
+    expect(preview.getByRole('button', { name: 'Importar 3 transações' })).toBeDefined();
+
+    await user.click(preview.getByRole('checkbox', { name: 'Marcar todas' }));
+    expect(boxes().every((box) => !box.checked)).toBe(true);
+    expect(preview.getByRole('button', { name: 'Importar' })).toHaveProperty('disabled', true);
+    expect(preview.getByText('Marque as transações que quer importar.')).toBeDefined();
+
+    await user.click(preview.getByRole('checkbox', { name: 'Marcar todas' }));
+    await user.click(preview.getByRole('button', { name: 'Importar 3 transações' }));
+
+    expect(await screen.findByRole('heading', { name: '3 transações importadas' })).toBeDefined();
+    expect(await nubankAmounts(api)).toHaveLength(4);
+  });
+
+  it('shows imported rows as already imported in a later preview', async () => {
+    const { user } = await renderApp('/import', { seed: seedAccounts });
+    let preview = await previewStatement(user);
+    await user.click(preview.getByRole('button', { name: 'Importar 2 transações' }));
+    await user.click(await screen.findByRole('button', { name: 'Importar outro arquivo' }));
+
+    preview = await previewStatement(user);
+
+    expect(
+      preview.getByText('3 transações no arquivo: 2 já importadas e 1 possível duplicata.'),
+    ).toBeDefined();
+    expect(preview.getByText(/^Já importadas estão na conta/)).toBeDefined();
+    expect(boxes()).toEqual([
+      { checked: false, disabled: true },
+      { checked: false, disabled: true },
+      { checked: false, disabled: false },
+    ]);
+  });
+
+  it('says when the whole file is already in the account', async () => {
+    const { user } = await renderApp('/import', { seed: seedAccounts });
+    let preview = await previewStatement(user);
+    await user.click(preview.getByRole('checkbox', { name: /^Mercado/ }));
+    await user.click(preview.getByRole('button', { name: 'Importar 3 transações' }));
+    await user.click(await screen.findByRole('button', { name: 'Importar outro arquivo' }));
+
+    preview = await previewStatement(user);
+
+    expect(preview.getByText('Todas as transações do arquivo já estão na conta.')).toBeDefined();
+    expect(preview.queryByRole('checkbox', { name: 'Marcar todas' })).toBeNull();
+    expect(preview.queryByRole('button', { name: /^Importar/ })).toBeNull();
+  });
+
+  it('refuses rows imported since the preview, and saves none of them', async () => {
+    const { api, user } = await renderApp('/import', { seed: seedAccounts });
+    const preview = await previewStatement(user);
+    // Imported meanwhile, say from another tab.
+    const nubank = (await api.accounts.list()).find((account) => account.name === 'Nubank');
+    await api.imports.create({
+      accountId: nubank?.id ?? '',
+      fileName: 'extrato.ofx',
+      content: statement,
+      rows: [{ index: 0 }],
+    });
+
+    await user.click(preview.getByRole('button', { name: 'Importar 2 transações' }));
+
+    expect((await preview.findByRole('alert')).textContent).toBe(
+      'Uma das transações marcadas já foi importada. Escolha o arquivo de novo para ver a prévia atualizada.',
+    );
+    // The existing purchase and the row imported meanwhile; the salary was not saved alone.
+    expect(await nubankAmounts(api)).toHaveLength(2);
+  });
+});
