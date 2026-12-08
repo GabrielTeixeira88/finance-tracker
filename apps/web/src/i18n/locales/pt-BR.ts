@@ -254,6 +254,10 @@ export const ptBR = {
       nothingNew: 'Todas as transações do arquivo já estão na conta.',
       // Marks or unmarks every row that can be imported.
       chooseAll: 'Marcar todas',
+      // Each marked row's choice: income or expense by its sign, or a transfer.
+      postAs: 'Lançar {{description}} como',
+      transferTo: 'Transferência para {{account}}',
+      transferFrom: 'Transferência de {{account}}',
       import: 'Importar',
       submit_one: 'Importar {{count}} transação',
       submit_other: 'Importar {{count}} transações',

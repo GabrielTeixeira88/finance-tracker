@@ -78,6 +78,7 @@ function ImportSteps({ accounts }: { accounts: Account[] }) {
       <ImportPreviewSection
         file={step.file}
         account={account}
+        accounts={accounts}
         preview={step.preview}
         onChooseAnother={startOver}
         onImported={(result) => setStep({ name: 'imported', account, result })}
