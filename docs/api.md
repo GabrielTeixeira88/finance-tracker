@@ -19,29 +19,37 @@ is for developers.
 }
 ```
 
-| Status | Code                     | Meaning                                                    |
-| ------ | ------------------------ | ---------------------------------------------------------- |
-| 400    | `invalid_json`           | The body is not valid JSON                                 |
-| 400    | `invalid_input`          | One or more fields are invalid; see `issues`               |
-| 404    | `not_found`              | The route or record does not exist                         |
-| 409    | `account_name_taken`     | Another account already has that name                      |
-| 409    | `category_name_taken`    | Another category of the same kind has that name            |
-| 409    | `opening_balance_exists` | The account already has an opening balance                 |
-| 409    | `part_of_transfer`       | A transfer leg changes only with its transfer              |
-| 409    | `already_imported`       | A row of an imported file is already in the account        |
-| 422    | `unknown_account`        | The account does not exist                                 |
-| 422    | `unknown_category`       | The category does not exist                                |
-| 422    | `account_archived`       | New transactions cannot go into an archived account        |
-| 422    | `category_archived`      | New transactions cannot use an archived category           |
-| 422    | `currency_mismatch`      | The amount is not in the account's currency                |
-| 422    | `category_kind_mismatch` | An expense needs an expense category, income an income one |
-| 413    | `file_too_large`         | An imported file is larger than 2 MB                       |
-| 422    | `unknown_format`         | An imported file is not in a format the import reads       |
-| 422    | `no_statement`           | An imported file has no bank or credit card statement      |
-| 422    | `several_statements`     | An imported file has statements for several accounts       |
-| 422    | `unsupported_currency`   | An imported file is not in a supported currency            |
-| 422    | `invalid_row`            | A row of an imported file cannot be read; see `issues`     |
-| 500    | `internal_error`         | Unexpected failure; details are only in the log            |
+| Status | Code                         | Meaning                                                    |
+| ------ | ---------------------------- | ---------------------------------------------------------- |
+| 400    | `invalid_json`               | The body is not valid JSON                                 |
+| 400    | `invalid_input`              | One or more fields are invalid; see `issues`               |
+| 404    | `not_found`                  | The route or record does not exist                         |
+| 409    | `account_name_taken`         | Another account already has that name                      |
+| 409    | `category_name_taken`        | Another category of the same kind has that name            |
+| 409    | `opening_balance_exists`     | The account already has an opening balance                 |
+| 409    | `part_of_transfer`           | A transfer leg changes only with its transfer              |
+| 409    | `already_imported`           | A row of an imported file is already in the account        |
+| 409    | `connection_exists`          | That Pluggy connection was already added                   |
+| 409    | `account_already_linked`     | The account already syncs from another Pluggy account      |
+| 422    | `unknown_account`            | The account does not exist                                 |
+| 422    | `unknown_category`           | The category does not exist                                |
+| 422    | `account_archived`           | New transactions cannot go into an archived account        |
+| 422    | `category_archived`          | New transactions cannot use an archived category           |
+| 422    | `currency_mismatch`          | The amount is not in the account's currency                |
+| 422    | `category_kind_mismatch`     | An expense needs an expense category, income an income one |
+| 413    | `file_too_large`             | An imported file is larger than 2 MB                       |
+| 422    | `unknown_format`             | An imported file is not in a format the import reads       |
+| 422    | `no_statement`               | An imported file has no bank or credit card statement      |
+| 422    | `several_statements`         | An imported file has statements for several accounts       |
+| 422    | `unsupported_currency`       | An imported file is not in a supported currency            |
+| 422    | `invalid_row`                | A row of an imported file cannot be read; see `issues`     |
+| 422    | `unknown_pluggy_item`        | Pluggy has no connection with that item id                 |
+| 500    | `internal_error`             | Unexpected failure; details are only in the log            |
+| 502    | `pluggy_unauthorized`        | Pluggy refused the server's credentials                    |
+| 502    | `pluggy_unexpected_response` | Pluggy answered something the server cannot read           |
+| 503    | `pluggy_not_configured`      | The server has no Pluggy credentials                       |
+| 503    | `pluggy_unavailable`         | Pluggy could not be reached                                |
+| 503    | `pluggy_rate_limited`        | Pluggy asked to wait; try again in a minute                |
 
 ## Health
 
@@ -407,3 +415,44 @@ themselves never leave the server.
 ```json
 { "configured": true }
 ```
+
+Routes that need Pluggy answer `503` with `pluggy_not_configured` when the server has no
+credentials, and pass on Pluggy's failures as `502` or `503`. The server asks Pluggy before
+writing anything, so a failure changes nothing.
+
+### Connections
+
+A connection is one item in Pluggy, such as your Meu Pluggy connection. The app keeps its item
+id, the institution's name, and which of its Pluggy accounts syncs into which account.
+
+```json
+{
+  "id": "0193b6c2-7d1e-7c4a-9f00-3c5e8a1b2d40",
+  "itemId": "the item id from Pluggy's dashboard",
+  "name": "MeuPluggy",
+  "createdAt": "2026-12-08T12:00:00.000Z",
+  "links": [{ "pluggyAccountId": "the Pluggy account's id", "accountId": "an account's id" }]
+}
+```
+
+| Method   | Path                                                    | Body                              | Answer                                      |
+| -------- | ------------------------------------------------------- | --------------------------------- | ------------------------------------------- |
+| `GET`    | `/api/pluggy/connections`                               |                                   | Every connection, oldest first              |
+| `POST`   | `/api/pluggy/connections`                               | `{ itemId }`                      | `201` with the new connection               |
+| `GET`    | `/api/pluggy/connections/:id`                           |                                   | The connection as Pluggy sees it; see below |
+| `PUT`    | `/api/pluggy/connections/:id/accounts/:pluggyAccountId` | `{ accountId }`, `null` to unlink | The updated connection                      |
+| `DELETE` | `/api/pluggy/connections/:id`                           |                                   | `204`, no body                              |
+
+- **Adding** asks Pluggy for the item first and names the connection after its institution. An
+  id Pluggy doesn't have is `unknown_pluggy_item`; one already added is `connection_exists`.
+- **Reading one** adds what Pluggy says now: `status` (such as `UPDATED` or `LOGIN_ERROR`),
+  `errorCode` (such as `USER_AUTHORIZATION_EXPIRED`), `lastUpdatedAt`, `consentExpiresAt`, and
+  `accounts`. Each account has `pluggyAccountId`, `name`, `number`, `kind` (`bank` or
+  `credit_card`), `currency`, and the `accountId` it is linked to, or `null`. If Pluggy no
+  longer has the item, the answer is `unknown_pluggy_item`.
+- **Linking** checks with Pluggy that the connection has that Pluggy account, or answers `404`.
+  The account must exist, be active and use the same currency. Each account syncs from one
+  Pluggy account at most (`account_already_linked`); linking a Pluggy account again moves its
+  link.
+- **Listing, unlinking and deleting** never call Pluggy, so they work without credentials.
+  Deleting a connection forgets it and its links; the transactions it brought in stay.
