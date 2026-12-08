@@ -211,6 +211,50 @@ describe('OverviewPage, month', () => {
     expect(await figures('janeiro de 2027')).toMatchObject({ Resultado: 'R$ 0,00' });
   });
 
+  /** The history's rows, header first, each as its cells' texts and its bars' lengths. */
+  async function history() {
+    const region = await screen.findByRole('region', { name: 'Últimos 6 meses' });
+    return within(region)
+      .getAllByRole('row')
+      .map((row) => ({
+        cells: [...row.children].map((cell) => cell.textContent?.replaceAll(' ', ' ')),
+        bars: [...row.querySelectorAll<HTMLElement>('[style]')].map((bar) => bar.style.width),
+      }));
+  }
+
+  it('compares the six months up to the chosen one, newest first', async () => {
+    const { user } = await renderApp('/', { seed: seedMonths });
+
+    expect(await history()).toEqual([
+      { cells: ['Mês', 'Receitas', 'Despesas', 'Resultado'], bars: [] },
+      {
+        cells: ['dez. de 2026', 'R$ 6.500,00', 'R$ 1.457,32', 'R$ 5.042,68'],
+        // Both columns share one scale: the largest amount of all is the longest bar.
+        bars: ['100%', '22.42%'],
+      },
+      {
+        cells: ['nov. de 2026', 'R$ 5.000,00', 'R$ 300,00', 'R$ 4.700,00'],
+        bars: ['76.92%', '4.61%'],
+      },
+      { cells: ['out. de 2026', 'R$ 0,00', 'R$ 250,00', '-R$ 250,00'], bars: ['3.84%'] },
+      { cells: ['set. de 2026', 'R$ 0,00', 'R$ 0,00', 'R$ 0,00'], bars: [] },
+      { cells: ['ago. de 2026', 'R$ 0,00', 'R$ 0,00', 'R$ 0,00'], bars: [] },
+      { cells: ['jul. de 2026', 'R$ 0,00', 'R$ 0,00', 'R$ 0,00'], bars: [] },
+    ]);
+
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    await figures('novembro de 2026');
+    const months = (await history()).slice(1).map(({ cells }) => cells[0]);
+    expect(months).toEqual([
+      'nov. de 2026',
+      'out. de 2026',
+      'set. de 2026',
+      'ago. de 2026',
+      'jul. de 2026',
+      'jun. de 2026',
+    ]);
+  });
+
   it('opens a bookmarked month', async () => {
     await renderApp('/?month=2026-09', { seed: seedMonths });
 
