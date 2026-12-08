@@ -15,6 +15,24 @@ export const importFileInput = z.strictObject({
   content: z.string().min(1).max(MAX_IMPORT_FILE_BYTES),
 });
 
+/** A row to import, chosen by its index in the preview. */
+export const importRowChoice = z.strictObject({
+  index: z.number().int().nonnegative(),
+  /**
+   * Makes the row a transfer with this other account instead of income or an expense, such as
+   * a credit card bill paid from a checking account.
+   */
+  transferAccountId: z.string().min(1).optional(),
+});
+
+/** The same file again, with the rows the person chose to import. */
+export const createImportInput = importFileInput
+  .extend({ rows: z.array(importRowChoice).min(1) })
+  .refine((input) => new Set(input.rows.map((row) => row.index)).size === input.rows.length, {
+    path: ['rows'],
+    message: 'Expected each row at most once',
+  });
+
 /**
  * What importing a row would do:
  * - `new`: it is not in the account yet.
@@ -45,6 +63,19 @@ export interface ImportPreview {
   skipped: number;
 }
 
+/** A bank file imported into an account. */
+export interface Import {
+  id: string;
+  accountId: string;
+  format: ImportFormat;
+  fileName: string;
+  createdAt: string;
+  /** How many rows it imported. A row made a transfer counts once, though it has two legs. */
+  rowCount: number;
+}
+
 export type ImportFormat = (typeof IMPORT_FORMATS)[number];
 export type ImportRowStatus = (typeof IMPORT_ROW_STATUSES)[number];
 export type ImportFileInput = z.input<typeof importFileInput>;
+export type CreateImportInput = z.input<typeof createImportInput>;
+export type NewImport = z.output<typeof createImportInput>;
