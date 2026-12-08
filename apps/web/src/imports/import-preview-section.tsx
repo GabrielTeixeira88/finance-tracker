@@ -35,10 +35,15 @@ const STATUS_MARKS: Record<
 
 const CHECKBOX_CLASS = 'size-4 shrink-0 accent-accent-600 dark:accent-accent-500';
 
+const ROW_SELECT_CLASS =
+  'block max-w-full rounded-md border border-zinc-300 bg-white py-1 pl-2 text-sm shadow-sm focus:border-accent-500 focus:outline-2 focus:outline-accent-500/30 dark:border-zinc-700 dark:bg-zinc-900';
+
 interface ImportPreviewSectionProps {
   /** The file previewed, sent again to import it. */
   file: ImportFileInput;
   account: Account;
+  /** The active accounts, sorted by name. A row can be made a transfer with any other one. */
+  accounts: Account[];
   preview: ImportPreview;
   onChooseAnother: () => void;
   onImported: (result: Import) => void;
@@ -47,11 +52,13 @@ interface ImportPreviewSectionProps {
 /**
  * What importing the file would do: a summary, then each row with its status and a box to mark
  * it for importing. New rows start marked, possible duplicates unmarked, and rows already
- * imported cannot be marked.
+ * imported cannot be marked. A marked row becomes income or an expense by its sign, unless it
+ * is made a transfer with another account.
  */
 export function ImportPreviewSection({
   file,
   account,
+  accounts,
   preview,
   onChooseAnother,
   onImported,
@@ -62,6 +69,9 @@ export function ImportPreviewSection({
   const [chosen, setChosen] = useState(
     () => new Set(preview.rows.filter((row) => row.status === 'new').map((row) => row.index)),
   );
+  // The other account of each row made a transfer.
+  const [transfers, setTransfers] = useState<ReadonlyMap<number, string>>(new Map());
+  const others = accounts.filter((item) => item.id !== account.id);
   const create = useCreateImport();
   const importable = preview.rows.filter((row) => row.status !== 'duplicate');
   // What each status that needs a second look means, for those the file has.
@@ -80,8 +90,22 @@ export function ImportPreviewSection({
     });
   }
 
+  function setTransfer(index: number, accountId: string) {
+    setTransfers((current) => {
+      const next = new Map(current);
+      if (accountId) next.set(index, accountId);
+      else next.delete(index);
+      return next;
+    });
+  }
+
   function submit() {
-    const rows = importable.filter((row) => chosen.has(row.index)).map(({ index }) => ({ index }));
+    const rows = importable
+      .filter((row) => chosen.has(row.index))
+      .map(({ index }) => {
+        const transferAccountId = transfers.get(index);
+        return transferAccountId ? { index, transferAccountId } : { index };
+      });
     create.mutate({ ...file, rows }, { onSuccess: onImported });
   }
 
@@ -139,6 +163,9 @@ export function ImportPreviewSection({
                 row={row}
                 checked={chosen.has(row.index)}
                 onToggle={() => toggle(row.index)}
+                others={others}
+                transferAccountId={transfers.get(row.index) ?? ''}
+                onTransferChange={(accountId) => setTransfer(row.index, accountId)}
               />
             ))}
           </ul>
@@ -221,14 +248,28 @@ interface PreviewRowProps {
   row: ImportPreviewRow;
   checked: boolean;
   onToggle: () => void;
+  /** The accounts the row can be a transfer with. */
+  others: Account[];
+  /** The account chosen, or empty for income or an expense. */
+  transferAccountId: string;
+  onTransferChange: (accountId: string) => void;
 }
 
-function PreviewRow({ row, checked, onToggle }: PreviewRowProps) {
+function PreviewRow({
+  row,
+  checked,
+  onToggle,
+  others,
+  transferAccountId,
+  onTransferChange,
+}: PreviewRowProps) {
   const { t, i18n } = useTranslation();
   const money = Money.fromJSON(row.amount);
   const amount = formatMoney(money, i18n.language);
   const mark = row.status === 'new' ? null : STATUS_MARKS[row.status];
   const imported = row.status === 'duplicate';
+  const leaving = money.isNegative();
+  const description = row.description || t('imports.preview.noDescription');
 
   return (
     <li>
@@ -247,9 +288,7 @@ function PreviewRow({ row, checked, onToggle }: PreviewRowProps) {
           className={`flex min-w-0 flex-1 items-center justify-between gap-4 ${imported ? 'opacity-60' : ''}`}
         >
           <span className="min-w-0">
-            <span className="block break-words font-medium text-sm">
-              {row.description || t('imports.preview.noDescription')}
-            </span>
+            <span className="block break-words font-medium text-sm">{description}</span>
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
               <span>{formatShortDay(row.date, i18n.language)}</span>
               {mark && (
@@ -269,6 +308,27 @@ function PreviewRow({ row, checked, onToggle }: PreviewRowProps) {
           </span>
         </span>
       </label>
+      {/* Outside the label, which would otherwise take the select as its own. */}
+      {checked && !imported && others.length > 0 && (
+        // Lined up with the description, past the box.
+        <div className="pr-4 pb-3 pl-11">
+          <select
+            value={transferAccountId}
+            onChange={(event) => onTransferChange(event.target.value)}
+            aria-label={t('imports.preview.postAs', { description })}
+            className={ROW_SELECT_CLASS}
+          >
+            <option value="">{t(`transactions.kinds.${leaving ? 'expense' : 'income'}`)}</option>
+            {others.map((other) => (
+              <option key={other.id} value={other.id}>
+                {leaving
+                  ? t('imports.preview.transferTo', { account: other.name })
+                  : t('imports.preview.transferFrom', { account: other.name })}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
     </li>
   );
 }

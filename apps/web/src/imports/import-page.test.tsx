@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import type { Api } from '../api/client.ts';
 import { renderApp } from '../test-support.tsx';
 
+// Intl separates the currency symbol from the number with a no-break space.
+const NBSP = String.fromCharCode(0xa0);
 const brl = (amount: string) => ({ amount, currency: 'BRL' as const });
 
 interface Row {
@@ -58,11 +60,11 @@ async function seedAccounts(api: Api) {
   });
 }
 
-/** Each listed row's text, with Intl's no-break spaces made plain. */
+/** Each listed row's own text, without its choices, with no-break spaces made plain. */
 function rows() {
   return within(screen.getByRole('region', { name: 'Prévia' }))
     .getAllByRole('listitem')
-    .map((row) => row.textContent?.replaceAll(' ', ' '));
+    .map((row) => row.querySelector('label')?.textContent?.replaceAll(NBSP, ' '));
 }
 
 describe('ImportPage', () => {
@@ -373,5 +375,92 @@ describe('ImportPage: importing', () => {
     );
     // The existing purchase and the row imported meanwhile; the salary was not saved alone.
     expect(await nubankAmounts(api)).toHaveLength(2);
+  });
+});
+
+describe('ImportPage: transfers', () => {
+  /** Money taken out at an ATM, and some put back. */
+  const cashStatement = ofx([
+    { date: '2026-11-07', amount: '-200.00', memo: 'Saque', id: 'synthetic-cash-1' },
+    { date: '2026-11-08', amount: '50.00', memo: 'Depósito', id: 'synthetic-cash-2' },
+    { date: '2026-11-09', amount: '-30.00', memo: 'Farmácia', id: 'synthetic-cash-3' },
+  ]);
+
+  async function previewCash(user: Awaited<ReturnType<typeof renderApp>>['user']) {
+    await user.selectOptions(await screen.findByLabelText('Conta'), 'Nubank');
+    await user.upload(screen.getByLabelText('Arquivo'), file(cashStatement));
+    await user.click(screen.getByRole('button', { name: 'Ver prévia' }));
+    return within(await screen.findByRole('region', { name: 'Prévia' }));
+  }
+
+  const optionsOf = (select: HTMLElement) =>
+    within(select)
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+
+  it('offers each marked row as a transfer with another active account', async () => {
+    const { user } = await renderApp('/import', {
+      seed: async (api) => {
+        await seedAccounts(api);
+        const old = await api.accounts.create({ name: 'Antiga', type: 'savings' });
+        await api.accounts.update(old.id, { archived: true });
+      },
+    });
+    const preview = await previewCash(user);
+
+    // Money leaving goes to the other account; money arriving comes from it.
+    expect(optionsOf(preview.getByRole('combobox', { name: 'Lançar Saque como' }))).toEqual([
+      'Despesa',
+      'Transferência para Carteira',
+    ]);
+    expect(optionsOf(preview.getByRole('combobox', { name: 'Lançar Depósito como' }))).toEqual([
+      'Receita',
+      'Transferência de Carteira',
+    ]);
+
+    // An unmarked row is not imported, so there is nothing to choose.
+    await user.click(preview.getByRole('checkbox', { name: /^Saque/ }));
+    expect(preview.queryByRole('combobox', { name: 'Lançar Saque como' })).toBeNull();
+  });
+
+  it('imports the rows chosen as transfers as transfers', async () => {
+    const { api, user } = await renderApp('/import', { seed: seedAccounts });
+    const preview = await previewCash(user);
+
+    await user.selectOptions(
+      preview.getByRole('combobox', { name: 'Lançar Saque como' }),
+      'Transferência para Carteira',
+    );
+    await user.selectOptions(
+      preview.getByRole('combobox', { name: 'Lançar Depósito como' }),
+      'Transferência de Carteira',
+    );
+    await user.click(preview.getByRole('button', { name: 'Importar 3 transações' }));
+    await screen.findByRole('heading', { name: '3 transações importadas' });
+
+    const accounts = await api.accounts.list();
+    const names = new Map(accounts.map((account) => [account.id, account.name]));
+    const { items } = await api.transactions.list({ from: '2026-11-07', to: '2026-11-09' });
+    const saved = items.map((item) => [names.get(item.accountId), item.kind, item.amount.amount]);
+    // Each transfer has a leg in both accounts; only the purchase is an expense.
+    expect(saved.toSorted()).toEqual([
+      ['Carteira', 'transfer', '-50.00'],
+      ['Carteira', 'transfer', '200.00'],
+      ['Nubank', 'expense', '-30.00'],
+      ['Nubank', 'transfer', '-200.00'],
+      ['Nubank', 'transfer', '50.00'],
+    ]);
+  });
+
+  it('offers no choice when there is no other account', async () => {
+    const { user } = await renderApp('/import', {
+      seed: (api) => api.accounts.create({ name: 'Nubank', type: 'checking' }),
+    });
+
+    await user.upload(await screen.findByLabelText('Arquivo'), file(cashStatement));
+    await user.click(screen.getByRole('button', { name: 'Ver prévia' }));
+
+    expect(await screen.findByRole('button', { name: 'Importar 3 transações' })).toBeDefined();
+    expect(screen.queryByRole('combobox')).toBeNull();
   });
 });
