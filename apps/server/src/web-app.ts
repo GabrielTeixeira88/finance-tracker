@@ -1,7 +1,17 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type MiddlewareHandler } from 'hono';
 import { secureHeaders } from 'hono/secure-headers';
 import { handleNotFound } from './errors.ts';
+
+/** Where `pnpm build` puts the web app. */
+const BUILT_WEB_DIR = join(import.meta.dirname, '..', '..', 'web', 'dist');
+
+/** The folder of the built web app, or null when it has not been built. */
+export function findBuiltWebApp(dir = BUILT_WEB_DIR): string | null {
+  return existsSync(join(dir, 'index.html')) ? dir : null;
+}
 
 /** Tells the browser how long it may keep a file it was given. */
 function cacheFor(value: string): MiddlewareHandler {

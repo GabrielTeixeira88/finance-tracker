@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createApp } from './app.ts';
 import { makeTempDir, openMigratedTestDatabase } from './test-support.ts';
+import { findBuiltWebApp } from './web-app.ts';
 
 const PAGE = '<!doctype html><title>Finance Tracker</title><div id="root"></div>';
 const SCRIPT = 'console.log("app")';
@@ -78,5 +79,16 @@ describe('serving the built web app', () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toMatchObject({ error: { code: 'not_found' } });
+  });
+});
+
+describe('findBuiltWebApp', () => {
+  it('finds a folder with a built page, and nothing before a build', () => {
+    const dir = makeTempDir();
+    expect(findBuiltWebApp(dir)).toBeNull();
+
+    writeFileSync(join(dir, 'index.html'), PAGE);
+
+    expect(findBuiltWebApp(dir)).toBe(dir);
   });
 });

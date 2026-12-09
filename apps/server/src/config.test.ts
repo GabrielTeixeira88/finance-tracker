@@ -26,6 +26,15 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ PORT: port }, linux)).toThrow('PORT must be a whole number');
   });
 
+  it('serves the built web app unless SERVE_WEB_APP is false', () => {
+    expect(loadConfig({}, linux).serveWebApp).toBe(true);
+    expect(loadConfig({ SERVE_WEB_APP: 'false' }, linux).serveWebApp).toBe(false);
+    expect(loadConfig({ SERVE_WEB_APP: 'true' }, linux).serveWebApp).toBe(true);
+    expect(() => loadConfig({ SERVE_WEB_APP: 'no' }, linux)).toThrow(
+      'SERVE_WEB_APP must be true or false',
+    );
+  });
+
   it('includes the data folder', () => {
     expect(loadConfig({}, linux).dataDir).toBe('/home/ana/.local/share/finance-tracker');
   });

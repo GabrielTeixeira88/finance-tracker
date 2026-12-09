@@ -11,6 +11,8 @@ export interface ServerConfig {
   dataDir: string;
   /** Pluggy's client id and secret, when both are set. Sync is off without them. */
   pluggy: PluggyCredentials | null;
+  /** Whether to serve the built web app too. Off in development, where Vite serves it. */
+  serveWebApp: boolean;
 }
 
 type Env = Record<string, string | undefined>;
@@ -37,7 +39,16 @@ export function loadConfig(env: Env, system: System): ServerConfig {
     hostNames: allowedHostNames(host),
     dataDir: resolveDataDir(env, system),
     pluggy: pluggyCredentials(env),
+    serveWebApp: yesOrNo(env, 'SERVE_WEB_APP', true),
   };
+}
+
+/** A setting that is `true` or `false`, or `fallback` when unset. */
+function yesOrNo(env: Env, name: string, fallback: boolean): boolean {
+  const value = env[name]?.trim();
+  if (!value) return fallback;
+  if (value === 'true' || value === 'false') return value === 'true';
+  throw new Error(`${name} must be true or false, got "${value}"`);
 }
 
 /** PLUGGY_CLIENT_ID and PLUGGY_CLIENT_SECRET, which go together. An empty value is unset. */
