@@ -294,3 +294,30 @@ _2026-12-09_
 - **Restoring is by hand, for now.** The app is stopped and the database file replaced with a
   backup, as `docs/backups.md` explains. Replacing the database of a running app would need
   every request to stop first, which is not worth it for something done rarely.
+
+## 19. The online demo runs in the browser
+
+_2026-12-09_
+
+This settles how decision 10's demo is hosted, and changes what visitors can do in it.
+
+- **A static site on GitHub Pages.** The demo is the web app with the real API (`createApi`)
+  running inside the page, on SQLite compiled to WebAssembly
+  ([`@sqlite.org/sqlite-wasm`](https://www.npmjs.com/package/@sqlite.org/sqlite-wasm),
+  Apache-2.0). There is no demo server to run, pay for or keep safe, and the demo cannot drift
+  from the app, since it is the same code. A workflow publishes `apps/demo` to
+  <https://gabrielteixeira88.github.io/finance-tracker/> when `main` changes.
+- **Visitors can change things, but only for themselves.** Decision 10 made the demo
+  read-only so that visitors never see each other's edits. Here every visitor gets their own
+  database in memory, so edits are possible and still private: they stay in that browser tab
+  and are gone when it is reloaded. Nothing they enter is sent anywhere or kept in the browser;
+  only the language choice is remembered, as in the app.
+- **Invented data, relative to today.** Each visit fills the database through the API with
+  six months of a fictional household's money, ending on the visitor's today, so the demo never
+  looks stale. The amounts come from a fixed seed, so every visit shows the same figures for
+  the same days.
+- **What needs a real server says so.** Backups and Pluggy sync are not available in the demo;
+  their pages show the same messages as a server without them.
+- **The API code must run in browsers.** The parts the demo loads (`apps/server/src/api.ts`,
+  the routes behind it and `db/migrate.ts`) use no Node modules or globals, which a test
+  checks. File access, such as reading migrations and making backups, stays outside them.

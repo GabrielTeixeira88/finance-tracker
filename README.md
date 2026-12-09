@@ -79,11 +79,12 @@ runs at <http://127.0.0.1:8787>. It uses a separate database in `.data/`.
 | ---------------- | ----------------------------------------------- |
 | `pnpm start`     | Builds the app and runs it, with your real data |
 | `pnpm dev`       | Starts the API and the web app for development  |
+| `pnpm demo`      | Runs the online demo locally                    |
 | `pnpm test`      | Runs all tests                                  |
 | `pnpm typecheck` | Checks types in every package                   |
 | `pnpm check`     | Lints and checks formatting                     |
 | `pnpm format`    | Fixes formatting and safe lint issues           |
-| `pnpm build`     | Builds the web app for production               |
+| `pnpm build`     | Builds the web app and the demo for production  |
 
 ## Where your data lives
 
@@ -118,6 +119,7 @@ has Pluggy credentials; [docs/pluggy.md](docs/pluggy.md) shows how to set it up.
 apps/
   server/   API (Hono on Node.js)
   web/      User interface (React + Vite)
+  demo/     Online demo: the web app and API in the browser, with invented data
 packages/
   core/     Shared domain code, such as the exact Money type
 docs/       Decision log and API reference

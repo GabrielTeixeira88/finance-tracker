@@ -2,6 +2,10 @@
   "name": "@finance-tracker/web",
   "private": true,
   "type": "module",
+  "exports": {
+    "./api-client": "./src/api/client.ts",
+    "./start": "./src/start.tsx"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
