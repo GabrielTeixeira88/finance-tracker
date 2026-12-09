@@ -24,6 +24,32 @@ describe('loadConfig', () => {
   it('includes the data folder', () => {
     expect(loadConfig({}, linux).dataDir).toBe('/home/ana/.local/share/finance-tracker');
   });
+
+  it('leaves Pluggy off unless its credentials are set', () => {
+    expect(loadConfig({}, linux).pluggy).toBeNull();
+    expect(
+      loadConfig({ PLUGGY_CLIENT_ID: '', PLUGGY_CLIENT_SECRET: ' ' }, linux).pluggy,
+    ).toBeNull();
+  });
+
+  it('reads the Pluggy credentials', () => {
+    const env = { PLUGGY_CLIENT_ID: ' fake-id ', PLUGGY_CLIENT_SECRET: 'fake-secret' };
+
+    expect(loadConfig(env, linux).pluggy).toEqual({
+      clientId: 'fake-id',
+      clientSecret: 'fake-secret',
+    });
+  });
+
+  it('refuses half of the Pluggy credentials, without repeating the other half', () => {
+    const run = () => loadConfig({ PLUGGY_CLIENT_ID: 'fake-id' }, linux);
+
+    expect(run).toThrow('PLUGGY_CLIENT_SECRET must be set too');
+    expect(run).not.toThrow('fake-id');
+    expect(() => loadConfig({ PLUGGY_CLIENT_SECRET: 'fake-secret' }, linux)).toThrow(
+      'PLUGGY_CLIENT_ID must be set too',
+    );
+  });
 });
 
 describe('resolveDataDir', () => {
