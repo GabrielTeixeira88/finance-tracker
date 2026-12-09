@@ -37,6 +37,10 @@ handles it.
    item id and choose **Adicionar** (**Add**). The app lists the connection's accounts: for each
    one you want to sync, choose the account its transactions go into under **Lançar em**
    (**Record in**).
+7. **Sync.** Open **Importar** (**Import**), choose **Pluggy** as the source, then the account and
+   the days. The preview works as for a bank file: it marks what is already in the account, and
+   you choose what to import. Purchases still pending start unmarked, since their amount can
+   change.
 
 ## Good to know
 
