@@ -59,19 +59,31 @@ You need [Node.js 26](https://nodejs.org) or newer and [pnpm 12](https://pnpm.io
 
 ```sh
 pnpm install
+pnpm start
+```
+
+`pnpm start` builds the app and runs it at <http://127.0.0.1:8787>, with your real data
+(see [below](#where-your-data-lives)). Open that address in your browser; stop the app with
+<kbd>Ctrl</kbd>+<kbd>C</kbd>.
+
+### Development
+
+```sh
 pnpm dev
 ```
 
-The web app opens at <http://127.0.0.1:5173> and the API runs at <http://127.0.0.1:8787>.
+The web app opens at <http://127.0.0.1:5173>, with changes applied as you save, and the API
+runs at <http://127.0.0.1:8787>. It uses a separate database in `.data/`.
 
-| Command          | What it does                          |
-| ---------------- | ------------------------------------- |
-| `pnpm dev`       | Starts the API and the web app        |
-| `pnpm test`      | Runs all tests                        |
-| `pnpm typecheck` | Checks types in every package         |
-| `pnpm check`     | Lints and checks formatting           |
-| `pnpm format`    | Fixes formatting and safe lint issues |
-| `pnpm build`     | Builds the web app for production     |
+| Command          | What it does                                    |
+| ---------------- | ----------------------------------------------- |
+| `pnpm start`     | Builds the app and runs it, with your real data |
+| `pnpm dev`       | Starts the API and the web app for development  |
+| `pnpm test`      | Runs all tests                                  |
+| `pnpm typecheck` | Checks types in every package                   |
+| `pnpm check`     | Lints and checks formatting                     |
+| `pnpm format`    | Fixes formatting and safe lint issues           |
+| `pnpm build`     | Builds the web app for production               |
 
 ## Where your data lives
 
@@ -122,8 +134,9 @@ dados financeiros ficam com você: sem banco de dados na nuvem, sem cadastro e s
   dados fictícios e, depois, investimentos e renda fixa) estão sendo construídas em pull
   requests pequenos.
 
-Para rodar localmente, instale o Node.js 26 e o pnpm 12, e depois execute `pnpm install` e
-`pnpm dev`. O app abre em <http://127.0.0.1:5173>.
+Para usar, instale o Node.js 26 e o pnpm 12, e depois execute `pnpm install` e `pnpm start`.
+O app abre em <http://127.0.0.1:8787>. Para desenvolver, use `pnpm dev`, que abre o app em
+<http://127.0.0.1:5173> com um banco de dados separado.
 
 A sincronização com o Pluggy é opcional e fica desligada até você configurar as credenciais
 no servidor. O passo a passo, em inglês, está em [docs/pluggy.md](docs/pluggy.md).
