@@ -1,5 +1,6 @@
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono, type MiddlewareHandler } from 'hono';
+import { secureHeaders } from 'hono/secure-headers';
 import { handleNotFound } from './errors.ts';
 
 /** Tells the browser how long it may keep a file it was given. */
@@ -9,6 +10,24 @@ function cacheFor(value: string): MiddlewareHandler {
     if (c.res.status === 200) c.res.headers.set('Cache-Control', value);
   };
 }
+
+/**
+ * Limits what the app's pages may do in the browser: only this server's own scripts, styles and
+ * requests, and no framing by other sites.
+ */
+export const pageHeaders = secureHeaders({
+  contentSecurityPolicy: {
+    defaultSrc: ["'self'"],
+    imgSrc: ["'self'", 'data:'],
+    objectSrc: ["'none'"],
+    baseUri: ["'none'"],
+    formAction: ["'self'"],
+    frameAncestors: ["'none'"],
+  },
+  xFrameOptions: 'DENY',
+  // Only meaningful over HTTPS, and the app is served over plain HTTP on this computer.
+  strictTransportSecurity: false,
+});
 
 /**
  * Serves the web app built into `dir`. A missing build file answers 404; any other path gets

@@ -61,6 +61,16 @@ describe('serving the built web app', () => {
     },
   );
 
+  it('tells the browser to run only its own code and never inside another site', async () => {
+    const response = await servedApp().request('/');
+
+    const policy = response.headers.get('content-security-policy');
+    expect(policy).toContain("default-src 'self'");
+    expect(policy).toContain("frame-ancestors 'none'");
+    expect(response.headers.get('x-frame-options')).toBe('DENY');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
   it('serves only the API when there is no built app', async () => {
     const app = createApp({ db: openMigratedTestDatabase().db });
 

@@ -10,7 +10,7 @@ import { pluggyRoutes } from './pluggy/routes.ts';
 import { reportRoutes } from './reports/routes.ts';
 import { balanceRoutes, transactionRoutes } from './transactions/routes.ts';
 import { transferRoutes } from './transfers/routes.ts';
-import { webAppRoutes } from './web-app.ts';
+import { pageHeaders, webAppRoutes } from './web-app.ts';
 
 export interface AppDependencies {
   db: DatabaseSync;
@@ -43,6 +43,7 @@ export function createApp({
     .route('/pluggy', pluggyRoutes(db, pluggy));
   const app = new Hono()
     .use(refuseOtherSites(hostNames))
+    .use(pageHeaders)
     .route('/api', api)
     // An unknown API path answers JSON, never the web app's page.
     .all('/api/*', handleNotFound);
