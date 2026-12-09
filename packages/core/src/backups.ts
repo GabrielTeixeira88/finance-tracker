@@ -5,6 +5,9 @@
 export const BACKUP_KINDS = ['daily', 'update', 'manual'] as const;
 export type BackupKind = (typeof BACKUP_KINDS)[number];
 
+/** How many daily backups are kept. Older daily ones are deleted; other kinds never are. */
+export const DAILY_BACKUPS_KEPT = 30;
+
 /** A complete copy of the database, kept in the backups folder. */
 export interface Backup {
   /** The file's name in the backups folder. */

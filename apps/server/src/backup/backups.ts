@@ -11,14 +11,11 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { Backup, BackupKind } from '@finance-tracker/core';
+import { type Backup, type BackupKind, DAILY_BACKUPS_KEPT } from '@finance-tracker/core';
 import { schemaVersion } from '../db/migrate.ts';
 
 /** The folder, inside the data folder, that holds the backups. */
 export const BACKUPS_FOLDER = 'backups';
-
-/** How many daily backups are kept. Older ones are deleted; other kinds never are. */
-export const DAILY_BACKUPS_KEPT = 30;
 
 /** A day: how old the newest backup may get before the next daily one. */
 const DAILY_INTERVAL_MS = 24 * 60 * 60 * 1000;
