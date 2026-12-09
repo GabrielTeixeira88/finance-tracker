@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router';
 import { AccountsPage } from './accounts/accounts-page.tsx';
 import { CategoriesPage } from './categories/categories-page.tsx';
+import { ConnectionsPage } from './connections/connections-page.tsx';
 import { ImportPage } from './imports/import-page.tsx';
 import { AppLayout } from './layout/app-layout.tsx';
 import { NotFoundPage } from './layout/not-found-page.tsx';
@@ -17,6 +18,7 @@ export const routes: RouteObject[] = [
       { index: true, Component: OverviewPage },
       { path: 'transactions', Component: TransactionsPage },
       { path: 'import', Component: ImportPage },
+      { path: 'connections', Component: ConnectionsPage },
       { path: 'accounts', Component: AccountsPage },
       { path: 'categories', Component: CategoriesPage },
       { path: 'settings', Component: SettingsPage },

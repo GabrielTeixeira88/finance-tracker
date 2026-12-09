@@ -22,6 +22,14 @@ const TRANSLATED_CODES = [
   'unsupported_currency',
   'invalid_row',
   'already_imported',
+  'unknown_pluggy_item',
+  'connection_exists',
+  'account_already_linked',
+  'pluggy_not_configured',
+  'pluggy_unauthorized',
+  'pluggy_unavailable',
+  'pluggy_rate_limited',
+  'pluggy_unexpected_response',
 ] as const;
 type TranslatedCode = (typeof TRANSLATED_CODES)[number];
 

@@ -4,6 +4,7 @@ import {
   Landmark,
   LayoutDashboard,
   type LucideIcon,
+  PlugZap,
   Settings,
   Tags,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ const PAGES: NavItem[] = [
   { to: '/', label: 'nav.overview', icon: LayoutDashboard },
   { to: '/transactions', label: 'nav.transactions', icon: ArrowLeftRight },
   { to: '/import', label: 'nav.import', icon: FileUp },
+  { to: '/connections', label: 'nav.connections', icon: PlugZap },
   { to: '/accounts', label: 'nav.accounts', icon: Landmark },
   { to: '/categories', label: 'nav.categories', icon: Tags },
 ];

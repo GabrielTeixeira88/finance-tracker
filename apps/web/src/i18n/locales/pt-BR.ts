@@ -22,6 +22,7 @@ export const ptBR = {
     overview: 'Visão geral',
     transactions: 'Transações',
     import: 'Importar',
+    connections: 'Conexões',
     accounts: 'Contas',
     categories: 'Categorias',
     settings: 'Configurações',
@@ -273,6 +274,50 @@ export const ptBR = {
       another: 'Importar outro arquivo',
     },
   },
+  connections: {
+    title: 'Conexões',
+    description: 'Traga as transações dos seus bancos pelo Pluggy, sem baixar arquivos.',
+    off: {
+      title: 'A sincronização com o Pluggy está desligada',
+      description:
+        'Para ligar, crie uma aplicação no Pluggy e coloque as credenciais dela no arquivo .env do servidor. O guia mostra cada passo.',
+      guide: 'Abrir o guia',
+    },
+    add: {
+      title: 'Adicionar uma conexão',
+      description:
+        'No painel do Pluggy, abra sua aplicação, vá em Connected Items e copie o ID da conexão com o Meu Pluggy.',
+      itemId: 'ID do item',
+      itemIdRequired: 'Cole o ID do item.',
+      submit: 'Adicionar',
+      adding: 'Adicionando…',
+    },
+    list: 'Suas conexões',
+    none: 'Nenhuma conexão ainda.',
+    checking: 'Consultando o Pluggy…',
+    state: {
+      updated: 'Atualizada pelo Pluggy em {{moment}}',
+      updating: 'O Pluggy está atualizando esta conexão.',
+      consent: 'autorização válida até {{moment}}',
+      attention: 'O Pluggy não conseguiu atualizar esta conexão. Confira-a no Meu Pluggy.',
+      expired: 'A autorização no Meu Pluggy expirou. Renove-a para voltar a sincronizar.',
+    },
+    kinds: {
+      bank: 'Conta bancária',
+      credit_card: 'Cartão de crédito',
+    },
+    noAccounts: 'O Pluggy não listou contas nesta conexão.',
+    postTo: 'Lançar em',
+    // Read by screen readers, so each select says which Pluggy account it is for.
+    postNamedTo: 'Lançar {{name}} em',
+    dontSync: 'Não sincronizar',
+    remove: 'Remover',
+    removeNamed: 'Remover {{name}}',
+    removeTitle: 'Remover {{name}}?',
+    removeDescription:
+      'O app deixa de sincronizar as contas desta conexão. As transações já importadas continuam no app, e a conexão continua no Pluggy.',
+    removeConfirm: 'Remover conexão',
+  },
   settings: {
     title: 'Configurações',
     description: 'Estas preferências ficam salvas neste navegador.',
@@ -305,6 +350,15 @@ export const ptBR = {
     invalid_row: 'Uma transação do arquivo não pôde ser lida.',
     already_imported:
       'Uma das transações marcadas já foi importada. Escolha o arquivo de novo para ver a prévia atualizada.',
+    unknown_pluggy_item: 'O Pluggy não tem uma conexão com esse ID.',
+    connection_exists: 'Essa conexão já foi adicionada.',
+    account_already_linked: 'Essa conta já sincroniza outra conta do Pluggy.',
+    pluggy_not_configured: 'A sincronização com o Pluggy está desligada no servidor.',
+    pluggy_unauthorized:
+      'O Pluggy recusou as credenciais do servidor. Confira o PLUGGY_CLIENT_ID e o PLUGGY_CLIENT_SECRET.',
+    pluggy_unavailable: 'Não foi possível falar com o Pluggy. Tente de novo daqui a pouco.',
+    pluggy_rate_limited: 'O Pluggy pediu para esperar. Tente de novo em um minuto.',
+    pluggy_unexpected_response: 'O Pluggy respondeu algo que o app não entende.',
   },
   notFound: {
     title: 'Página não encontrada',

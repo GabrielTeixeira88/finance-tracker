@@ -44,6 +44,18 @@ export function formatShortMonth(month: string, language: string): string {
   return format(`${month}-01`, 'shortMonth', language);
 }
 
+/**
+ * Formats a moment such as "2026-12-08T06:00:00.000Z" briefly, with its time, where the person
+ * is: "8 de dez. de 2026, 03:00" in Portuguese, from São Paulo. Tests pass a time zone.
+ */
+export function formatMoment(timestamp: string, language: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat(language, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone,
+  }).format(new Date(timestamp));
+}
+
 /** The calendar day it is now where the person is, such as "2026-12-07". */
 export function localToday(now = new Date()): string {
   const pad = (value: number) => String(value).padStart(2, '0');

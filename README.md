@@ -87,6 +87,12 @@ Set `FINANCE_TRACKER_DATA_DIR` to use another folder. `pnpm dev` uses `.data/` i
 repository instead, so development never touches your real data. That folder is ignored by
 Git.
 
+## Syncing with Pluggy
+
+Bank files are not the only way in: the app can also bring in transactions through
+[Pluggy](https://pluggy.ai), for personal use through Meu Pluggy. It is off until the server
+has Pluggy credentials; [docs/pluggy.md](docs/pluggy.md) shows how to set it up.
+
 ## Project structure
 
 ```text
@@ -118,6 +124,9 @@ dados financeiros ficam com você: sem banco de dados na nuvem, sem cadastro e s
 
 Para rodar localmente, instale o Node.js 26 e o pnpm 12, e depois execute `pnpm install` e
 `pnpm dev`. O app abre em <http://127.0.0.1:5173>.
+
+A sincronização com o Pluggy é opcional e fica desligada até você configurar as credenciais
+no servidor. O passo a passo, em inglês, está em [docs/pluggy.md](docs/pluggy.md).
 
 ## License
 

@@ -11,13 +11,18 @@ import type {
   CategorySpending,
   CreateAccountInput,
   CreateCategoryInput,
+  CreateConnectionInput,
   CreateImportInput,
   CreateTransactionInput,
   CreateTransferInput,
   Import,
   ImportFileInput,
   ImportPreview,
+  LinkAccountInput,
   ListTransactionsQuery,
+  PluggyConnection,
+  PluggyConnectionDetails,
+  PluggyStatus,
   SpendingQuery,
   Transaction,
   TransactionPage,
@@ -166,6 +171,30 @@ export function createApi(send: Send = browserFetch) {
       preview: (input: ImportFileInput) =>
         request<ImportPreview>('POST', '/imports/preview', input),
       create: (input: CreateImportInput) => request<Import>('POST', '/imports', input),
+    },
+    /**
+     * Syncing with Pluggy. Only `status` works without the server's Pluggy credentials, along
+     * with listing, unlinking and removing connections, which never ask Pluggy.
+     */
+    pluggy: {
+      status: () => request<PluggyStatus>('GET', '/pluggy/status'),
+      connections: {
+        list: () => request<PluggyConnection[]>('GET', '/pluggy/connections'),
+        /** The connection with what Pluggy says of it now, including its accounts. */
+        get: (connectionId: string) =>
+          request<PluggyConnectionDetails>('GET', `/pluggy/connections/${id(connectionId)}`),
+        create: (input: CreateConnectionInput) =>
+          request<PluggyConnection>('POST', '/pluggy/connections', input),
+        /** Links a Pluggy account to an account, or unlinks it with `accountId: null`. */
+        link: (connectionId: string, pluggyAccountId: string, input: LinkAccountInput) =>
+          request<PluggyConnection>(
+            'PUT',
+            `/pluggy/connections/${id(connectionId)}/accounts/${id(pluggyAccountId)}`,
+            input,
+          ),
+        delete: (connectionId: string) =>
+          request<undefined>('DELETE', `/pluggy/connections/${id(connectionId)}`),
+      },
     },
   };
 }

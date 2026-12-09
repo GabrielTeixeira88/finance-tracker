@@ -1,4 +1,4 @@
-import { openTestApp } from '@finance-tracker/server/test-support';
+import { openTestApp, type PluggyClient } from '@finance-tracker/server/test-support';
 import { QueryClient } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,14 +14,16 @@ interface RenderAppOptions {
   send?: Send;
   /** Adds data through the API before the first screen loads. */
   seed?: (api: Api) => Promise<unknown>;
+  /** Turns Pluggy sync on, answered by this fake. */
+  pluggy?: PluggyClient;
 }
 
 /**
  * Renders the whole app at `path`, with in-memory history and the real API on an empty
  * in-memory database. The returned `api` reads what the screens saved.
  */
-export async function renderApp(path = '/', { send, seed }: RenderAppOptions = {}) {
-  const server = openTestApp();
+export async function renderApp(path = '/', { send, seed, pluggy }: RenderAppOptions = {}) {
+  const server = openTestApp({ pluggy });
   const api = createApi(send ?? ((url, init) => Promise.resolve(server.request(url, init))));
   await seed?.(api);
   const queryClient = new QueryClient({
