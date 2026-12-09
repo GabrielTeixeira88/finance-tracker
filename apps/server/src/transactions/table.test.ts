@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
-import { loadMigrations, migrate } from '../db/migrate.ts';
+import { migrate } from '../db/migrate.ts';
+import { loadMigrations } from '../db/migration-files.ts';
 import { MIGRATIONS_DIR } from '../db/setup.ts';
 import { openMigratedTestDatabase, openTestDatabase } from '../test-support.ts';
 

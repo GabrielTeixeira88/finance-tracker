@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Backup } from '@finance-tracker/core';
 import { createBackup } from '../backup/backups.ts';
-import { loadMigrations, migrate, schemaVersion } from './migrate.ts';
+import { migrate, schemaVersion } from './migrate.ts';
+import { loadMigrations } from './migration-files.ts';
 import { openDatabase } from './open.ts';
 
 export const DATABASE_FILE = 'finance-tracker.db';

@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { transaction } from './transaction.ts';
 
@@ -9,26 +7,32 @@ export interface Migration {
   sql: string;
 }
 
+/** A migration file: its name, such as 0001_create_accounts.sql, and its SQL. */
+export interface MigrationFile {
+  fileName: string;
+  sql: string;
+}
+
 const FILE_NAME = /^(\d{4})_([a-z0-9_]+)\.sql$/;
 
-/** Reads 0001_name.sql, 0002_name.sql, … from a folder and checks the numbering has no gaps. */
-export function loadMigrations(dir: string): Migration[] {
-  const files = readdirSync(dir)
-    .filter((file) => file.endsWith('.sql'))
-    .sort();
-
-  return files.map((file, index) => {
-    const match = FILE_NAME.exec(file);
+/**
+ * Orders migration files by number and checks the numbering has no gaps. The server reads them
+ * from a folder (migration-files.ts); the online demo gets them from its bundle.
+ */
+export function parseMigrations(files: readonly MigrationFile[]): Migration[] {
+  const sorted = files.toSorted((a, b) => (a.fileName < b.fileName ? -1 : 1));
+  return sorted.map(({ fileName, sql }, index) => {
+    const match = FILE_NAME.exec(fileName);
     if (!match) {
-      throw new Error(`Migration file names look like 0001_create_accounts.sql, got ${file}`);
+      throw new Error(`Migration file names look like 0001_create_accounts.sql, got ${fileName}`);
     }
     const version = Number(match[1]);
     if (version !== index + 1) {
       throw new Error(
-        `Migrations must be numbered 0001, 0002, … with no gaps or repeats: ${file} should be ${index + 1}`,
+        `Migrations must be numbered 0001, 0002, … with no gaps or repeats: ${fileName} should be ${index + 1}`,
       );
     }
-    return { version, name: match[2] ?? '', sql: readFileSync(join(dir, file), 'utf8') };
+    return { version, name: match[2] ?? '', sql };
   });
 }
 
