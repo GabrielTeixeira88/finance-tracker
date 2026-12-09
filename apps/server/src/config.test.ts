@@ -17,6 +17,11 @@ describe('loadConfig', () => {
     });
   });
 
+  it('answers only to the loopback names while listening on loopback', () => {
+    expect(loadConfig({}, linux).hostNames).toEqual(['localhost', '127.0.0.1', '[::1]']);
+    expect(loadConfig({ HOST: '0.0.0.0' }, linux).hostNames).toBeNull();
+  });
+
   it.each(['abc', '0', '70000', '80.5'])('rejects PORT=%s', (port) => {
     expect(() => loadConfig({ PORT: port }, linux)).toThrow('PORT must be a whole number');
   });
