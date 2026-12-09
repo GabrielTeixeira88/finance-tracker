@@ -30,7 +30,7 @@ export function createApp({ db, pluggy = null }: AppDependencies) {
     .route('/balances', balanceRoutes(db))
     .route('/reports', reportRoutes(db))
     .route('/imports', importRoutes(db))
-    .route('/pluggy', pluggyRoutes(pluggy));
+    .route('/pluggy', pluggyRoutes(db, pluggy));
   app.onError(handleError);
   app.notFound(handleNotFound);
   return app;
