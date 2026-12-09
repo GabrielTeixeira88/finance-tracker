@@ -1,0 +1,36 @@
+{
+  "results": [
+    {
+      "id": "00000000-0000-4000-8000-00000000d001",
+      "accountId": "00000000-0000-4000-8000-00000000b002",
+      "date": "2026-11-10T00:00:00.000Z",
+      "description": "Mercado Fictício",
+      "amount": 75.0,
+      "currencyCode": "BRL",
+      "type": "DEBIT",
+      "status": "POSTED",
+      "creditCardMetadata": { "installmentNumber": 1, "totalInstallments": 1 }
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000d002",
+      "accountId": "00000000-0000-4000-8000-00000000b002",
+      "date": "2026-11-12T00:00:00.000Z",
+      "description": "Pagamento de fatura",
+      "amount": -150.0,
+      "currencyCode": "BRL",
+      "type": "CREDIT",
+      "status": "POSTED"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000d003",
+      "accountId": "00000000-0000-4000-8000-00000000b002",
+      "date": "2026-12-02T00:00:00.000Z",
+      "description": "Livraria Fictícia",
+      "amount": 89.9,
+      "currencyCode": "BRL",
+      "type": "DEBIT",
+      "status": "PENDING"
+    }
+  ],
+  "next": null
+}

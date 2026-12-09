@@ -1,0 +1,28 @@
+{
+  "results": [
+    {
+      "id": "00000000-0000-4000-8000-00000000c001",
+      "accountId": "00000000-0000-4000-8000-00000000b001",
+      "date": "2026-11-03T00:00:00.000Z",
+      "description": "Padaria Pão Doce",
+      "descriptionRaw": "PADARIA PAO DOCE",
+      "amount": -45.9,
+      "currencyCode": "BRL",
+      "type": "DEBIT",
+      "status": "POSTED",
+      "balance": 1188.66,
+      "category": "Bakery"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000c002",
+      "accountId": "00000000-0000-4000-8000-00000000b001",
+      "date": "2026-11-05T13:12:44.000Z",
+      "description": "Transferência recebida - Empresa Fictícia",
+      "amount": 6500,
+      "currencyCode": "BRL",
+      "type": "CREDIT",
+      "status": "POSTED"
+    }
+  ],
+  "next": "?accountId=00000000-0000-4000-8000-00000000b001&after=cursor-page-2"
+}
