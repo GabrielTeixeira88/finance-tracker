@@ -1,16 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { Hono } from 'hono';
-import { accountRoutes } from './accounts/routes.ts';
-import { backupRoutes } from './backup/routes.ts';
-import { categoryRoutes } from './categories/routes.ts';
+import { createApi } from './api.ts';
+import { backupStore } from './backup/backups.ts';
 import { handleError, handleNotFound } from './errors.ts';
-import { importRoutes } from './imports/routes.ts';
 import { LOOPBACK_NAMES, refuseOtherSites } from './other-sites.ts';
 import type { PluggyClient } from './pluggy/client.ts';
-import { pluggyRoutes } from './pluggy/routes.ts';
-import { reportRoutes } from './reports/routes.ts';
-import { balanceRoutes, transactionRoutes } from './transactions/routes.ts';
-import { transferRoutes } from './transfers/routes.ts';
 import { pageHeaders, webAppRoutes } from './web-app.ts';
 
 export interface AppDependencies {
@@ -32,20 +26,8 @@ export function createApp({
   webDir = null,
   dataDir = null,
 }: AppDependencies) {
-  const api = new Hono()
-    .get('/health', (c) => {
-      db.prepare('SELECT 1').get();
-      return c.json({ status: 'ok' });
-    })
-    .route('/accounts', accountRoutes(db))
-    .route('/categories', categoryRoutes(db))
-    .route('/transactions', transactionRoutes(db))
-    .route('/transfers', transferRoutes(db))
-    .route('/balances', balanceRoutes(db))
-    .route('/reports', reportRoutes(db))
-    .route('/imports', importRoutes(db))
-    .route('/pluggy', pluggyRoutes(db, pluggy))
-    .route('/backups', backupRoutes(db, dataDir));
+  const backups = dataDir === null ? null : backupStore(db, dataDir);
+  const api = createApi({ db, pluggy, backups });
   const app = new Hono()
     .use(refuseOtherSites(hostNames))
     .use(pageHeaders)
