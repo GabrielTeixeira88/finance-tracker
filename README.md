@@ -99,6 +99,12 @@ Set `FINANCE_TRACKER_DATA_DIR` to use another folder. `pnpm dev` uses `.data/` i
 repository instead, so development never touches your real data. That folder is ignored by
 Git.
 
+## Backups
+
+The app backs up your data by itself, once a day and before updates change the database, into
+a `backups` folder next to it. [docs/backups.md](docs/backups.md) explains where they are, how
+to keep a copy elsewhere and how to restore one.
+
 ## Syncing with Pluggy
 
 Bank files are not the only way in: the app can also bring in transactions through
@@ -137,6 +143,10 @@ dados financeiros ficam com você: sem banco de dados na nuvem, sem cadastro e s
 Para usar, instale o Node.js 26 e o pnpm 12, e depois execute `pnpm install` e `pnpm start`.
 O app abre em <http://127.0.0.1:8787>. Para desenvolver, use `pnpm dev`, que abre o app em
 <http://127.0.0.1:5173> com um banco de dados separado.
+
+O app faz cópias de segurança sozinho, uma vez por dia e antes de atualizações, na pasta
+`backups` ao lado dos dados. Como restaurar uma cópia está em
+[docs/backups.md](docs/backups.md), em inglês.
 
 A sincronização com o Pluggy é opcional e fica desligada até você configurar as credenciais
 no servidor. O passo a passo, em inglês, está em [docs/pluggy.md](docs/pluggy.md).
