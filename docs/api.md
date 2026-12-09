@@ -499,7 +499,10 @@ maybe as a transfer as for a file:
   "to": "2026-11-30",
   "rows": [
     { "externalId": "pluggy-transaction-1" },
-    { "externalId": "pluggy-transaction-2", "transferAccountId": "0193b6c2-7d1e-7c4a-9f00-3c5e8a1b2d40" }
+    {
+      "externalId": "pluggy-transaction-2",
+      "transferAccountId": "0193b6c2-7d1e-7c4a-9f00-3c5e8a1b2d40"
+    }
   ]
 }
 ```
