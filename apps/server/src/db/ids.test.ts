@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { idGenerator, newId } from './ids.ts';
+import { idGenerator, newId, randomUuidV7 } from './ids.ts';
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -8,12 +8,27 @@ const fromList = (...ids: string[]) => idGenerator(() => ids.shift() ?? '');
 
 describe('newId', () => {
   it('makes unique UUIDv7 ids that sort in the order they were made', () => {
-    // Thousands of ids share each millisecond here, which is when Node's own order breaks.
+    // Thousands of ids share each millisecond here, when random bits alone would break the order.
     const ids = Array.from({ length: 5000 }, () => newId());
 
     expect(ids.every((id) => UUID_V7.test(id))).toBe(true);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.toSorted()).toEqual(ids);
+  });
+});
+
+describe('randomUuidV7', () => {
+  it('starts with the time in milliseconds, then the version, variant and random bits', () => {
+    const at = Date.parse('2026-12-09T15:00:00.000Z');
+
+    const ids = [randomUuidV7(at), randomUuidV7(at)];
+
+    expect(ids.every((id) => UUID_V7.test(id))).toBe(true);
+    expect(ids.map((id) => Number.parseInt(id.replaceAll('-', '').slice(0, 12), 16))).toEqual([
+      at,
+      at,
+    ]);
+    expect(ids[0]).not.toBe(ids[1]);
   });
 });
 
