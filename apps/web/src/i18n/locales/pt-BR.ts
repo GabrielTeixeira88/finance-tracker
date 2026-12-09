@@ -350,10 +350,35 @@ export const ptBR = {
   },
   settings: {
     title: 'Configurações',
-    description: 'Estas preferências ficam salvas neste navegador.',
+    description: 'Preferências do app e cópias de segurança dos seus dados.',
+    preferences: {
+      title: 'Preferências',
+      description: 'Ficam salvas neste navegador.',
+    },
     language: {
       label: 'Idioma',
       description: 'O idioma dos textos do app.',
+    },
+    backups: {
+      title: 'Cópias de segurança',
+      description:
+        'O app copia seus dados todo dia e antes de cada atualização, e guarda as {{days}} cópias diárias mais recentes.',
+      folder: 'Pasta das cópias',
+      folderHint: 'De vez em quando, copie essa pasta para outro disco, como um HD externo.',
+      make: 'Fazer uma cópia agora',
+      making: 'Copiando…',
+      made: 'Cópia feita em {{time}}.',
+      recent: 'Cópias mais recentes',
+      none: 'Nenhuma cópia ainda.',
+      more_one: 'E mais {{count}} cópia na pasta.',
+      more_other: 'E mais {{count}} cópias na pasta.',
+      // Why each backup was made.
+      kinds: {
+        daily: 'Diária',
+        update: 'Antes de atualizar',
+        manual: 'Feita por você',
+      },
+      restore: 'Como restaurar uma cópia',
     },
   },
   errors: {
@@ -395,6 +420,8 @@ export const ptBR = {
       'O Pluggy não tem mais a conta ligada a essa. Confira a conexão em Conexões.',
     row_gone: 'O Pluggy não lista mais uma das transações marcadas. Veja a prévia de novo.',
     link_changed: 'A conta passou a sincronizar outra conta do Pluggy. Veja a prévia de novo.',
+    backup_failed: 'Não foi possível fazer a cópia. O terminal onde o app roda mostra o motivo.',
+    backups_unavailable: 'Este servidor não guarda cópias de segurança.',
   },
   notFound: {
     title: 'Página não encontrada',

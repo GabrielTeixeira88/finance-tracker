@@ -342,10 +342,35 @@ export const en: Messages = {
   },
   settings: {
     title: 'Settings',
-    description: 'These preferences are saved in this browser.',
+    description: 'App preferences and backups of your data.',
+    preferences: {
+      title: 'Preferences',
+      description: 'Saved in this browser.',
+    },
     language: {
       label: 'Language',
       description: 'The language of the app’s text.',
+    },
+    backups: {
+      title: 'Backups',
+      description:
+        'The app copies your data every day and before each update, and keeps the newest {{days}} daily copies.',
+      folder: 'Backups folder',
+      folderHint: 'Now and then, copy this folder to another disk, such as an external drive.',
+      make: 'Make a backup now',
+      making: 'Copying…',
+      made: 'Backup made on {{time}}.',
+      recent: 'Newest backups',
+      none: 'No backups yet.',
+      more_one: 'And {{count}} more in the folder.',
+      more_other: 'And {{count}} more in the folder.',
+      // Why each backup was made.
+      kinds: {
+        daily: 'Daily',
+        update: 'Before an update',
+        manual: 'Made by you',
+      },
+      restore: 'How to restore a backup',
     },
   },
   errors: {
@@ -387,6 +412,8 @@ export const en: Messages = {
       'Pluggy no longer has the account linked to this one. Check the connection in Connections.',
     row_gone: 'Pluggy no longer lists one of the marked transactions. Preview again.',
     link_changed: 'The account now syncs from another Pluggy account. Preview again.',
+    backup_failed: 'The backup could not be made. The terminal where the app runs says why.',
+    backups_unavailable: 'This server keeps no backups.',
   },
   notFound: {
     title: 'Page not found',
