@@ -16,6 +16,15 @@ import { schemaVersion } from '../db/migrate.ts';
 /** The folder, inside the data folder, that holds the backups. */
 export const BACKUPS_FOLDER = 'backups';
 
+/** How many daily backups are kept. Older ones are deleted; other kinds never are. */
+export const DAILY_BACKUPS_KEPT = 30;
+
+/** A day: how old the newest backup may get before the next daily one. */
+const DAILY_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+/** How often the running server checks whether the daily backup is due. */
+const CHECK_INTERVAL_MS = 60 * 60 * 1000;
+
 /**
  * Why a backup was made: once a day, before the app updates the database's schema, or because
  * the person asked for one.
@@ -118,4 +127,57 @@ function checkCopy(file: string, version: number) {
   } finally {
     copy.close();
   }
+}
+
+/** Deletes the daily backups beyond the newest `keep`, and returns their names. */
+export function pruneDailyBackups(dataDir: string, keep = DAILY_BACKUPS_KEPT): string[] {
+  const old = listBackups(dataDir)
+    .filter((backup) => backup.kind === 'daily')
+    .slice(keep)
+    .map((backup) => backup.fileName);
+  for (const name of old) rmSync(join(dataDir, BACKUPS_FOLDER, name));
+  return old;
+}
+
+/**
+ * Makes the daily backup when no backup of any kind is less than a day old, then deletes the
+ * daily backups beyond those kept. Returns the new backup, or null when none was due.
+ */
+export function backUpIfDue(db: DatabaseSync, dataDir: string, now = new Date()): Backup | null {
+  const newest = listBackups(dataDir)[0];
+  if (newest && now.getTime() - Date.parse(newest.createdAt) < DAILY_INTERVAL_MS) return null;
+  const backup = createBackup(db, dataDir, 'daily', now);
+  pruneDailyBackups(dataDir);
+  return backup;
+}
+
+/** Where the daily backups report what they did. */
+export interface BackupLog {
+  log: (message: string) => void;
+  error: (message: string) => void;
+}
+
+/**
+ * Makes the daily backup now if it is due, then checks again every hour while the server runs.
+ * A failed backup is logged and tried again later; it never stops the app. Returns a function
+ * that stops the checks.
+ */
+export function keepDailyBackups(
+  db: DatabaseSync,
+  dataDir: string,
+  log: BackupLog = console,
+): () => void {
+  const run = () => {
+    try {
+      const backup = backUpIfDue(db, dataDir);
+      if (backup) log.log(`Backup: ${backup.fileName}`);
+    } catch (error) {
+      log.error(`Backup failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  run();
+  const timer = setInterval(run, CHECK_INTERVAL_MS);
+  // The checks alone never keep the server running.
+  timer.unref();
+  return () => clearInterval(timer);
 }

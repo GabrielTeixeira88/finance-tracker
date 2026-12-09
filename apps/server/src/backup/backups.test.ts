@@ -1,10 +1,17 @@
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { schemaVersion } from '../db/migrate.ts';
 import { makeTempDir, openMigratedTestDatabase } from '../test-support.ts';
-import { BACKUPS_FOLDER, createBackup, listBackups } from './backups.ts';
+import {
+  BACKUPS_FOLDER,
+  backUpIfDue,
+  createBackup,
+  keepDailyBackups,
+  listBackups,
+  pruneDailyBackups,
+} from './backups.ts';
 
 const NOON = new Date('2026-12-09T15:00:00.000Z');
 const hoursLater = (hours: number) => new Date(NOON.getTime() + hours * 60 * 60 * 1000);
@@ -87,5 +94,93 @@ describe('listBackups', () => {
 
   it('has nothing before the first backup', () => {
     expect(listBackups(makeTempDir())).toEqual([]);
+  });
+});
+
+describe('pruneDailyBackups', () => {
+  it('keeps the newest daily backups and every other kind', () => {
+    const { db, dataDir } = setUp();
+    for (let day = 0; day < 4; day++) createBackup(db, dataDir, 'daily', hoursLater(24 * day));
+    createBackup(db, dataDir, 'manual', hoursLater(-48));
+    createBackup(db, dataDir, 'update', hoursLater(-24));
+
+    const deleted = pruneDailyBackups(dataDir, 2);
+
+    expect(deleted).toEqual([
+      'finance-tracker-2026-12-10T15-00-00-000Z-daily.db',
+      'finance-tracker-2026-12-09T15-00-00-000Z-daily.db',
+    ]);
+    expect(listBackups(dataDir).map(({ kind, createdAt }) => [kind, createdAt])).toEqual([
+      ['daily', '2026-12-12T15:00:00.000Z'],
+      ['daily', '2026-12-11T15:00:00.000Z'],
+      ['update', '2026-12-08T15:00:00.000Z'],
+      ['manual', '2026-12-07T15:00:00.000Z'],
+    ]);
+  });
+});
+
+describe('backUpIfDue', () => {
+  it('makes the first backup', () => {
+    const { db, dataDir } = setUp();
+
+    expect(backUpIfDue(db, dataDir, NOON)?.kind).toBe('daily');
+  });
+
+  it('waits a day after any backup', () => {
+    const { db, dataDir } = setUp();
+    createBackup(db, dataDir, 'manual', NOON);
+
+    expect(backUpIfDue(db, dataDir, hoursLater(23))).toBeNull();
+    expect(backUpIfDue(db, dataDir, hoursLater(24))?.createdAt).toBe('2026-12-10T15:00:00.000Z');
+  });
+
+  it('deletes the daily backups beyond those kept', () => {
+    const { db, dataDir } = setUp();
+    for (let day = 0; day < 31; day++) backUpIfDue(db, dataDir, hoursLater(24 * day));
+
+    const kept = listBackups(dataDir);
+
+    expect(kept).toHaveLength(30);
+    expect(kept.at(-1)?.createdAt).toBe('2026-12-10T15:00:00.000Z');
+  });
+});
+
+describe('keepDailyBackups', () => {
+  /** Runs the daily backups with the clock at NOON, as `log` sees them. */
+  function start(db: DatabaseSync, dataDir: string) {
+    vi.useFakeTimers({ now: NOON });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const log = { log: vi.fn(), error: vi.fn() };
+    onTestFinished(keepDailyBackups(db, dataDir, log));
+    return log;
+  }
+
+  it('backs up at once, then again a day later while the server runs', () => {
+    const { db, dataDir } = setUp();
+    const log = start(db, dataDir);
+    expect(log.log).toHaveBeenCalledWith(
+      'Backup: finance-tracker-2026-12-09T15-00-00-000Z-daily.db',
+    );
+
+    vi.advanceTimersByTime(23 * 60 * 60 * 1000);
+    expect(listBackups(dataDir)).toHaveLength(1);
+
+    vi.advanceTimersByTime(60 * 60 * 1000);
+    expect(listBackups(dataDir).map((backup) => backup.createdAt)).toEqual([
+      '2026-12-10T15:00:00.000Z',
+      '2026-12-09T15:00:00.000Z',
+    ]);
+  });
+
+  it('logs a failed backup and keeps going', () => {
+    const { db, dataDir } = setUp();
+    db.close();
+
+    const log = start(db, dataDir);
+
+    expect(log.error).toHaveBeenCalledWith('Backup failed: database is not open');
+    expect(log.log).not.toHaveBeenCalled();
   });
 });
