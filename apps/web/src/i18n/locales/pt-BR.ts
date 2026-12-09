@@ -199,8 +199,13 @@ export const ptBR = {
   },
   imports: {
     title: 'Importar extrato',
-    description:
-      'Traga as transações de um arquivo do seu banco. Nada é salvo antes de você confirmar.',
+    description: 'Traga as transações do seu banco. Nada é salvo antes de você confirmar.',
+    // Where the rows come from, chosen when Pluggy sync is on.
+    source: {
+      label: 'Origem',
+      file: 'Arquivo do banco',
+      pluggy: 'Pluggy',
+    },
     noAccounts: {
       title: 'Nenhuma conta ativa',
       description: 'Um extrato é importado para uma conta. Crie uma conta primeiro.',
@@ -222,13 +227,33 @@ export const ptBR = {
       submit: 'Ver prévia',
       reading: 'Lendo…',
     },
+    sync: {
+      from: 'De',
+      to: 'Até',
+      hint: 'O Meu Pluggy atualiza as transações uma vez por dia. Compras ainda pendentes aparecem marcadas.',
+      accountMissing: 'Escolha a conta que vai sincronizar.',
+      dayInvalid: 'Escolha um dia válido.',
+      toBeforeFrom: 'O último dia precisa ser igual ao primeiro ou depois dele.',
+      tooManyDays: 'Escolha no máximo {{days}} dias.',
+      asking: 'Consultando o Pluggy…',
+      noLinks: {
+        title: 'Nenhuma conta sincroniza com o Pluggy',
+        description: 'Em Conexões, escolha em qual conta do app cai cada conta do Pluggy.',
+        action: 'Ir para Conexões',
+      },
+    },
     preview: {
       title: 'Prévia',
       source: '{{file}} para {{account}}',
       another: 'Escolher outro arquivo',
+      pluggySource: 'Pluggy, de {{from}} a {{to}}, para {{account}}',
+      otherDays: 'Escolher outros dias',
       rows_one: '{{count}} transação no arquivo',
       rows_other: '{{count}} transações no arquivo',
+      periodRows_one: '{{count}} transação nesses dias',
+      periodRows_other: '{{count}} transações nesses dias',
       empty: 'O arquivo não tem transações.',
+      periodEmpty: 'O Pluggy não listou transações nesses dias.',
       skipped_one: '{{count}} transação com valor zero ficou de fora.',
       skipped_other: '{{count}} transações com valor zero ficaram de fora.',
       // Counts of each status; only those above zero are shown.
@@ -250,9 +275,13 @@ export const ptBR = {
           'Já importadas estão na conta com o mesmo código do banco e não podem ser importadas de novo.',
         possible_duplicate:
           'Possíveis duplicatas têm o mesmo dia e valor de uma transação que a conta já tem. Elas começam desmarcadas: marque as que forem mesmo outras transações.',
+        pending: 'Pendentes ainda podem mudar de valor no banco, por isso começam desmarcadas.',
       },
+      // Marks a row the bank hasn't settled yet.
+      pending: 'Pendente',
       noDescription: 'Sem descrição',
       nothingNew: 'Todas as transações do arquivo já estão na conta.',
+      periodNothingNew: 'Todas as transações desses dias já estão na conta.',
       // Marks or unmarks every row that can be imported.
       chooseAll: 'Marcar todas',
       // Each marked row's choice: income or expense by its sign, or a transfer.
@@ -272,6 +301,7 @@ export const ptBR = {
         'Estão em {{account}}, sem categoria. Dá para escolher as categorias em Transações.',
       seeTransactions: 'Ver transações',
       another: 'Importar outro arquivo',
+      otherDays: 'Sincronizar outros dias',
     },
   },
   connections: {
@@ -359,6 +389,12 @@ export const ptBR = {
     pluggy_unavailable: 'Não foi possível falar com o Pluggy. Tente de novo daqui a pouco.',
     pluggy_rate_limited: 'O Pluggy pediu para esperar. Tente de novo em um minuto.',
     pluggy_unexpected_response: 'O Pluggy respondeu algo que o app não entende.',
+    account_not_linked:
+      'Essa conta não sincroniza com o Pluggy. Escolha uma conta do Pluggy para ela em Conexões.',
+    unknown_pluggy_account:
+      'O Pluggy não tem mais a conta ligada a essa. Confira a conexão em Conexões.',
+    row_gone: 'O Pluggy não lista mais uma das transações marcadas. Veja a prévia de novo.',
+    link_changed: 'A conta passou a sincronizar outra conta do Pluggy. Veja a prévia de novo.',
   },
   notFound: {
     title: 'Página não encontrada',

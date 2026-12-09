@@ -8,14 +8,15 @@ import {
   type ImportPreviewRow,
   type ImportRowStatus,
   Money,
+  type SyncPreviewInput,
 } from '@finance-tracker/core';
-import { CopyCheck, type LucideIcon, TriangleAlert } from 'lucide-react';
+import { Clock, CopyCheck, type LucideIcon, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/error-message.ts';
 import { Button } from '../components/button.tsx';
 import { formatShortDay } from '../i18n/format-day.ts';
-import { useCreateImport } from './queries.ts';
+import { useCreateImport, useCreateSync } from './queries.ts';
 
 /** Marks for the rows that need a second look. New rows, the usual case, have none. */
 const STATUS_MARKS: Record<
@@ -33,14 +34,25 @@ const STATUS_MARKS: Record<
   },
 };
 
+/** The mark for a row the bank hasn't settled yet. */
+const PENDING_MARK = {
+  icon: Clock,
+  className:
+    'bg-sky-50 text-sky-800 ring-1 ring-sky-200 ring-inset dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-900',
+};
+
 const CHECKBOX_CLASS = 'size-4 shrink-0 accent-accent-600 dark:accent-accent-500';
 
 const ROW_SELECT_CLASS =
   'block max-w-full rounded-md border border-zinc-300 bg-white py-1 pl-2 text-sm shadow-sm focus:border-accent-500 focus:outline-2 focus:outline-accent-500/30 dark:border-zinc-700 dark:bg-zinc-900';
 
+/** Where the previewed rows came from, which importing them sends again. */
+export type PreviewSource =
+  | { kind: 'file'; file: ImportFileInput }
+  | { kind: 'pluggy'; range: SyncPreviewInput };
+
 interface ImportPreviewSectionProps {
-  /** The file previewed, sent again to import it. */
-  file: ImportFileInput;
+  source: PreviewSource;
   account: Account;
   /** The active accounts, sorted by name. A row can be made a transfer with any other one. */
   accounts: Account[];
@@ -50,34 +62,44 @@ interface ImportPreviewSectionProps {
 }
 
 /**
- * What importing the file would do: a summary, then each row with its status and a box to mark
- * it for importing. New rows start marked, possible duplicates unmarked, and rows already
- * imported cannot be marked. A marked row becomes income or an expense by its sign, unless it
- * is made a transfer with another account.
+ * What importing the rows would do: a summary, then each row with its status and a box to mark
+ * it for importing. New rows start marked; possible duplicates and pending rows unmarked; and
+ * rows already imported cannot be marked. A marked row becomes income or an expense by its
+ * sign, unless it is made a transfer with another account.
  */
 export function ImportPreviewSection({
-  file,
+  source,
   account,
   accounts,
   preview,
   onChooseAnother,
   onImported,
 }: ImportPreviewSectionProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const headingId = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [chosen, setChosen] = useState(
-    () => new Set(preview.rows.filter((row) => row.status === 'new').map((row) => row.index)),
+    () =>
+      new Set(
+        preview.rows.filter((row) => row.status === 'new' && !row.pending).map((row) => row.index),
+      ),
   );
   // The other account of each row made a transfer.
   const [transfers, setTransfers] = useState<ReadonlyMap<number, string>>(new Map());
   const others = accounts.filter((item) => item.id !== account.id);
-  const create = useCreateImport();
+  const createImport = useCreateImport();
+  const createSync = useCreateSync();
+  const create = source.kind === 'file' ? createImport : createSync;
+  const fromFile = source.kind === 'file';
   const importable = preview.rows.filter((row) => row.status !== 'duplicate');
-  // What each status that needs a second look means, for those the file has.
-  const notes = (['duplicate', 'possible_duplicate'] as const).filter((status) =>
-    preview.rows.some((row) => row.status === status),
-  );
+  // What each mark that needs a second look means, for those the rows have.
+  const notes = [
+    ...(['duplicate', 'possible_duplicate'] as const).filter((status) =>
+      preview.rows.some((row) => row.status === status),
+    ),
+    ...(preview.rows.some((row) => row.pending) ? (['pending'] as const) : []),
+  ];
+  const day = (value: string) => formatShortDay(value, i18n.language);
 
   // The form that was focused is gone; reading goes on from the preview's heading.
   useEffect(() => headingRef.current?.focus(), []);
@@ -100,13 +122,22 @@ export function ImportPreviewSection({
   }
 
   function submit() {
-    const rows = importable
-      .filter((row) => chosen.has(row.index))
-      .map(({ index }) => {
-        const transferAccountId = transfers.get(index);
-        return transferAccountId ? { index, transferAccountId } : { index };
-      });
-    create.mutate({ ...file, rows }, { onSuccess: onImported });
+    const rows = importable.filter((row) => chosen.has(row.index));
+    const transfer = (index: number) => {
+      const transferAccountId = transfers.get(index);
+      return transferAccountId ? { transferAccountId } : {};
+    };
+    if (source.kind === 'file') {
+      const choices = rows.map(({ index }) => ({ index, ...transfer(index) }));
+      createImport.mutate({ ...source.file, rows: choices }, { onSuccess: onImported });
+      return;
+    }
+    // Pluggy's list can change, so its rows are chosen by Pluggy's id rather than position.
+    const choices = rows.map(({ index, externalId }) => ({
+      externalId: externalId ?? '',
+      ...transfer(index),
+    }));
+    createSync.mutate({ ...source.range, rows: choices }, { onSuccess: onImported });
   }
 
   return (
@@ -122,15 +153,23 @@ export function ImportPreviewSection({
             {t('imports.preview.title')}
           </h2>
           <p className="break-words text-sm text-zinc-600 dark:text-zinc-400">
-            {t('imports.preview.source', { file: file.fileName, account: account.name })}
+            {source.kind === 'file'
+              ? t('imports.preview.source', { file: source.file.fileName, account: account.name })
+              : t('imports.preview.pluggySource', {
+                  from: day(source.range.from),
+                  to: day(source.range.to),
+                  account: account.name,
+                })}
           </p>
         </div>
-        <Button onClick={onChooseAnother}>{t('imports.preview.another')}</Button>
+        <Button onClick={onChooseAnother}>
+          {fromFile ? t('imports.preview.another') : t('imports.preview.otherDays')}
+        </Button>
       </div>
 
       <div className="mb-4 flex flex-col gap-1 text-sm">
         <p>
-          <Summary rows={preview.rows} />
+          <Summary rows={preview.rows} fromFile={fromFile} />
         </p>
         {preview.skipped > 0 && (
           <p className="text-zinc-600 dark:text-zinc-400">
@@ -143,7 +182,9 @@ export function ImportPreviewSection({
           </p>
         ))}
         {preview.rows.length > 0 && importable.length === 0 && (
-          <p className="font-medium">{t('imports.preview.nothingNew')}</p>
+          <p className="font-medium">
+            {fromFile ? t('imports.preview.nothingNew') : t('imports.preview.periodNothingNew')}
+          </p>
         )}
       </div>
 
@@ -204,17 +245,22 @@ export function ImportPreviewSection({
 }
 
 /** "6 transações no arquivo: 4 novas, 1 já importada e 1 possível duplicata." */
-function Summary({ rows }: { rows: ImportPreviewRow[] }) {
+function Summary({ rows, fromFile }: { rows: ImportPreviewRow[]; fromFile: boolean }) {
   const { t, i18n } = useTranslation();
 
-  if (rows.length === 0) return t('imports.preview.empty');
+  if (rows.length === 0) {
+    return fromFile ? t('imports.preview.empty') : t('imports.preview.periodEmpty');
+  }
   const counts = IMPORT_ROW_STATUSES.map((status) => ({
     status,
     count: rows.filter((row) => row.status === status).length,
   })).filter(({ count }) => count > 0);
   const parts = counts.map(({ status, count }) => t(`imports.preview.counts.${status}`, { count }));
   const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(parts);
-  return `${t('imports.preview.rows', { count: rows.length })}: ${list}.`;
+  const total = fromFile
+    ? t('imports.preview.rows', { count: rows.length })
+    : t('imports.preview.periodRows', { count: rows.length });
+  return `${total}: ${list}.`;
 }
 
 interface ChooseAllProps {
@@ -291,14 +337,8 @@ function PreviewRow({
             <span className="block break-words font-medium text-sm">{description}</span>
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
               <span>{formatShortDay(row.date, i18n.language)}</span>
-              {mark && (
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium text-xs ${mark.className}`}
-                >
-                  <mark.icon aria-hidden className="size-3.5" />
-                  {t(`imports.preview.statuses.${row.status}`)}
-                </span>
-              )}
+              {mark && <Badge {...mark} label={t(`imports.preview.statuses.${row.status}`)} />}
+              {row.pending && <Badge {...PENDING_MARK} label={t('imports.preview.pending')} />}
             </span>
           </span>
           <span
@@ -330,5 +370,24 @@ function PreviewRow({
         </div>
       )}
     </li>
+  );
+}
+
+function Badge({
+  icon: Icon,
+  className,
+  label,
+}: {
+  icon: LucideIcon;
+  className: string;
+  label: string;
+}) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium text-xs ${className}`}
+    >
+      <Icon aria-hidden className="size-3.5" />
+      {label}
+    </span>
   );
 }

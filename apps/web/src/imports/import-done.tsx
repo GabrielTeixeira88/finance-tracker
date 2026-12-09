@@ -8,11 +8,13 @@ import { Button, buttonClass } from '../components/button.tsx';
 interface ImportDoneProps {
   result: Import;
   account: Account;
+  /** Where the rows came from, which is what importing more would start from. */
+  source: 'file' | 'pluggy';
   onImportAnother: () => void;
 }
 
 /** Says what was imported and where to find it. */
-export function ImportDone({ result, account, onImportAnother }: ImportDoneProps) {
+export function ImportDone({ result, account, source, onImportAnother }: ImportDoneProps) {
   const { t } = useTranslation();
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -35,7 +37,9 @@ export function ImportDone({ result, account, onImportAnother }: ImportDoneProps
         >
           {t('imports.done.seeTransactions')}
         </Link>
-        <Button onClick={onImportAnother}>{t('imports.done.another')}</Button>
+        <Button onClick={onImportAnother}>
+          {source === 'file' ? t('imports.done.another') : t('imports.done.otherDays')}
+        </Button>
       </div>
     </div>
   );
