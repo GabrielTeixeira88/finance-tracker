@@ -2,6 +2,8 @@ import type {
   Account,
   AccountBalance,
   AccountChanges,
+  Backup,
+  BackupList,
   BalancesQuery,
   CashFlowMonth,
   CashFlowQuery,
@@ -173,6 +175,11 @@ export function createApi(send: Send = browserFetch) {
       preview: (input: ImportFileInput) =>
         request<ImportPreview>('POST', '/imports/preview', input),
       create: (input: CreateImportInput) => request<Import>('POST', '/imports', input),
+    },
+    /** Copies of the database kept by the server, which makes one daily and on request. */
+    backups: {
+      list: () => request<BackupList>('GET', '/backups'),
+      create: () => request<Backup>('POST', '/backups'),
     },
     /**
      * Syncing with Pluggy. Only `status` works without the server's Pluggy credentials, along

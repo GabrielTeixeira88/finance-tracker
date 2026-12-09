@@ -34,7 +34,7 @@ Steps to the first usable version (MVP), in order:
 - [ ] Nubank import (CSV and OFX), with a preview and duplicate detection
 - [ ] Pluggy sync: optional import from connected banks, with the same preview and duplicate
       checks
-- [ ] Everyday use: one command that runs the built app, plus backups
+- [x] Everyday use: one command that runs the built app, plus backups
 - [ ] Online demo: a public, read-only link to the app filled with invented data
 - [ ] Release v0.1.0
 
@@ -102,8 +102,9 @@ Git.
 ## Backups
 
 The app backs up your data by itself, once a day and before updates change the database, into
-a `backups` folder next to it. [docs/backups.md](docs/backups.md) explains where they are, how
-to keep a copy elsewhere and how to restore one.
+a `backups` folder next to it. Settings shows them and makes one when you ask.
+[docs/backups.md](docs/backups.md) explains where they are, how to keep a copy elsewhere and how
+to restore one.
 
 ## Syncing with Pluggy
 
@@ -145,7 +146,7 @@ O app abre em <http://127.0.0.1:8787>. Para desenvolver, use `pnpm dev`, que abr
 <http://127.0.0.1:5173> com um banco de dados separado.
 
 O app faz cópias de segurança sozinho, uma vez por dia e antes de atualizações, na pasta
-`backups` ao lado dos dados. Como restaurar uma cópia está em
+`backups` ao lado dos dados, e em Configurações você vê as cópias e pode fazer uma na hora. Como restaurar uma cópia está em
 [docs/backups.md](docs/backups.md), em inglês.
 
 A sincronização com o Pluggy é opcional e fica desligada até você configurar as credenciais

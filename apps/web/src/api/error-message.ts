@@ -34,6 +34,8 @@ const TRANSLATED_CODES = [
   'unknown_pluggy_account',
   'row_gone',
   'link_changed',
+  'backup_failed',
+  'backups_unavailable',
 ] as const;
 type TranslatedCode = (typeof TRANSLATED_CODES)[number];
 

@@ -17,10 +17,13 @@ With `FINANCE_TRACKER_DATA_DIR` set, the `backups` folder is inside that folder 
   24 hours. The newest 30 of these are kept, and older ones are deleted.
 - **Before an update** changes how the database is organized. These are kept until you delete
   them.
+- **When you ask,** with **Fazer uma cópia agora** (**Make a backup now**) in Settings, under
+  Cópias de segurança. These are kept until you delete them too.
 
 The file name says when the backup was made, in UTC, and why, for example
 `finance-tracker-2026-12-09T15-30-05-123Z-daily.db`. Backups made before an update end in
-`-update.db`.
+`-update.db`, and those you asked for in `-manual.db`. Settings shows the folder and the newest
+backups.
 
 How the copies are made is explained in decision 18 of [decisions.md](decisions.md).
 
