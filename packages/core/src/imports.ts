@@ -51,23 +51,26 @@ export interface ImportPreviewRow {
   description: string;
   /** The bank's own id for it, when the file has one. */
   externalId: string | null;
+  /** Still pending at the bank, so its amount may change. Rows from a file never are. */
+  pending: boolean;
   status: ImportRowStatus;
   /** The existing transaction it matches, for a duplicate or a possible duplicate. */
   matchId: string | null;
 }
 
 export interface ImportPreview {
-  format: ImportFormat;
+  format: ImportSource;
   rows: ImportPreviewRow[];
   /** Rows left out because their amount was zero. */
   skipped: number;
 }
 
-/** A bank file imported into an account. */
+/** A bank file, or a sync with Pluggy, imported into an account. */
 export interface Import {
   id: string;
   accountId: string;
-  format: ImportFormat;
+  format: ImportSource;
+  /** The file's name, or for a sync, the name of the Pluggy account. */
   fileName: string;
   createdAt: string;
   /** How many rows it imported. A row made a transfer counts once, though it has two legs. */
@@ -75,6 +78,8 @@ export interface Import {
 }
 
 export type ImportFormat = (typeof IMPORT_FORMATS)[number];
+/** Where an import's rows came from: a bank file's format, or a sync with Pluggy. */
+export type ImportSource = ImportFormat | 'pluggy';
 export type ImportRowStatus = (typeof IMPORT_ROW_STATUSES)[number];
 export type ImportFileInput = z.input<typeof importFileInput>;
 export type CreateImportInput = z.input<typeof createImportInput>;

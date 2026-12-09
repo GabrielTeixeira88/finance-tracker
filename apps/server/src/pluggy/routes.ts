@@ -1,9 +1,11 @@
 import type { DatabaseSync } from 'node:sqlite';
 import {
   createConnectionInput,
+  createSyncInput,
   linkAccountInput,
   type PluggyConnectionDetails,
   type PluggyStatus,
+  syncPreviewInput,
 } from '@finance-tracker/core';
 import { Hono } from 'hono';
 import { AppError, notFound, parseBody } from '../errors.ts';
@@ -17,6 +19,7 @@ import {
   listConnections,
   unlinkAccount,
 } from './connections.ts';
+import { createSync, previewSync } from './sync.ts';
 
 /**
  * Sync with Pluggy. With no client, the server has no credentials: it says so, and anything
@@ -86,5 +89,13 @@ export function pluggyRoutes(db: DatabaseSync, pluggy: PluggyClient | null) {
     .delete('/connections/:id', (c) => {
       deleteConnection(db, c.req.param('id'));
       return c.body(null, 204);
+    })
+    .post('/sync/preview', async (c) => {
+      const input = await parseBody(c, syncPreviewInput);
+      return c.json(await previewSync(db, pluggy, input));
+    })
+    .post('/sync', async (c) => {
+      const input = await parseBody(c, createSyncInput);
+      return c.json(await createSync(db, pluggy, input), 201);
     });
 }

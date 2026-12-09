@@ -141,4 +141,16 @@ describe('pluggyStatement', () => {
     expect(error.row).toBe(2);
     expect(error.message).not.toContain('Compra');
   });
+
+  it('refuses two transactions with the same id, since rows are chosen by it', () => {
+    const twice = [
+      transaction({ amount: '1', id: 't-1' }),
+      transaction({ amount: '2', id: 't-1' }),
+    ];
+
+    const error = errorOf(() => pluggyStatement(checking, twice));
+
+    expect(error.code).toBe('invalid_row');
+    expect(error.row).toBe(2);
+  });
 });
