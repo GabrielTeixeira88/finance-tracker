@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { makeTempDir, openTestDatabase } from '../test-support.ts';
-import { loadMigrations, type Migration, migrate, schemaVersion } from './migrate.ts';
+import { type Migration, migrate, parseMigrations, schemaVersion } from './migrate.ts';
+import { loadMigrations } from './migration-files.ts';
 
 const createNotes: Migration = {
   version: 1,
@@ -61,6 +62,17 @@ describe('loadMigrations', () => {
     const dir = migrationsFolder({ '0001_a.sql': '', '0001_b.sql': '' });
 
     expect(() => loadMigrations(dir)).toThrow('0001_b.sql should be 2');
+  });
+});
+
+describe('parseMigrations', () => {
+  it('orders files given without a folder, as the online demo gives them', () => {
+    const files = [
+      { fileName: '0002_create_tags.sql', sql: createTags.sql },
+      { fileName: '0001_create_notes.sql', sql: createNotes.sql },
+    ];
+
+    expect(parseMigrations(files)).toEqual([createNotes, createTags]);
   });
 });
 

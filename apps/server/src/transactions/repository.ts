@@ -155,11 +155,17 @@ export interface Provenance {
  * its format can change.
  */
 function encodeCursor(row: TransactionRow): string {
-  return Buffer.from(`${row.date}_${row.id}`).toString('base64url');
+  // Base64url without padding. Dates and ids are plain ASCII, which btoa takes as is.
+  return btoa(`${row.date}_${row.id}`).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
 function decodeCursor(cursor: string): { date: string; id: string } {
-  const text = Buffer.from(cursor, 'base64url').toString();
+  let text = '';
+  try {
+    text = atob(cursor.replaceAll('-', '+').replaceAll('_', '/'));
+  } catch {
+    // Not base64 at all: refused below like any other unknown cursor.
+  }
   const [, date, id] = /^(\d{4}-\d{2}-\d{2})_(.+)$/.exec(text) ?? [];
   if (date === undefined || id === undefined) {
     throw invalidInput([{ path: ['cursor'], message: 'Unknown cursor' }]);

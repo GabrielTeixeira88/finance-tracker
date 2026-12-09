@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { type Backup, type BackupKind, DAILY_BACKUPS_KEPT } from '@finance-tracker/core';
 import { schemaVersion } from '../db/migrate.ts';
+import type { BackupStore } from './routes.ts';
 
 /** The folder, inside the data folder, that holds the backups. */
 export const BACKUPS_FOLDER = 'backups';
@@ -109,6 +110,15 @@ function checkCopy(file: string, version: number) {
   } finally {
     copy.close();
   }
+}
+
+/** The backups in the data folder, for the API: listed, and made on request. */
+export function backupStore(db: DatabaseSync, dataDir: string): BackupStore {
+  return {
+    folder: join(dataDir, BACKUPS_FOLDER),
+    list: () => listBackups(dataDir),
+    create: () => createBackup(db, dataDir, 'manual'),
+  };
 }
 
 /** Deletes the daily backups beyond the newest `keep`, and returns their names. */

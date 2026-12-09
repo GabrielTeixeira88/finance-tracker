@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./api": "./src/api.ts",
+    "./migrate": "./src/db/migrate.ts",
     "./test-support": "./src/test-support.ts"
   },
   "scripts": {
