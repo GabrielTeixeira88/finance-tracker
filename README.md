@@ -8,6 +8,9 @@ cloud database, no accounts to create, no telemetry.
 > **Status: early development.** The project skeleton is in place and features are being
 > added in small, reviewed pull requests. See the [roadmap](#roadmap).
 
+**[Try the online demo](https://gabrielteixeira88.github.io/finance-tracker/)**, filled with
+invented data. It runs entirely in your browser: what you change stays in that tab.
+
 _Em português: [veja abaixo](#em-português)._
 
 ## Principles
@@ -35,7 +38,7 @@ Steps to the first usable version (MVP), in order:
 - [ ] Pluggy sync: optional import from connected banks, with the same preview and duplicate
       checks
 - [x] Everyday use: one command that runs the built app, plus backups
-- [ ] Online demo: a public, read-only link to the app filled with invented data
+- [x] Online demo: a public link to the app filled with invented data
 - [ ] Release v0.1.0
 
 After the MVP: a Docker image for self-hosting, investments and fixed income (CDB, Tesouro
@@ -142,6 +145,10 @@ dados financeiros ficam com você: sem banco de dados na nuvem, sem cadastro e s
   painel, importação do Nubank, conexão com bancos pelo Pluggy, uma demonstração online com
   dados fictícios e, depois, investimentos e renda fixa) estão sendo construídas em pull
   requests pequenos.
+
+Para experimentar sem instalar nada, abra a
+[demonstração online](https://gabrielteixeira88.github.io/finance-tracker/), com dados
+fictícios. Ela roda toda no seu navegador, e o que você mudar fica só naquela aba.
 
 Para usar, instale o Node.js 26 e o pnpm 12, e depois execute `pnpm install` e `pnpm start`.
 O app abre em <http://127.0.0.1:8787>. Para desenvolver, use `pnpm dev`, que abre o app em
