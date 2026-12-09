@@ -23,6 +23,7 @@ export const en: Messages = {
     overview: 'Overview',
     transactions: 'Transactions',
     import: 'Import',
+    connections: 'Connections',
     accounts: 'Accounts',
     categories: 'Categories',
     settings: 'Settings',
@@ -265,6 +266,50 @@ export const en: Messages = {
       another: 'Import another file',
     },
   },
+  connections: {
+    title: 'Connections',
+    description: 'Bring in your banks’ transactions through Pluggy, without downloading files.',
+    off: {
+      title: 'Pluggy sync is off',
+      description:
+        'To turn it on, create an application at Pluggy and put its credentials in the server’s .env file. The guide shows each step.',
+      guide: 'Open the guide',
+    },
+    add: {
+      title: 'Add a connection',
+      description:
+        'In the Pluggy dashboard, open your application, go to Connected Items and copy the ID of the Meu Pluggy connection.',
+      itemId: 'Item ID',
+      itemIdRequired: 'Paste the item ID.',
+      submit: 'Add',
+      adding: 'Adding…',
+    },
+    list: 'Your connections',
+    none: 'No connections yet.',
+    checking: 'Checking with Pluggy…',
+    state: {
+      updated: 'Updated by Pluggy on {{moment}}',
+      updating: 'Pluggy is updating this connection.',
+      consent: 'authorization valid until {{moment}}',
+      attention: 'Pluggy couldn’t update this connection. Check it at Meu Pluggy.',
+      expired: 'The authorization at Meu Pluggy expired. Renew it to sync again.',
+    },
+    kinds: {
+      bank: 'Bank account',
+      credit_card: 'Credit card',
+    },
+    noAccounts: 'Pluggy listed no accounts for this connection.',
+    postTo: 'Post to',
+    // Read by screen readers, so each select says which Pluggy account it is for.
+    postNamedTo: 'Post {{name}} to',
+    dontSync: 'Don’t sync',
+    remove: 'Remove',
+    removeNamed: 'Remove {{name}}',
+    removeTitle: 'Remove {{name}}?',
+    removeDescription:
+      'The app stops syncing this connection’s accounts. Transactions already imported stay in the app, and the connection stays at Pluggy.',
+    removeConfirm: 'Remove connection',
+  },
   settings: {
     title: 'Settings',
     description: 'These preferences are saved in this browser.',
@@ -297,6 +342,15 @@ export const en: Messages = {
     invalid_row: 'A transaction in the file could not be read.',
     already_imported:
       'One of the marked transactions was already imported. Choose the file again to see an updated preview.',
+    unknown_pluggy_item: 'Pluggy has no connection with that ID.',
+    connection_exists: 'That connection was already added.',
+    account_already_linked: 'That account already syncs from another Pluggy account.',
+    pluggy_not_configured: 'Pluggy sync is off on the server.',
+    pluggy_unauthorized:
+      'Pluggy refused the server’s credentials. Check PLUGGY_CLIENT_ID and PLUGGY_CLIENT_SECRET.',
+    pluggy_unavailable: 'Couldn’t reach Pluggy. Try again in a moment.',
+    pluggy_rate_limited: 'Pluggy asked to wait. Try again in a minute.',
+    pluggy_unexpected_response: 'Pluggy answered something the app doesn’t understand.',
   },
   notFound: {
     title: 'Page not found',
