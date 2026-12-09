@@ -1,9 +1,12 @@
 import path from 'node:path';
+import { allowedHostNames } from './other-sites.ts';
 import type { PluggyCredentials } from './pluggy/client.ts';
 
 export interface ServerConfig {
   host: string;
   port: number;
+  /** The host names requests may use: the loopback names on loopback, otherwise any (null). */
+  hostNames: readonly string[] | null;
   /** Folder that holds the database. Never inside the repository unless set explicitly. */
   dataDir: string;
   /** Pluggy's client id and secret, when both are set. Sync is off without them. */
@@ -27,9 +30,11 @@ export function loadConfig(env: Env, system: System): ServerConfig {
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {
     throw new Error(`PORT must be a whole number between 1 and 65535, got "${env.PORT}"`);
   }
+  const host = env.HOST ?? '127.0.0.1';
   return {
-    host: env.HOST ?? '127.0.0.1',
+    host,
     port,
+    hostNames: allowedHostNames(host),
     dataDir: resolveDataDir(env, system),
     pluggy: pluggyCredentials(env),
   };

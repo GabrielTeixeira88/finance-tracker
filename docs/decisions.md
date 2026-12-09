@@ -251,3 +251,24 @@ This shapes the Pluggy sync from decision 10.
   for weeks, so they are shown, marked as pending, and start unchosen: their amount can still
   change. Pluggy keeps a transaction's id when it is posted, so one imported while pending is
   later recognized.
+
+## 17. Only the app's own pages use the API
+
+_2026-12-09_
+
+The API listens on loopback, but the person's browser can reach it from any site they visit.
+Two rules keep other sites out without logins or tokens:
+
+- **Requests must name this computer.** While the server listens on loopback, it answers only
+  to `localhost`, `127.0.0.1` and `[::1]` (and the loopback address it listens on). A site
+  could otherwise point its own name at 127.0.0.1 and read the answers as its own, which is
+  called DNS rebinding. Listening on another address, chosen with `HOST`, turns this check
+  off, since the server cannot know its names there.
+- **Changes must come from the app's own origin.** Browsers send some cross-site `POST`
+  requests without asking the server first, but always with an `Origin` header. A request
+  that changes something and has an `Origin` other than the server's own is refused, so a
+  page elsewhere cannot add or change data. Requests without `Origin`, such as from `curl`,
+  are allowed.
+
+The development proxy keeps the page's host name, so pages served by Vite count as the app's
+own.

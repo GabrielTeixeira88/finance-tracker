@@ -4,6 +4,10 @@ The server listens on `http://127.0.0.1:8787` by default. Every endpoint is unde
 accepts and returns JSON. Money is sent as a decimal string with its currency, for example
 `{ "amount": "1234.56", "currency": "BRL" }`, never as a JSON number.
 
+Only the app's own pages may use the API from a browser (decision 17). While the server listens
+on loopback, requests must use `localhost`, `127.0.0.1` or `[::1]`, and a request that changes
+something with an `Origin` header must come from the server's own origin.
+
 ## Errors
 
 Every error has the same shape. `code` never changes, so clients can translate it; `message`
@@ -23,6 +27,8 @@ is for developers.
 | ------ | ---------------------------- | ---------------------------------------------------------- |
 | 400    | `invalid_json`               | The body is not valid JSON                                 |
 | 400    | `invalid_input`              | One or more fields are invalid; see `issues`               |
+| 403    | `unknown_host`               | The request names a host the server does not answer to     |
+| 403    | `other_site`                 | A change was sent from another site's page                 |
 | 404    | `not_found`                  | The route or record does not exist                         |
 | 409    | `account_name_taken`         | Another account already has that name                      |
 | 409    | `category_name_taken`        | Another category of the same kind has that name            |
