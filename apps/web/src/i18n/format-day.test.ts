@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatDay,
+  formatMoment,
   formatMonth,
   formatShortDay,
   formatShortMonth,
@@ -16,6 +17,15 @@ describe('formatDay', () => {
   it('keeps the first day of the year in its own year', () => {
     // A local-time reading west of UTC would show 31 December 2025.
     expect(formatDay('2026-01-01', 'pt-BR')).toBe('quinta-feira, 1 de janeiro de 2026');
+  });
+});
+
+describe('formatMoment', () => {
+  it('writes the moment briefly, with its time where the person is', () => {
+    const moment = '2026-12-08T06:00:00.000Z';
+
+    expect(formatMoment(moment, 'pt-BR', 'America/Sao_Paulo')).toBe('8 de dez. de 2026, 03:00');
+    expect(formatMoment(moment, 'en', 'America/Sao_Paulo')).toBe('Dec 8, 2026, 3:00 AM');
   });
 });
 
