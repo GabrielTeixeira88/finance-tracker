@@ -10,6 +10,7 @@ import { pluggyRoutes } from './pluggy/routes.ts';
 import { reportRoutes } from './reports/routes.ts';
 import { balanceRoutes, transactionRoutes } from './transactions/routes.ts';
 import { transferRoutes } from './transfers/routes.ts';
+import { webAppRoutes } from './web-app.ts';
 
 export interface AppDependencies {
   db: DatabaseSync;
@@ -17,12 +18,17 @@ export interface AppDependencies {
   pluggy?: PluggyClient | null;
   /** The host names requests may use, or null for any. The loopback names by default. */
   hostNames?: readonly string[] | null;
+  /** The folder of the built web app, to serve it too. Only the API without it. */
+  webDir?: string | null;
 }
 
-export function createApp({ db, pluggy = null, hostNames = LOOPBACK_NAMES }: AppDependencies) {
-  const app = new Hono()
-    .basePath('/api')
-    .use(refuseOtherSites(hostNames))
+export function createApp({
+  db,
+  pluggy = null,
+  hostNames = LOOPBACK_NAMES,
+  webDir = null,
+}: AppDependencies) {
+  const api = new Hono()
     .get('/health', (c) => {
       db.prepare('SELECT 1').get();
       return c.json({ status: 'ok' });
@@ -35,6 +41,12 @@ export function createApp({ db, pluggy = null, hostNames = LOOPBACK_NAMES }: App
     .route('/reports', reportRoutes(db))
     .route('/imports', importRoutes(db))
     .route('/pluggy', pluggyRoutes(db, pluggy));
+  const app = new Hono()
+    .use(refuseOtherSites(hostNames))
+    .route('/api', api)
+    // An unknown API path answers JSON, never the web app's page.
+    .all('/api/*', handleNotFound);
+  if (webDir) app.route('/', webAppRoutes(webDir));
   app.onError(handleError);
   app.notFound(handleNotFound);
   return app;
