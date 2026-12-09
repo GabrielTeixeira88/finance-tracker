@@ -1,6 +1,7 @@
 import { homedir } from 'node:os';
 import { serve } from '@hono/node-server';
 import { createApp } from './app.ts';
+import { keepDailyBackups } from './backup/backups.ts';
 import { loadConfig } from './config.ts';
 import { openAppDatabase } from './db/setup.ts';
 import { createPluggyClient } from './pluggy/client.ts';
@@ -12,8 +13,10 @@ const config = loadConfig(process.env, {
   cwd: process.cwd(),
 });
 
-const { db, schemaVersion } = openAppDatabase(config.dataDir);
+const { db, schemaVersion, backup } = openAppDatabase(config.dataDir);
 console.log(`Data folder: ${config.dataDir} (schema version ${schemaVersion})`);
+if (backup) console.log(`Backup before updating the database: ${backup.fileName}`);
+keepDailyBackups(db, config.dataDir);
 
 const pluggy = config.pluggy ? createPluggyClient(config.pluggy) : null;
 console.log(`Pluggy sync: ${pluggy ? 'on' : 'off (no credentials)'}`);

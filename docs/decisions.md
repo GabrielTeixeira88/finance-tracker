@@ -272,3 +272,25 @@ Two rules keep other sites out without logins or tokens:
 
 The development proxy keeps the page's host name, so pages served by Vite count as the app's
 own.
+
+## 18. Backups
+
+_2026-12-09_
+
+- **Complete copies, next to the data.** A backup is a whole SQLite database in the `backups`
+  folder of the data folder, named by its time in UTC and why it was made, such as
+  `finance-tracker-2026-12-09T15-30-05-123Z-daily.db`. Any SQLite tool can open one. Nothing is
+  uploaded anywhere; copying the folder to another disk is up to the person.
+- **Made safely while the app runs.** SQLite writes the copy with `VACUUM INTO`, from one
+  consistent read. The copy gets a temporary name, is flushed to disk, and must pass SQLite's
+  `quick_check` and be at the database's schema version before it gets its real name. So a file
+  with a backup's name is always complete.
+- **When.** Once a day: when the server starts and every hour while it runs, if no backup of any
+  kind is a day old. Before migrations change an existing database's schema. And when the person
+  asks for one.
+- **How many.** The newest 30 daily backups are kept and older daily ones deleted. Backups made
+  before an update or on request are kept until the person deletes them. Only files with a
+  backup's name are ever deleted, and only daily ones.
+- **Restoring is by hand, for now.** The app is stopped and the database file replaced with a
+  backup, as `docs/backups.md` explains. Replacing the database of a running app would need
+  every request to stop first, which is not worth it for something done rarely.
