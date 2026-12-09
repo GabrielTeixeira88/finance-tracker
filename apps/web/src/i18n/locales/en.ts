@@ -195,8 +195,13 @@ export const en: Messages = {
   },
   imports: {
     title: 'Import a statement',
-    description:
-      'Bring in the transactions from a file from your bank. Nothing is saved until you confirm.',
+    description: 'Bring in your bank’s transactions. Nothing is saved until you confirm.',
+    // Where the rows come from, chosen when Pluggy sync is on.
+    source: {
+      label: 'Source',
+      file: 'Bank file',
+      pluggy: 'Pluggy',
+    },
     noAccounts: {
       title: 'No active accounts',
       description: 'A statement is imported into an account. Create an account first.',
@@ -217,13 +222,33 @@ export const en: Messages = {
       submit: 'Preview',
       reading: 'Reading…',
     },
+    sync: {
+      from: 'From',
+      to: 'To',
+      hint: 'Meu Pluggy updates transactions once a day. Purchases still pending are marked.',
+      accountMissing: 'Choose the account to sync.',
+      dayInvalid: 'Choose a valid day.',
+      toBeforeFrom: 'The last day must be the first one or after it.',
+      tooManyDays: 'Choose at most {{days}} days.',
+      asking: 'Asking Pluggy…',
+      noLinks: {
+        title: 'No account syncs with Pluggy',
+        description: 'In Connections, choose which app account each Pluggy account goes into.',
+        action: 'Go to Connections',
+      },
+    },
     preview: {
       title: 'Preview',
       source: '{{file}} into {{account}}',
       another: 'Choose another file',
+      pluggySource: 'Pluggy, {{from}} to {{to}}, into {{account}}',
+      otherDays: 'Choose other days',
       rows_one: '{{count}} transaction in the file',
       rows_other: '{{count}} transactions in the file',
+      periodRows_one: '{{count}} transaction on these days',
+      periodRows_other: '{{count}} transactions on these days',
       empty: 'The file has no transactions.',
+      periodEmpty: 'Pluggy listed no transactions on these days.',
       skipped_one: '{{count}} transaction with a zero amount was left out.',
       skipped_other: '{{count}} transactions with a zero amount were left out.',
       counts: {
@@ -244,9 +269,13 @@ export const en: Messages = {
           'Already imported ones are in the account with the same bank code and cannot be imported again.',
         possible_duplicate:
           'Possible duplicates have the same day and amount as a transaction the account already has. They start unmarked: mark the ones that really are other transactions.',
+        pending: 'Pending ones can still change at the bank, so they start unmarked.',
       },
+      // Marks a row the bank hasn't settled yet.
+      pending: 'Pending',
       noDescription: 'No description',
       nothingNew: 'Every transaction in the file is already in the account.',
+      periodNothingNew: 'Every transaction on these days is already in the account.',
       chooseAll: 'Mark all',
       postAs: 'Record {{description}} as',
       transferTo: 'Transfer to {{account}}',
@@ -264,6 +293,7 @@ export const en: Messages = {
         'They are in {{account}}, without a category. You can choose categories in Transactions.',
       seeTransactions: 'See transactions',
       another: 'Import another file',
+      otherDays: 'Sync other days',
     },
   },
   connections: {
@@ -351,6 +381,12 @@ export const en: Messages = {
     pluggy_unavailable: 'Couldn’t reach Pluggy. Try again in a moment.',
     pluggy_rate_limited: 'Pluggy asked to wait. Try again in a minute.',
     pluggy_unexpected_response: 'Pluggy answered something the app doesn’t understand.',
+    account_not_linked:
+      'That account doesn’t sync with Pluggy. Choose a Pluggy account for it in Connections.',
+    unknown_pluggy_account:
+      'Pluggy no longer has the account linked to this one. Check the connection in Connections.',
+    row_gone: 'Pluggy no longer lists one of the marked transactions. Preview again.',
+    link_changed: 'The account now syncs from another Pluggy account. Preview again.',
   },
   notFound: {
     title: 'Page not found',

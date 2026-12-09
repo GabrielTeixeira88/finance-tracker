@@ -13,6 +13,7 @@ import type {
   CreateCategoryInput,
   CreateConnectionInput,
   CreateImportInput,
+  CreateSyncInput,
   CreateTransactionInput,
   CreateTransferInput,
   Import,
@@ -24,6 +25,7 @@ import type {
   PluggyConnectionDetails,
   PluggyStatus,
   SpendingQuery,
+  SyncPreviewInput,
   Transaction,
   TransactionPage,
   Transfer,
@@ -194,6 +196,15 @@ export function createApi(send: Send = browserFetch) {
           ),
         delete: (connectionId: string) =>
           request<undefined>('DELETE', `/pluggy/connections/${id(connectionId)}`),
+      },
+      /**
+       * Like a bank file's import: a preview of a linked account's transactions on some days,
+       * which saves nothing, then the import of the rows chosen from it by Pluggy's id.
+       */
+      sync: {
+        preview: (input: SyncPreviewInput) =>
+          request<ImportPreview>('POST', '/pluggy/sync/preview', input),
+        create: (input: CreateSyncInput) => request<Import>('POST', '/pluggy/sync', input),
       },
     },
   };
