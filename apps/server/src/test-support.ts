@@ -40,13 +40,13 @@ export function openMigratedTestDatabase(): { db: DatabaseSync; file: string } {
 }
 
 /**
- * The real API on an empty in-memory database, closed when the test ends. Other packages'
- * tests use it instead of faking the server's answers. Pass `pluggy`, such as a
- * `fakePluggyClient`, to have Pluggy sync on.
+ * The real API on an empty in-memory database, closed when the test ends, with its own temp
+ * data folder for backups. Other packages' tests use it instead of faking the server's answers.
+ * Pass `pluggy`, such as a `fakePluggyClient`, to have Pluggy sync on.
  */
 export function openTestApp({ pluggy = null }: { pluggy?: PluggyClient | null } = {}) {
   const db = openDatabase(':memory:');
   onTestFinished(() => db.close());
   migrate(db, loadMigrations(MIGRATIONS_DIR));
-  return createApp({ db, pluggy });
+  return createApp({ db, pluggy, dataDir: makeTempDir() });
 }

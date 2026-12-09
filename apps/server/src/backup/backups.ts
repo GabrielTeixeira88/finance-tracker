@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import type { Backup, BackupKind } from '@finance-tracker/core';
 import { schemaVersion } from '../db/migrate.ts';
 
 /** The folder, inside the data folder, that holds the backups. */
@@ -24,22 +25,6 @@ const DAILY_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 /** How often the running server checks whether the daily backup is due. */
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
-
-/**
- * Why a backup was made: once a day, before the app updates the database's schema, or because
- * the person asked for one.
- */
-export type BackupKind = 'daily' | 'update' | 'manual';
-
-export interface Backup {
-  /** The file's name in the backups folder. */
-  fileName: string;
-  kind: BackupKind;
-  /** When it was made, as an ISO timestamp. */
-  createdAt: string;
-  /** Its size in bytes. */
-  size: number;
-}
 
 /** finance-tracker-2026-12-09T15-30-05-123Z-daily.db: the time in UTC, then the kind. */
 const FILE_NAME =

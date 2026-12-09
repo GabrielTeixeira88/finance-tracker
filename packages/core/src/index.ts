@@ -8,6 +8,7 @@ export {
   type NewAccount,
   updateAccountInput,
 } from './accounts.ts';
+export { BACKUP_KINDS, type Backup, type BackupKind, type BackupList } from './backups.ts';
 export {
   CATEGORY_KINDS,
   type Category,

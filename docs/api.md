@@ -55,11 +55,13 @@ is for developers.
 | 422    | `unknown_pluggy_account`     | Pluggy no longer has the linked account                    |
 | 422    | `account_not_linked`         | The account is not linked to a Pluggy account              |
 | 500    | `internal_error`             | Unexpected failure; details are only in the log            |
+| 500    | `backup_failed`              | A backup could not be made; details are only in the log    |
 | 502    | `pluggy_unauthorized`        | Pluggy refused the server's credentials                    |
 | 502    | `pluggy_unexpected_response` | Pluggy answered something the server cannot read           |
 | 503    | `pluggy_not_configured`      | The server has no Pluggy credentials                       |
 | 503    | `pluggy_unavailable`         | Pluggy could not be reached                                |
 | 503    | `pluggy_rate_limited`        | Pluggy asked to wait; try again in a minute                |
+| 503    | `backups_unavailable`        | The server keeps no backups                                |
 
 ## Health
 
@@ -520,3 +522,32 @@ as its `fileName`.
   it no longer lists on those days is refused with `row_gone`, and one already in the account
   with `already_imported`; the issue's path is `rows.<n>.externalId`.
 - As for a file, the whole import is saved or nothing is.
+
+## Backups
+
+Backups are complete copies of the database in the `backups` folder of the data folder
+(decision 18).
+
+| Method | Path           | Body | Answer                                           |
+| ------ | -------------- | ---- | ------------------------------------------------ |
+| `GET`  | `/api/backups` |      | The backups folder and its backups, newest first |
+| `POST` | `/api/backups` |      | `201` with the new backup                        |
+
+```json
+{
+  "folder": "/home/ana/.local/share/finance-tracker/backups",
+  "backups": [
+    {
+      "fileName": "finance-tracker-2026-12-09T15-30-05-123Z-manual.db",
+      "kind": "manual",
+      "createdAt": "2026-12-09T15:30:05.123Z",
+      "size": 90112
+    }
+  ]
+}
+```
+
+- `kind` is `daily`, `update` (made before migrations changed the database) or `manual` (made
+  through this endpoint). `size` is in bytes.
+- A backup that cannot be made, for example because the disk is full, answers `backup_failed`;
+  the server log has the details. A server without a data folder answers `backups_unavailable`.

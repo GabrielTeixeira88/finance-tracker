@@ -1,7 +1,8 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { type Backup, createBackup } from '../backup/backups.ts';
+import type { Backup } from '@finance-tracker/core';
+import { createBackup } from '../backup/backups.ts';
 import { loadMigrations, migrate, schemaVersion } from './migrate.ts';
 import { openDatabase } from './open.ts';
 

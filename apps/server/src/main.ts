@@ -26,7 +26,13 @@ if (config.serveWebApp && !webDir) {
   console.log('Web app: not built, so only the API is served. `pnpm start` builds it first.');
 }
 
-const app = createApp({ db, pluggy, hostNames: config.hostNames, webDir });
+const app = createApp({
+  db,
+  pluggy,
+  hostNames: config.hostNames,
+  webDir,
+  dataDir: config.dataDir,
+});
 serve({ fetch: app.fetch, hostname: config.host, port: config.port }, (info) => {
   const url = `http://${config.host.includes(':') ? `[${config.host}]` : config.host}:${info.port}`;
   console.log(webDir ? `Finance Tracker is running: open ${url}` : `API listening on ${url}/api`);

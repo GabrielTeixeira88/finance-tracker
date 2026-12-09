@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { Hono } from 'hono';
 import { accountRoutes } from './accounts/routes.ts';
+import { backupRoutes } from './backup/routes.ts';
 import { categoryRoutes } from './categories/routes.ts';
 import { handleError, handleNotFound } from './errors.ts';
 import { importRoutes } from './imports/routes.ts';
@@ -20,6 +21,8 @@ export interface AppDependencies {
   hostNames?: readonly string[] | null;
   /** The folder of the built web app, to serve it too. Only the API without it. */
   webDir?: string | null;
+  /** The data folder, whose backups folder holds the backups. No backups without it. */
+  dataDir?: string | null;
 }
 
 export function createApp({
@@ -27,6 +30,7 @@ export function createApp({
   pluggy = null,
   hostNames = LOOPBACK_NAMES,
   webDir = null,
+  dataDir = null,
 }: AppDependencies) {
   const api = new Hono()
     .get('/health', (c) => {
@@ -40,7 +44,8 @@ export function createApp({
     .route('/balances', balanceRoutes(db))
     .route('/reports', reportRoutes(db))
     .route('/imports', importRoutes(db))
-    .route('/pluggy', pluggyRoutes(db, pluggy));
+    .route('/pluggy', pluggyRoutes(db, pluggy))
+    .route('/backups', backupRoutes(db, dataDir));
   const app = new Hono()
     .use(refuseOtherSites(hostNames))
     .use(pageHeaders)
