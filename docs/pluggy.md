@@ -36,7 +36,7 @@ handles it.
 6. **Add the connection in the app.** Open **Conexões** (**Connections** in English), paste the
    item id and choose **Adicionar** (**Add**). The app lists the connection's accounts: for each
    one you want to sync, choose the account its transactions go into under **Lançar em**
-   (**Post to**).
+   (**Record in**).
 
 ## Good to know
 

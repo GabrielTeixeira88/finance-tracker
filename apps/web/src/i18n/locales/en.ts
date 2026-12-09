@@ -299,9 +299,9 @@ export const en: Messages = {
       credit_card: 'Credit card',
     },
     noAccounts: 'Pluggy listed no accounts for this connection.',
-    postTo: 'Post to',
+    postTo: 'Record in',
     // Read by screen readers, so each select says which Pluggy account it is for.
-    postNamedTo: 'Post {{name}} to',
+    postNamedTo: 'Record {{name}} in',
     dontSync: 'Don’t sync',
     remove: 'Remove',
     removeNamed: 'Remove {{name}}',
