@@ -3,14 +3,29 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "typecheck": "tsc",
     "test": "vitest run"
   },
   "dependencies": {
-    "@sqlite.org/sqlite-wasm": "3.54.1-build1"
+    "@finance-tracker/core": "workspace:*",
+    "@finance-tracker/server": "workspace:*",
+    "@finance-tracker/web": "workspace:*",
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
+    "hono": "^4.13.23",
+    "lucide-react": "^1.84.0",
+    "react": "^19.3.1",
+    "react-i18next": "^18.0.3"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.0",
     "vitest": "^5.1.2"
   }
 }

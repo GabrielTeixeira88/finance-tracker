@@ -373,6 +373,12 @@ export const en: Messages = {
       restore: 'How to restore a backup',
     },
   },
+  // The online demo's notice, above every page.
+  demo: {
+    notice:
+      'A demo with invented data. What you change stays in this tab and is gone when you reload the page.',
+    source: 'Code on GitHub',
+  },
   errors: {
     network: 'Couldn’t reach the server. Check that it’s running.',
     unexpected: 'Something went wrong. Please try again.',

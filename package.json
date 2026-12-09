@@ -7,8 +7,9 @@
     "node": ">=26"
   },
   "scripts": {
-    "start": "pnpm build && pnpm --filter @finance-tracker/server start",
+    "start": "pnpm --filter @finance-tracker/web build && pnpm --filter @finance-tracker/server start",
     "dev": "pnpm --recursive --parallel run dev",
+    "demo": "pnpm --filter @finance-tracker/demo start",
     "build": "pnpm --recursive run build",
     "typecheck": "pnpm --recursive run typecheck",
     "test": "pnpm --recursive run test",

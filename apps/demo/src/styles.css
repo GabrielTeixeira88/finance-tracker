@@ -1,0 +1,4 @@
+@import "../../web/src/styles.css";
+
+/* The pages and components live in the web app's package, so Tailwind looks there too. */
+@source "../../web/src";

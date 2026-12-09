@@ -381,6 +381,12 @@ export const ptBR = {
       restore: 'Como restaurar uma cópia',
     },
   },
+  // The online demo's notice, above every page.
+  demo: {
+    notice:
+      'Demonstração com dados fictícios. O que você mudar fica só nesta aba e some ao recarregar a página.',
+    source: 'Código no GitHub',
+  },
   errors: {
     network: 'Não foi possível falar com o servidor. Verifique se ele está rodando.',
     unexpected: 'Algo deu errado. Tente de novo.',
