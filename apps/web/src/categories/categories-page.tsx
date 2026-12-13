@@ -27,7 +27,7 @@ export function CategoriesPage() {
       <PageHeader title={t('categories.title')} description={t('categories.description')} />
 
       {categories.isPending ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>
+        <p className="text-sm text-paper-600 dark:text-paper-400">{t('common.loading')}</p>
       ) : categories.isError ? (
         <LoadError error={categories.error} onRetry={() => void categories.refetch()} />
       ) : (
@@ -106,7 +106,7 @@ function KindSection({ kind, categories, onAdd, onEdit }: KindSectionProps) {
       {categories.length > 0 ? (
         <CategoryList categories={categories} onEdit={onEdit} />
       ) : (
-        <p className="rounded-lg border border-zinc-300 border-dashed px-4 py-6 text-center text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+        <p className="rounded-lg border border-paper-300 border-dashed px-4 py-6 text-center text-sm text-paper-600 dark:border-paper-700 dark:text-paper-400">
           {t(`categories.none.${kind}`)}
         </p>
       )}

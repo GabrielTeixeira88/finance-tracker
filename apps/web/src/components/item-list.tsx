@@ -7,7 +7,7 @@ import { Button } from './button.tsx';
 /** A bordered list of ItemRows. */
 export function ItemList({ children }: { children: ReactNode }) {
   return (
-    <ul className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+    <ul className="divide-y divide-paper-200 rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 dark:divide-paper-800 dark:border-paper-800">
       {children}
     </ul>
   );
@@ -48,11 +48,11 @@ export function ItemRow({
        * screen the buttons go below them rather than squeeze the name.
        */}
       <div
-        className={`flex min-w-0 grow items-center justify-between gap-4 ${value != null ? 'basis-72' : ''} ${archived ? 'text-zinc-500' : ''}`}
+        className={`flex min-w-0 grow items-center justify-between gap-4 ${value != null ? 'basis-72' : ''} ${archived ? 'text-paper-500' : ''}`}
       >
         <div className="min-w-0">
           <p className="font-medium">{name}</p>
-          {detail && <p className="text-sm text-zinc-600 dark:text-zinc-400">{detail}</p>}
+          {detail && <p className="text-sm text-paper-600 dark:text-paper-400">{detail}</p>}
           {error != null && (
             <p role="alert" className="mt-1 text-red-700 text-sm dark:text-red-400">
               {errorMessage(error, t)}
@@ -98,10 +98,10 @@ interface EmptyStateProps {
 /** Shown instead of a list that has nothing in it yet. */
 export function EmptyState({ icon: Icon, title, description, children }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center rounded-lg border border-zinc-300 border-dashed px-6 py-12 text-center dark:border-zinc-700">
-      <Icon aria-hidden className="mb-3 size-8 text-zinc-400" />
+    <div className="flex flex-col items-center rounded-lg border border-paper-300 border-dashed px-6 py-12 text-center dark:border-paper-700">
+      <Icon aria-hidden className="mb-3 size-8 text-paper-400" />
       <p className="font-medium">{title}</p>
-      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{description}</p>
+      <p className="mt-1 text-sm text-paper-600 dark:text-paper-400">{description}</p>
       {children && <div className="mt-4">{children}</div>}
     </div>
   );
@@ -122,7 +122,7 @@ export function ArchivedSection({ title, description, children }: ArchivedSectio
       <h2 id={titleId} className="font-semibold text-base">
         {title}
       </h2>
-      <p className="mt-1 mb-3 text-sm text-zinc-600 dark:text-zinc-400">{description}</p>
+      <p className="mt-1 mb-3 text-sm text-paper-600 dark:text-paper-400">{description}</p>
       {children}
     </section>
   );

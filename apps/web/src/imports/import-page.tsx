@@ -37,7 +37,7 @@ function ImportContent() {
     return accounts.isError ? (
       <LoadError error={accounts.error} onRetry={() => void accounts.refetch()} />
     ) : (
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>
+      <p className="text-sm text-paper-600 dark:text-paper-400">{t('common.loading')}</p>
     );
   }
   const active = sortByName(
@@ -152,11 +152,11 @@ function SourceChoice({
   return (
     <fieldset className="mb-6">
       <legend className={LABEL_CLASS}>{t('imports.source.label')}</legend>
-      <div className="inline-flex rounded-md border border-zinc-300 bg-zinc-100 p-0.5 dark:border-zinc-700 dark:bg-zinc-900">
+      <div className="inline-flex rounded-md border border-paper-300 bg-paper-100 p-0.5 dark:border-paper-700 dark:bg-paper-900">
         {SOURCE_KINDS.map((kind) => (
           <label
             key={kind}
-            className="cursor-pointer rounded px-3 py-1.5 font-medium text-sm text-zinc-600 transition-colors has-checked:bg-white has-checked:text-zinc-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent-600 dark:text-zinc-400 dark:has-checked:bg-zinc-700 dark:has-checked:text-zinc-100"
+            className="cursor-pointer rounded px-3 py-1.5 font-medium text-sm text-paper-600 transition-colors has-checked:bg-paper-50 has-checked:text-paper-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent-600 dark:text-paper-400 dark:has-checked:bg-paper-700 dark:has-checked:text-paper-100"
           >
             <input
               type="radio"

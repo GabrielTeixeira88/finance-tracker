@@ -47,8 +47,8 @@ export function MainNav({ id, onNavigate }: MainNavProps) {
           className={({ isActive }) =>
             `flex items-center gap-3 rounded-md px-3 py-2 font-medium text-sm transition-colors ${
               isActive
-                ? 'bg-white text-accent-700 shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-accent-300 dark:ring-zinc-700'
-                : 'text-zinc-600 hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100'
+                ? 'bg-paper-300/70 text-paper-950 dark:bg-paper-800 dark:text-paper-50'
+                : 'text-paper-600 hover:bg-paper-200/60 hover:text-paper-900 dark:text-paper-400 dark:hover:bg-paper-800/60 dark:hover:text-paper-100'
             }`
           }
         >

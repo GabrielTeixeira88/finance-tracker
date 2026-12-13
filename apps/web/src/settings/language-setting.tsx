@@ -12,7 +12,7 @@ export function LanguageSetting() {
         <label htmlFor={id} className="font-medium text-sm">
           {t('settings.language.label')}
         </label>
-        <p id={`${id}-description`} className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p id={`${id}-description`} className="text-sm text-paper-600 dark:text-paper-400">
           {t('settings.language.description')}
         </p>
       </div>
@@ -23,7 +23,7 @@ export function LanguageSetting() {
         onChange={(event) => {
           if (isLanguage(event.target.value)) void changeLanguage(event.target.value);
         }}
-        className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+        className="rounded-md border border-paper-300 bg-paper-50 px-3 py-1.5 text-sm dark:border-paper-700 dark:bg-paper-900"
       >
         {Object.entries(LANGUAGES).map(([code, name]) => (
           <option key={code} value={code} lang={code}>

@@ -19,7 +19,7 @@ export function OverviewPage() {
     <>
       <PageHeader title={t('overview.title')} />
       {accounts.isPending ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>
+        <p className="text-sm text-paper-600 dark:text-paper-400">{t('common.loading')}</p>
       ) : accounts.isError ? (
         <LoadError error={accounts.error} onRetry={() => void accounts.refetch()} />
       ) : accounts.data.length === 0 ? (

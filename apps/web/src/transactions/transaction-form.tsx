@@ -42,7 +42,7 @@ const CATEGORY_ERRORS = new Set([
 
 // Options share the width, but none gets narrower than its word, such as "Transferência".
 const KIND_OPTION_CLASS =
-  'flex-1 cursor-pointer rounded px-2 py-1.5 text-center font-medium text-sm text-zinc-600 transition-colors has-checked:bg-white has-checked:text-zinc-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent-600 dark:text-zinc-400 dark:has-checked:bg-zinc-900 dark:has-checked:text-zinc-100';
+  'flex-1 cursor-pointer rounded px-2 py-1.5 text-center font-medium text-sm text-paper-600 transition-colors has-checked:bg-paper-50 has-checked:text-paper-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-accent-600 dark:text-paper-400 dark:has-checked:bg-paper-900 dark:has-checked:text-paper-100';
 
 interface TransactionFormProps {
   /**
@@ -185,7 +185,7 @@ export function TransactionForm({
           <p className={LABEL_CLASS}>{t('transactions.form.kind')}</p>
           <p className="text-sm">{t(`transactions.kinds.${kind}`)}</p>
           {isOpening && (
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <p className="mt-1 text-sm text-paper-600 dark:text-paper-400">
               {t('transactions.form.openingHint')}
             </p>
           )}
@@ -193,7 +193,7 @@ export function TransactionForm({
       ) : (
         <fieldset>
           <legend className={LABEL_CLASS}>{t('transactions.form.kind')}</legend>
-          <div className="flex gap-1 rounded-md bg-zinc-100 p-1 dark:bg-zinc-800">
+          <div className="flex gap-1 rounded-md bg-paper-100 p-1 dark:bg-paper-800">
             {(transaction ? ENTRY_KINDS : NEW_KINDS).map((value) => (
               <label key={value} className={KIND_OPTION_CLASS}>
                 <input
@@ -318,7 +318,7 @@ function NoAccounts({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-paper-600 dark:text-paper-400">
         {t('transactions.form.noAccounts')}
       </p>
       <div className="flex justify-end gap-2">

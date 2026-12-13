@@ -16,10 +16,10 @@ export function SettingsPage() {
           <h2 id={preferencesId} className="font-semibold">
             {t('settings.preferences.title')}
           </h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 text-sm text-paper-600 dark:text-paper-400">
             {t('settings.preferences.description')}
           </p>
-          <div className="mt-3 divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+          <div className="mt-3 divide-y divide-paper-200 rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 dark:divide-paper-800 dark:border-paper-800">
             <LanguageSetting />
           </div>
         </section>

@@ -57,7 +57,7 @@ export function SyncSource({ accounts, initial, onPreview }: SyncSourceProps) {
     return connections.isError ? (
       <LoadError error={connections.error} onRetry={() => void connections.refetch()} />
     ) : (
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>
+      <p className="text-sm text-paper-600 dark:text-paper-400">{t('common.loading')}</p>
     );
   }
   const linked = new Set(
@@ -155,7 +155,7 @@ function SyncForm({ accounts, initial, onPreview }: SyncFormProps) {
           error={errors.to}
         />
       </div>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('imports.sync.hint')}</p>
+      <p className="text-sm text-paper-600 dark:text-paper-400">{t('imports.sync.hint')}</p>
 
       {formError && (
         <p role="alert" className={FIELD_ERROR_CLASS}>

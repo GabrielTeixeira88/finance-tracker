@@ -67,11 +67,11 @@ function HistoryTable({ currency, months, showCurrency }: HistoryTableProps) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+    <div className="overflow-x-auto rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 dark:border-paper-800">
       <table className="w-full text-sm">
         {showCurrency && <caption className={`${CELL} text-left font-medium`}>{currency}</caption>}
-        <thead className="text-zinc-600 dark:text-zinc-400">
-          <tr className="border-zinc-200 border-b dark:border-zinc-800">
+        <thead className="text-paper-600 dark:text-paper-400">
+          <tr className="border-paper-200 border-b dark:border-paper-800">
             <th scope="col" className={`${CELL} text-left font-medium`}>
               {t('overview.history.month')}
             </th>
@@ -87,7 +87,7 @@ function HistoryTable({ currency, months, showCurrency }: HistoryTableProps) {
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+        <tbody className="divide-y divide-paper-200 dark:divide-paper-800">
           {rows.map(({ month, income, expenses }) => (
             <tr key={month}>
               <th scope="row" className={`${CELL} whitespace-nowrap text-left font-normal`}>

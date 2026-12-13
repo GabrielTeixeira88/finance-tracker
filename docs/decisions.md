@@ -321,3 +321,29 @@ This settles how decision 10's demo is hosted, and changes what visitors can do 
 - **The API code must run in browsers.** The parts the demo loads (`apps/server/src/api.ts`,
   the routes behind it and `db/migrate.ts`) use no Node modules or globals, which a test
   checks. File access, such as reading migrations and making backups, stays outside them.
+
+## 20. A look modeled on Wealthfolio
+
+_2026-12-13_
+
+The app's look follows [Wealthfolio](https://wealthfolio.app), a local-first finance app, as
+closely as we can without its code. This replaces the "Look" item of decision 9; the rest of
+decision 9 stands.
+
+- **References are pictures, never code.** Wealthfolio's app is AGPL-3.0. Its UI package
+  (`@wealthfolio/ui`) declares MIT in `package.json`, but the package published to npm ships the
+  AGPL as its `LICENSE` file, so it is treated as AGPL too and is neither installed nor copied
+  (decision 1). The look is matched by eye from Wealthfolio's public screenshots; colors were
+  measured from them.
+- **Paper and olive.** Warm paper neutrals (`paper-*` in `apps/web/src/styles.css`) replace
+  Tailwind's grays: a cream page in light mode and warm black in dark mode, cards a shade apart
+  from the page. Links, buttons, the selected menu item and progress use an olive accent. Green
+  and red stay for amounts going in and out.
+- **One monospace font.** All text uses IBM Plex Mono (SIL Open Font License), bundled with the
+  app through `@fontsource`, so it works offline and loads nothing from other sites. Digits have
+  equal widths, so amounts line up in lists.
+- **Still native controls.** The look comes from colors, type and layout, so no component
+  library is added. That is reconsidered only if a control HTML lacks is needed.
+
+Wealthfolio is a trademark of its owners. This project is independent and copies none of its
+code, names, logos or artwork.

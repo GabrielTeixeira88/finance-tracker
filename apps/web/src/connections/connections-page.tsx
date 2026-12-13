@@ -32,7 +32,7 @@ import {
 export const PLUGGY_GUIDE_URL =
   'https://github.com/GabrielTeixeira88/finance-tracker/blob/main/docs/pluggy.md';
 
-const MUTED = 'text-sm text-zinc-600 dark:text-zinc-400';
+const MUTED = 'text-sm text-paper-600 dark:text-paper-400';
 
 export function ConnectionsPage() {
   const { t } = useTranslation();
@@ -155,7 +155,7 @@ function AddConnectionForm() {
     <section
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+      className="rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 p-4 dark:border-paper-800"
     >
       <h2 id={titleId} className="font-semibold">
         {t('connections.add.title')}
@@ -209,8 +209,8 @@ function ConnectionCard({ connection, accounts, linked }: ConnectionCardProps) {
   const { name } = connection;
 
   return (
-    <li className="rounded-lg border border-zinc-200 dark:border-zinc-800">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-zinc-200 border-b p-4 dark:border-zinc-800">
+    <li className="rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 dark:border-paper-800">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-paper-200 border-b p-4 dark:border-paper-800">
         <div className="min-w-0">
           <h3 className="font-medium">{name}</h3>
           {details.data && <ConnectionState details={details.data} />}
@@ -290,7 +290,7 @@ function PluggyAccounts({ connectionId, pluggyAccounts, accounts, linked }: Plug
     return <p className={`p-4 ${MUTED}`}>{t('connections.noAccounts')}</p>;
   }
   return (
-    <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+    <ul className="divide-y divide-paper-200 dark:divide-paper-800">
       {pluggyAccounts.map((pluggyAccount) => (
         <PluggyAccountRow
           key={pluggyAccount.pluggyAccountId}
@@ -357,7 +357,7 @@ function PluggyAccountRow({
               accountId: event.target.value || null,
             })
           }
-          className="max-w-56 rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900"
+          className="max-w-56 rounded-md border border-paper-300 bg-paper-50 px-2 py-1.5 text-sm disabled:opacity-60 dark:border-paper-700 dark:bg-paper-900"
         >
           <option value="">{t('connections.dontSync')}</option>
           {choices.map((account) => (
