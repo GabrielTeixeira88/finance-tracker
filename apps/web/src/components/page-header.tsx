@@ -17,7 +17,7 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
       <div>
         <h1 className="font-semibold text-2xl tracking-tight">{title}</h1>
         {description && (
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{description}</p>
+          <p className="mt-1 text-sm text-paper-600 dark:text-paper-400">{description}</p>
         )}
       </div>
       {actions && <div className="flex gap-2">{actions}</div>}

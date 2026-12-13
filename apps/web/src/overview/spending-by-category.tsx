@@ -31,10 +31,10 @@ export function SpendingByCategory({ month }: { month: string }) {
   } else if (categories.isError) {
     content = <LoadError error={categories.error} onRetry={() => void categories.refetch()} />;
   } else if (spending.isPending || categories.isPending) {
-    content = <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>;
+    content = <p className="text-sm text-paper-600 dark:text-paper-400">{t('common.loading')}</p>;
   } else if (spending.data.length === 0) {
     content = (
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-paper-600 dark:text-paper-400">
         {t('overview.spending.none', { month: formatMonth(month, i18n.language) })}
       </p>
     );
@@ -97,7 +97,7 @@ function SpendingList({ currency, spending, categories, month, showCurrency }: S
   return (
     <div>
       {showCurrency && <h4 className="mb-2 font-medium text-sm">{currency}</h4>}
-      <ol className="overflow-hidden rounded-lg border border-zinc-200 py-1.5 text-sm dark:border-zinc-800">
+      <ol className="overflow-hidden rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 py-1.5 text-sm dark:border-paper-800">
         {rows.map(({ categoryId, amount }) => (
           <SpendingRow
             key={categoryId ?? ''}
@@ -140,12 +140,14 @@ function SpendingRow({ name, muted, amount, share, percent, to }: SpendingRowPro
   const body = (
     <>
       <div className="flex items-baseline justify-between gap-4">
-        <span className={`min-w-0 font-medium ${muted ? 'text-zinc-600 dark:text-zinc-400' : ''}`}>
+        <span
+          className={`min-w-0 font-medium ${muted ? 'text-paper-600 dark:text-paper-400' : ''}`}
+        >
           {name}
         </span>
         <span className="flex shrink-0 items-baseline gap-3 tabular-nums">
           <span className="font-medium">{amount}</span>
-          <span className="w-12 text-right text-zinc-600 dark:text-zinc-400">{share}</span>
+          <span className="w-12 text-right text-paper-600 dark:text-paper-400">{share}</span>
         </span>
       </div>
       {/* The amount is written out; the bar is only there to compare at a glance. */}
@@ -163,7 +165,7 @@ function SpendingRow({ name, muted, amount, share, percent, to }: SpendingRowPro
       {to ? (
         <Link
           to={to}
-          className="block px-4 py-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-accent-600 focus-visible:-outline-offset-2 dark:hover:bg-zinc-900"
+          className="block px-4 py-2 transition-colors hover:bg-paper-50 focus-visible:outline-2 focus-visible:outline-accent-600 focus-visible:-outline-offset-2 dark:hover:bg-paper-900"
         >
           {body}
         </Link>

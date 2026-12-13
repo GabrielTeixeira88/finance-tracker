@@ -41,7 +41,7 @@ export function AccountsPage() {
       />
 
       {accounts.isPending ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>
+        <p className="text-sm text-paper-600 dark:text-paper-400">{t('common.loading')}</p>
       ) : accounts.isError ? (
         <LoadError error={accounts.error} onRetry={() => void accounts.refetch()} />
       ) : (
@@ -99,7 +99,7 @@ function AccountLists({ accounts, balances, onEdit }: AccountListsProps) {
       {active.length > 0 ? (
         <AccountList accounts={active} balanceOf={balanceOf} onEdit={onEdit} />
       ) : (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('accounts.noActive')}</p>
+        <p className="text-sm text-paper-600 dark:text-paper-400">{t('accounts.noActive')}</p>
       )}
 
       {archived.length > 0 && (

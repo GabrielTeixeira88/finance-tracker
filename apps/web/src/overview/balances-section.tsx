@@ -19,7 +19,7 @@ export function BalancesSection({ accounts }: { accounts: Account[] }) {
     return <LoadError error={balances.error} onRetry={() => void balances.refetch()} />;
   }
   if (balances.isPending) {
-    return <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>;
+    return <p className="text-sm text-paper-600 dark:text-paper-400">{t('common.loading')}</p>;
   }
   return <Balances accounts={accounts} balances={balances.data} />;
 }
@@ -59,7 +59,7 @@ function Balances({ accounts, balances }: BalancesProps) {
   return (
     <div className="flex flex-col gap-8">
       <section aria-labelledby={totalId}>
-        <h2 id={totalId} className="font-medium text-sm text-zinc-600 dark:text-zinc-400">
+        <h2 id={totalId} className="font-medium text-sm text-paper-600 dark:text-paper-400">
           {t('overview.balances.total')}
         </h2>
         {totals.map((total) => (
@@ -70,7 +70,7 @@ function Balances({ accounts, balances }: BalancesProps) {
             {formatMoney(total, i18n.language)}
           </p>
         ))}
-        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="mt-2 text-sm text-paper-600 dark:text-paper-400">
           {t('overview.balances.totalNote')}
         </p>
       </section>
@@ -80,13 +80,13 @@ function Balances({ accounts, balances }: BalancesProps) {
           {t('overview.balances.accounts')}
         </h2>
         {listed.length > 0 ? (
-          <ul className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+          <ul className="divide-y divide-paper-200 overflow-hidden rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 dark:divide-paper-800 dark:border-paper-800">
             {listed.map((account) => (
               <AccountRow key={account.id} account={account} balance={balanceOf.get(account.id)} />
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('accounts.noActive')}</p>
+          <p className="text-sm text-paper-600 dark:text-paper-400">{t('accounts.noActive')}</p>
         )}
       </section>
     </div>
@@ -108,11 +108,11 @@ function AccountRow({ account, balance }: AccountRowProps) {
     <li>
       <Link
         to={`/transactions?${filterParams({ accountId: account.id })}`}
-        className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-accent-600 focus-visible:-outline-offset-2 dark:hover:bg-zinc-900"
+        className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-paper-50 focus-visible:outline-2 focus-visible:outline-accent-600 focus-visible:-outline-offset-2 dark:hover:bg-paper-900"
       >
-        <div className={`min-w-0 grow ${account.archived ? 'text-zinc-500' : ''}`}>
+        <div className={`min-w-0 grow ${account.archived ? 'text-paper-500' : ''}`}>
           <p className="font-medium">{account.name}</p>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-paper-600 dark:text-paper-400">
             {account.archived ? t('overview.balances.archived', { type }) : type}
           </p>
         </div>
@@ -121,7 +121,7 @@ function AccountRow({ account, balance }: AccountRowProps) {
             {formatMoney(balance, i18n.language)}
           </span>
         )}
-        <ChevronRight aria-hidden className="size-4 shrink-0 text-zinc-400" />
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-paper-400" />
       </Link>
     </li>
   );

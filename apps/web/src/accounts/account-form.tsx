@@ -106,7 +106,7 @@ export function AccountForm({ account, onDone }: AccountFormProps) {
       {!account && (
         <fieldset>
           <legend className={LABEL_CLASS}>{t('accounts.form.opening.title')}</legend>
-          <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="mb-3 text-sm text-paper-600 dark:text-paper-400">
             {t('accounts.form.opening.hint')}
           </p>
           <div className="grid grid-cols-2 gap-3">

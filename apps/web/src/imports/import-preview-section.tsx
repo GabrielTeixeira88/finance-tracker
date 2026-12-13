@@ -25,7 +25,7 @@ const STATUS_MARKS: Record<
 > = {
   duplicate: {
     icon: CopyCheck,
-    className: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+    className: 'bg-paper-100 text-paper-700 dark:bg-paper-800 dark:text-paper-300',
   },
   possible_duplicate: {
     icon: TriangleAlert,
@@ -44,7 +44,7 @@ const PENDING_MARK = {
 const CHECKBOX_CLASS = 'size-4 shrink-0 accent-accent-600 dark:accent-accent-500';
 
 const ROW_SELECT_CLASS =
-  'block max-w-full rounded-md border border-zinc-300 bg-white py-1 pl-2 text-sm shadow-sm focus:border-accent-500 focus:outline-2 focus:outline-accent-500/30 dark:border-zinc-700 dark:bg-zinc-900';
+  'block max-w-full rounded-md border border-paper-300 bg-paper-50 py-1 pl-2 text-sm shadow-sm focus:border-accent-500 focus:outline-2 focus:outline-accent-500/30 dark:border-paper-700 dark:bg-paper-900';
 
 /** Where the previewed rows came from, which importing them sends again. */
 export type PreviewSource =
@@ -152,7 +152,7 @@ export function ImportPreviewSection({
           >
             {t('imports.preview.title')}
           </h2>
-          <p className="break-words text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="break-words text-sm text-paper-600 dark:text-paper-400">
             {source.kind === 'file'
               ? t('imports.preview.source', { file: source.file.fileName, account: account.name })
               : t('imports.preview.pluggySource', {
@@ -172,12 +172,12 @@ export function ImportPreviewSection({
           <Summary rows={preview.rows} fromFile={fromFile} />
         </p>
         {preview.skipped > 0 && (
-          <p className="text-zinc-600 dark:text-zinc-400">
+          <p className="text-paper-600 dark:text-paper-400">
             {t('imports.preview.skipped', { count: preview.skipped })}
           </p>
         )}
         {notes.map((status) => (
-          <p key={status} className="text-zinc-600 dark:text-zinc-400">
+          <p key={status} className="text-paper-600 dark:text-paper-400">
             {t(`imports.preview.statusNotes.${status}`)}
           </p>
         ))}
@@ -189,7 +189,7 @@ export function ImportPreviewSection({
       </div>
 
       {preview.rows.length > 0 && (
-        <div className="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
+        <div className="overflow-hidden rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 dark:border-paper-800">
           {importable.length > 0 && (
             <ChooseAll
               importable={importable}
@@ -197,7 +197,7 @@ export function ImportPreviewSection({
               onChange={(all) => setChosen(new Set(all ? importable.map((row) => row.index) : []))}
             />
           )}
-          <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          <ul className="divide-y divide-paper-200 dark:divide-paper-800">
             {preview.rows.map((row) => (
               <PreviewRow
                 key={row.index}
@@ -215,7 +215,7 @@ export function ImportPreviewSection({
 
       {importable.length > 0 && (
         // Stays in view at the bottom of the window while the rows scroll past.
-        <div className="sticky bottom-0 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-zinc-200 border-t bg-white py-4 dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="sticky bottom-0 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-paper-200 border-t bg-paper-50 py-4 dark:border-paper-800 dark:bg-paper-950">
           <Button
             variant="primary"
             onClick={submit}
@@ -233,7 +233,7 @@ export function ImportPreviewSection({
             </p>
           ) : (
             chosen.size === 0 && (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              <p className="text-sm text-paper-600 dark:text-paper-400">
                 {t('imports.preview.noneChosen')}
               </p>
             )
@@ -275,7 +275,7 @@ function ChooseAll({ importable, chosen, onChange }: ChooseAllProps) {
   const all = importable.every((row) => chosen.has(row.index));
 
   return (
-    <label className="flex cursor-pointer items-center gap-3 border-zinc-200 border-b bg-zinc-50 px-4 py-2 font-medium text-sm dark:border-zinc-800 dark:bg-zinc-900">
+    <label className="flex cursor-pointer items-center gap-3 border-paper-200 border-b bg-paper-50 px-4 py-2 font-medium text-sm dark:border-paper-800 dark:bg-paper-900">
       <input
         type="checkbox"
         checked={all}
@@ -321,7 +321,7 @@ function PreviewRow({
     <li>
       {/* The whole row marks it. A label holds only inline content, so the lines are spans. */}
       <label
-        className={`flex items-center gap-3 px-4 py-3 ${imported ? '' : 'cursor-pointer transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900'}`}
+        className={`flex items-center gap-3 px-4 py-3 ${imported ? '' : 'cursor-pointer transition-colors hover:bg-paper-50 dark:hover:bg-paper-900'}`}
       >
         <input
           type="checkbox"
@@ -335,7 +335,7 @@ function PreviewRow({
         >
           <span className="min-w-0">
             <span className="block break-words font-medium text-sm">{description}</span>
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-paper-600 dark:text-paper-400">
               <span>{formatShortDay(row.date, i18n.language)}</span>
               {mark && <Badge {...mark} label={t(`imports.preview.statuses.${row.status}`)} />}
               {row.pending && <Badge {...PENDING_MARK} label={t('imports.preview.pending')} />}

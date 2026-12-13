@@ -137,11 +137,11 @@ export function ImportFileForm({ accounts, onPreview }: ImportFileFormProps) {
           </label>
           <span id={`${id}-file-name`} className="min-w-0 truncate text-sm">
             {file?.name ?? (
-              <span className="text-zinc-600 dark:text-zinc-400">{t('imports.form.noFile')}</span>
+              <span className="text-paper-600 dark:text-paper-400">{t('imports.form.noFile')}</span>
             )}
           </span>
         </div>
-        <p id={`${id}-file-hint`} className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+        <p id={`${id}-file-hint`} className="mt-1 text-sm text-paper-600 dark:text-paper-400">
           {t('imports.form.fileHint')}
         </p>
         {fileError && (

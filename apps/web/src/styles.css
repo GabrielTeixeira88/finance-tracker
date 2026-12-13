@@ -3,29 +3,42 @@
 @import "@fontsource/ibm-plex-mono/500.css";
 @import "@fontsource/ibm-plex-mono/600.css";
 
-/* One monospace font for all text, bundled with the app, so that amounts line up. */
+/*
+ * The app's look (decision 20): warm paper neutrals, an olive accent and one monospace font
+ * for all text, so that amounts line up. Light mode is cream paper; dark mode is warm black.
+ *
+ * - paper: backgrounds, borders and text. 50 is the light page, 100 a light card, 300 a
+ *   light border; 950 is the dark page, 900 a dark card, 700 a dark border.
+ * - accent (olive): links, buttons, the selected menu item and progress.
+ * Green and red stay free for amounts going in and out.
+ */
 @theme {
   --font-sans: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-}
 
-/*
- * Accent color for links, buttons and the selected menu item. To try another color, point
- * these at a different Tailwind palette, for example --color-teal-*. Green and red are kept
- * free for amounts going in and out.
- */
-@theme inline {
-  --color-accent-50: var(--color-indigo-50);
-  --color-accent-100: var(--color-indigo-100);
-  --color-accent-200: var(--color-indigo-200);
-  --color-accent-300: var(--color-indigo-300);
-  --color-accent-400: var(--color-indigo-400);
-  --color-accent-500: var(--color-indigo-500);
-  --color-accent-600: var(--color-indigo-600);
-  --color-accent-700: var(--color-indigo-700);
-  --color-accent-800: var(--color-indigo-800);
-  --color-accent-900: var(--color-indigo-900);
-  --color-accent-950: var(--color-indigo-950);
+  --color-paper-50: #fffcef;
+  --color-paper-100: #faf8eb;
+  --color-paper-200: #ecead9;
+  --color-paper-300: #dbd8cb;
+  --color-paper-400: #a9a699;
+  --color-paper-500: #858275;
+  --color-paper-600: #64625a;
+  --color-paper-700: #3f3d38;
+  --color-paper-800: #2a2825;
+  --color-paper-900: #1e1c1a;
+  --color-paper-950: #0f0f0f;
+
+  --color-accent-50: #f6f8e8;
+  --color-accent-100: #ebf0cc;
+  --color-accent-200: #d8e29f;
+  --color-accent-300: #bccb68;
+  --color-accent-400: #9fb23f;
+  --color-accent-500: #849a22;
+  --color-accent-600: #6a7e0e;
+  --color-accent-700: #556510;
+  --color-accent-800: #444f12;
+  --color-accent-900: #3a4314;
+  --color-accent-950: #1d2306;
 }
 
 @layer base {
@@ -40,6 +53,6 @@
   }
 
   body {
-    @apply bg-white text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+    @apply bg-paper-50 text-paper-900 antialiased dark:bg-paper-950 dark:text-paper-100;
   }
 }

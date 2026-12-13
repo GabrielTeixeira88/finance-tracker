@@ -17,7 +17,7 @@ export const RESTORE_GUIDE_URL =
 /** How many backups the list shows. The folder has the rest. */
 const SHOWN = 5;
 
-const MUTED = 'text-sm text-zinc-600 dark:text-zinc-400';
+const MUTED = 'text-sm text-paper-600 dark:text-paper-400';
 
 /** Where the backups are, the newest of them, and a button to make one now. */
 export function BackupsSetting() {
@@ -44,7 +44,7 @@ export function BackupsSetting() {
       <p className={`mt-1 ${MUTED}`}>
         {t('settings.backups.description', { days: DAILY_BACKUPS_KEPT })}
       </p>
-      <div className="mt-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+      <div className="mt-3 rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 p-4 dark:border-paper-800">
         {content}
       </div>
     </section>
@@ -60,7 +60,7 @@ function BackupsContent({ list }: { list: BackupList }) {
       <dl>
         <dt className="font-medium text-sm">{t('settings.backups.folder')}</dt>
         <dd className="mt-1">
-          <code className="block break-all rounded bg-zinc-100 px-2 py-1 text-xs dark:bg-zinc-900">
+          <code className="block break-all rounded bg-paper-100 px-2 py-1 text-xs dark:bg-paper-900">
             {list.folder}
           </code>
           <p className={`mt-1 ${MUTED}`}>{t('settings.backups.folderHint')}</p>
@@ -74,14 +74,14 @@ function BackupsContent({ list }: { list: BackupList }) {
       ) : (
         <div>
           <h3 className="font-medium text-sm">{t('settings.backups.recent')}</h3>
-          <ul className="mt-1 divide-y divide-zinc-200 dark:divide-zinc-800">
+          <ul className="mt-1 divide-y divide-paper-200 dark:divide-paper-800">
             {list.backups.slice(0, SHOWN).map((backup) => (
               <li
                 key={backup.fileName}
                 className="flex flex-wrap justify-between gap-x-4 py-2 text-sm"
               >
                 <span>{formatMoment(backup.createdAt, i18n.language)}</span>
-                <span className="text-zinc-600 dark:text-zinc-400">
+                <span className="text-paper-600 dark:text-paper-400">
                   {t(`settings.backups.kinds.${backup.kind}`)} ·{' '}
                   {formatFileSize(backup.size, i18n.language)}
                 </span>

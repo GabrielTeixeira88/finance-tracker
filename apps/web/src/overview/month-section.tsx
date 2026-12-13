@@ -110,13 +110,13 @@ export function MonthSection({ accounts }: { accounts: Account[] }) {
       {cashFlow.isError ? (
         <LoadError error={cashFlow.error} onRetry={() => void cashFlow.refetch()} />
       ) : cashFlow.isPending ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>
+        <p className="text-sm text-paper-600 dark:text-paper-400">{t('common.loading')}</p>
       ) : (
         <MonthFigures currencies={currencies} totals={cashFlow.data.at(-1)?.totals ?? []} />
       )}
 
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-sm">
-        <p className="text-zinc-600 dark:text-zinc-400">{t('overview.month.note')}</p>
+        <p className="text-paper-600 dark:text-paper-400">{t('overview.month.note')}</p>
         <Link
           to={`/transactions?${filterParams(monthDays(month))}`}
           className="inline-flex items-center gap-1 font-medium text-accent-700 hover:underline dark:text-accent-300"
@@ -188,7 +188,7 @@ function CurrencyFigures({ currency, totals, showCurrency }: CurrencyFiguresProp
     <div>
       {showCurrency && <h3 className="mb-2 font-medium text-sm">{currency}</h3>}
       {/* Rows on a phone, so the amounts line up; side by side on wider screens. */}
-      <dl className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-zinc-800 dark:border-zinc-800">
+      <dl className="divide-y divide-paper-200 rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 sm:grid sm:grid-cols-3 sm:divide-x sm:divide-y-0 dark:divide-paper-800 dark:border-paper-800">
         <Figure label={t('overview.month.income')} value={format(income)} />
         {/* Shown without the minus sign: the label already says the money went out. */}
         <Figure label={t('overview.month.expenses')} value={format(expenses.abs())} />
@@ -201,7 +201,7 @@ function CurrencyFigures({ currency, totals, showCurrency }: CurrencyFiguresProp
 function Figure({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 px-4 py-3 sm:block">
-      <dt className="text-sm text-zinc-600 dark:text-zinc-400">{label}</dt>
+      <dt className="text-sm text-paper-600 dark:text-paper-400">{label}</dt>
       <dd className="font-semibold text-lg tabular-nums tracking-tight sm:mt-1 sm:text-2xl sm:normal-nums">
         {value}
       </dd>

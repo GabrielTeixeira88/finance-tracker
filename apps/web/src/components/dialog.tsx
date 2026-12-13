@@ -29,7 +29,7 @@ export function Dialog({ open, onClose, title, children }: DialogProps) {
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-white text-zinc-900 shadow-xl backdrop:bg-zinc-950/50 dark:bg-zinc-900 dark:text-zinc-100 dark:ring-1 dark:ring-zinc-800"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-paper-50 text-paper-900 shadow-xl backdrop:bg-paper-950/50 dark:bg-paper-900 dark:text-paper-100 dark:ring-1 dark:ring-paper-800"
     >
       {open && (
         <div className="p-6">

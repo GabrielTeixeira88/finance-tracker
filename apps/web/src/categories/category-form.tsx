@@ -48,7 +48,9 @@ export function CategoryForm({ kind, category, onDone }: CategoryFormProps) {
       />
 
       {category && (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('categories.form.kindFixed')}</p>
+        <p className="text-sm text-paper-600 dark:text-paper-400">
+          {t('categories.form.kindFixed')}
+        </p>
       )}
 
       {formError && (

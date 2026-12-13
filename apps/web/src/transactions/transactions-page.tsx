@@ -83,7 +83,7 @@ function FormWithChoices({ transaction, onDone }: FormWithChoicesProps) {
     return <LoadError error={failed[0]?.error} onRetry={retry} />;
   }
   if (!accounts.data || !categories.data || (transferId && !transfer.data)) {
-    return <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>;
+    return <p className="text-sm text-paper-600 dark:text-paper-400">{t('common.loading')}</p>;
   }
   return (
     <TransactionForm
@@ -113,7 +113,7 @@ function TransactionsContent({ onEdit }: { onEdit: EditHandler }) {
     return <LoadError error={accounts.error ?? categories.error} onRetry={retry} />;
   }
   if (!accounts.data || !categories.data) {
-    return <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>;
+    return <p className="text-sm text-paper-600 dark:text-paper-400">{t('common.loading')}</p>;
   }
   return (
     <FilteredTransactions accounts={accounts.data} categories={categories.data} onEdit={onEdit} />
@@ -139,7 +139,7 @@ function FilteredTransactions({ accounts, categories, onEdit }: FilteredTransact
     return transactions.isError ? (
       <LoadError error={transactions.error} onRetry={() => void transactions.refetch()} />
     ) : (
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('common.loading')}</p>
+      <p className="text-sm text-paper-600 dark:text-paper-400">{t('common.loading')}</p>
     );
   }
 
