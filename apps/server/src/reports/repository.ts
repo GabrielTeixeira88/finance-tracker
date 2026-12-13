@@ -1,9 +1,13 @@
 import type { DatabaseSync } from 'node:sqlite';
 import {
+  addDays,
+  type BalanceHistory,
   type CashFlowMonth,
   type CategorySpending,
   type Currency,
+  listDays,
   listMonths,
+  MAX_BALANCE_HISTORY_DAYS,
   Money,
   monthDays,
 } from '@finance-tracker/core';
@@ -79,4 +83,60 @@ export function spending(
     categoryId: row.category_id,
     amount: Money.fromMicros(row.micros, row.currency as Currency).toJSON(),
   }));
+}
+
+/**
+ * The total balance of all accounts, archived ones included, at the end of each day from
+ * `from` to `to`, per currency. Every kind of transaction counts, as in account balances:
+ * transfers move money between accounts and leave the total as it was. Without `from`, the
+ * history starts on the day of the first transaction, at most `MAX_BALANCE_HISTORY_DAYS` days
+ * before `to`. With no transactions up to `to`, there is no history.
+ */
+export function balanceHistory(
+  db: DatabaseSync,
+  { from, to }: { from?: string | undefined; to: string },
+): BalanceHistory[] {
+  let start = from;
+  if (start === undefined) {
+    const first = db
+      .prepare('SELECT MIN(date) AS date FROM "transaction" WHERE date <= ?')
+      .get(to) as { date: string | null } | undefined;
+    if (!first?.date) return [];
+    const earliest = addDays(to, -(MAX_BALANCE_HISTORY_DAYS - 1));
+    // biome-ignore lint/complexity/useMathMinMax: these are ISO days, compared as strings.
+    start = first.date > earliest ? first.date : earliest;
+  }
+
+  const before = db
+    .prepare(
+      `SELECT currency, SUM(amount_micros) AS micros
+       FROM "transaction" WHERE date < ?
+       GROUP BY currency`,
+    )
+    .all(start) as unknown as { currency: string; micros: bigint }[];
+  const changes = db
+    .prepare(
+      `SELECT date, currency, SUM(amount_micros) AS micros
+       FROM "transaction" WHERE date >= ? AND date <= ?
+       GROUP BY date, currency`,
+    )
+    .all(start, to) as unknown as { date: string; currency: string; micros: bigint }[];
+
+  const currencies = [...new Set([...before, ...changes].map((row) => row.currency))].sort();
+  const days = listDays(start, to);
+  return currencies.map((code) => {
+    // Only currencies the app knows are stored.
+    const currency = code as Currency;
+    const changeOn = new Map(
+      changes.filter((row) => row.currency === code).map((row) => [row.date, row.micros]),
+    );
+    let micros = before.find((row) => row.currency === code)?.micros ?? 0n;
+    return {
+      currency,
+      points: days.map((date) => {
+        micros += changeOn.get(date) ?? 0n;
+        return { date, balance: Money.fromMicros(micros, currency).toJSON() };
+      }),
+    };
+  });
 }

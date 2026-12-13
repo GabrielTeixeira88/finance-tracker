@@ -321,6 +321,30 @@ side.
 - Each currency has its own entries, so a category can appear once per currency.
 - Amounts keep the sign of the expenses, negative.
 
+### Balance history
+
+`GET /api/reports/balance-history?from=2026-12-01&to=2026-12-31` answers what all accounts
+held together at the end of each day, oldest first, with one point for every day from `from`
+to `to` (both included, at most 3660):
+
+```json
+[
+  {
+    "currency": "BRL",
+    "points": [
+      { "date": "2026-12-01", "balance": { "amount": "1000.00", "currency": "BRL" } },
+      { "date": "2026-12-02", "balance": { "amount": "1057.50", "currency": "BRL" } }
+    ]
+  }
+]
+```
+
+- The total is what account balances add up to: every account, archived ones included, and
+  every kind of transaction. A transfer leaves it as it was.
+- Without `from`, the history starts on the day of the first transaction, but at most 3660
+  days before `to`. With no transactions up to `to`, the answer is `[]`.
+- Each currency has its own entry.
+
 ## Imports
 
 Bank files are imported in two steps: a preview that saves nothing, then the import itself.

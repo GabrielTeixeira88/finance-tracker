@@ -4,6 +4,8 @@ import type {
   AccountChanges,
   Backup,
   BackupList,
+  BalanceHistory,
+  BalanceHistoryQuery,
   BalancesQuery,
   CashFlowMonth,
   CashFlowQuery,
@@ -166,6 +168,8 @@ export function createApi(send: Send = browserFetch) {
         request<CashFlowMonth[]>('GET', withQuery('/reports/cash-flow', query)),
       spending: (query: SpendingQuery = {}) =>
         request<CategorySpending[]>('GET', withQuery('/reports/spending', query)),
+      balanceHistory: (query: BalanceHistoryQuery) =>
+        request<BalanceHistory[]>('GET', withQuery('/reports/balance-history', query)),
     },
     /**
      * Bank files: a preview of what importing one would do, which saves nothing, then the
