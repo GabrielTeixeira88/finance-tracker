@@ -17,6 +17,7 @@ export const ptBR = {
     mainMenu: 'Menu principal',
     menu: 'Menu',
     skipToContent: 'Pular para o conteúdo',
+    showNames: 'Mostrar nomes',
   },
   nav: {
     overview: 'Visão geral',

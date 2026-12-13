@@ -4,14 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { Link, Outlet } from 'react-router';
 import { APP_NAME } from '../components/page-header.tsx';
 import { MainNav } from './main-nav.tsx';
+import { useSidebarNames } from './sidebar-preference.ts';
 
 const MENU_ID = 'main-menu';
 
-function AppName() {
+/** The app's badge and name, linking to the overview. With `iconOnly`, wide screens show the badge alone. */
+function AppName({ iconOnly = false }: { iconOnly?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2 font-semibold">
-      <Wallet aria-hidden className="size-5 text-accent-600 dark:text-accent-400" />
-      {APP_NAME}
+    <Link to="/" className="flex items-center gap-2.5 font-semibold">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-600 text-white dark:bg-accent-400 dark:text-paper-950">
+        <Wallet aria-hidden className="size-5" strokeWidth={1.75} />
+      </span>
+      <span className={iconOnly ? 'md:sr-only' : ''}>{APP_NAME}</span>
     </Link>
   );
 }
@@ -23,6 +27,7 @@ function AppName() {
 export function AppLayout() {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showNames, toggleNames] = useSidebarNames();
   const MenuIcon = menuOpen ? X : Menu;
 
   return (
@@ -49,12 +54,19 @@ export function AppLayout() {
       </header>
 
       <aside
-        className={`${menuOpen ? 'flex' : 'hidden'} flex-col border-paper-200 border-b bg-paper-50 md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:border-r md:border-b-0 dark:border-paper-800 dark:bg-paper-900/50`}
+        className={`${menuOpen ? 'flex' : 'hidden'} flex-col border-paper-200 border-b bg-paper-50 md:sticky md:top-(--app-top-offset) md:flex md:h-[calc(100dvh-var(--app-top-offset))] md:shrink-0 md:border-r md:border-b-0 dark:border-paper-800 dark:bg-paper-950 ${showNames ? 'md:w-60' : 'md:w-16'}`}
       >
-        <div className="hidden h-14 items-center px-6 md:flex">
-          <AppName />
+        <div
+          className={`hidden h-16 items-center md:flex ${showNames ? 'px-5' : 'justify-center'}`}
+        >
+          <AppName iconOnly={!showNames} />
         </div>
-        <MainNav id={MENU_ID} onNavigate={() => setMenuOpen(false)} />
+        <MainNav
+          id={MENU_ID}
+          showNames={showNames}
+          onToggleNames={toggleNames}
+          onNavigate={() => setMenuOpen(false)}
+        />
       </aside>
 
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
