@@ -54,7 +54,7 @@ export function AppLayout() {
       </header>
 
       <aside
-        className={`${menuOpen ? 'flex' : 'hidden'} flex-col border-paper-200 border-b bg-paper-50 md:sticky md:top-0 md:flex md:h-dvh md:shrink-0 md:border-r md:border-b-0 dark:border-paper-800 dark:bg-paper-950 ${showNames ? 'md:w-60' : 'md:w-16'}`}
+        className={`${menuOpen ? 'flex' : 'hidden'} flex-col border-paper-200 border-b bg-paper-50 md:sticky md:top-(--app-top-offset) md:flex md:h-[calc(100dvh-var(--app-top-offset))] md:shrink-0 md:border-r md:border-b-0 dark:border-paper-800 dark:bg-paper-950 ${showNames ? 'md:w-60' : 'md:w-16'}`}
       >
         <div
           className={`hidden h-16 items-center md:flex ${showNames ? 'px-5' : 'justify-center'}`}
