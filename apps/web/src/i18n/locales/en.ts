@@ -33,9 +33,24 @@ export const en: Messages = {
     title: 'Overview',
     balances: {
       total: 'Total balance',
-      totalNote: 'All accounts added up, as of today.',
       accounts: 'Balance by account',
       archived: '{{type}} · archived',
+    },
+    trend: {
+      summary: 'Total balance from {{from}} to {{to}}: from {{first}} to {{last}}.',
+      empty: 'No transactions yet to show how the balance changed.',
+      ranges: {
+        label: 'Chart period',
+        short: { '1M': '1M', '3M': '3M', '6M': '6M', YTD: 'YTD', '1Y': '1Y', ALL: 'All' },
+        long: {
+          '1M': 'Last month',
+          '3M': 'Last 3 months',
+          '6M': 'Last 6 months',
+          YTD: 'This year',
+          '1Y': 'Last year',
+          ALL: 'Since the start',
+        },
+      },
     },
     month: {
       previous: 'Previous month',

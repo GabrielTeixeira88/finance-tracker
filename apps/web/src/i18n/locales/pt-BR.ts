@@ -32,9 +32,24 @@ export const ptBR = {
     title: 'Visão geral',
     balances: {
       total: 'Saldo total',
-      totalNote: 'Somando todas as contas, até hoje.',
       accounts: 'Saldo por conta',
       archived: '{{type}} · arquivada',
+    },
+    trend: {
+      summary: 'Saldo total de {{from}} a {{to}}: de {{first}} para {{last}}.',
+      empty: 'Ainda não há transações para mostrar a evolução do saldo.',
+      ranges: {
+        label: 'Período do gráfico',
+        short: { '1M': '1M', '3M': '3M', '6M': '6M', YTD: 'No ano', '1Y': '1A', ALL: 'Tudo' },
+        long: {
+          '1M': 'Último mês',
+          '3M': 'Últimos 3 meses',
+          '6M': 'Últimos 6 meses',
+          YTD: 'Este ano',
+          '1Y': 'Último ano',
+          ALL: 'Desde o início',
+        },
+      },
     },
     month: {
       previous: 'Mês anterior',

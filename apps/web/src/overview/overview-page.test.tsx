@@ -65,6 +65,54 @@ describe('OverviewPage, balances', () => {
     ]);
   });
 
+  it('shows how the total changed over the last three months, with a chart of it', async () => {
+    await renderApp('/', { seed: seedBalances });
+
+    const total = await screen.findByRole('region', { name: 'Saldo total' });
+    // Nothing was there three months ago, so there is no percentage.
+    expect(await within(total).findByText('+R$ 1.118,83')).toBeDefined();
+    expect(within(total).queryByText(/%/)).toBeNull();
+    expect(within(total).getByRole('button', { name: 'Últimos 3 meses' })).toHaveProperty(
+      'ariaPressed',
+      'true',
+    );
+    expect(
+      within(total).getByRole('img', {
+        name: /^Saldo total de .+: de R\$\s0,00 para R\$\s1\.118,83\.$/,
+      }),
+    ).toBeDefined();
+  });
+
+  it('shows the change as a percentage for another period, when it starts above zero', async () => {
+    const { user } = await renderApp('/', {
+      seed: async (api) => {
+        const nubank = await api.accounts.create({ name: 'Nubank', type: 'checking' });
+        await api.transactions.create({
+          accountId: nubank.id,
+          kind: 'opening_balance',
+          date: '2026-10-01',
+          amount: brl('1000'),
+        });
+        await api.transactions.create({
+          accountId: nubank.id,
+          kind: 'income',
+          date: '2026-12-05',
+          amount: brl('100'),
+        });
+      },
+    });
+    const total = await screen.findByRole('region', { name: 'Saldo total' });
+
+    await user.click(within(total).getByRole('button', { name: 'Último mês' }));
+
+    expect(await within(total).findByText('+10,00%')).toBeDefined();
+    expect(within(total).getByText('+R$ 100,00')).toBeDefined();
+    expect(within(total).getByRole('button', { name: 'Último mês' })).toHaveProperty(
+      'ariaPressed',
+      'true',
+    );
+  });
+
   it('counts archived accounts, listing those that still hold money', async () => {
     await renderApp('/', {
       seed: async (api) => {
