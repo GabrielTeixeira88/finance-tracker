@@ -18,6 +18,7 @@ export const en: Messages = {
     mainMenu: 'Main menu',
     menu: 'Menu',
     skipToContent: 'Skip to content',
+    showNames: 'Show names',
   },
   nav: {
     overview: 'Overview',
