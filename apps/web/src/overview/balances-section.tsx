@@ -8,6 +8,7 @@ import { localToday } from '../i18n/format-day.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
 import { filterParams } from '../transactions/filters.ts';
 import { useBalances } from '../transactions/queries.ts';
+import { BalanceTrend } from './balance-trend.tsx';
 
 /** How much `accounts` hold today, together and one by one. */
 export function BalancesSection({ accounts }: { accounts: Account[] }) {
@@ -63,16 +64,9 @@ function Balances({ accounts, balances }: BalancesProps) {
           {t('overview.balances.total')}
         </h2>
         {totals.map((total) => (
-          <p
-            key={total.currency}
-            className="mt-1 font-semibold text-4xl tracking-tight sm:text-5xl"
-          >
-            {formatMoney(total, i18n.language)}
-          </p>
+          <BigAmount key={total.currency} text={formatMoney(total, i18n.language)} />
         ))}
-        <p className="mt-2 text-sm text-paper-600 dark:text-paper-400">
-          {t('overview.balances.totalNote')}
-        </p>
+        <BalanceTrend />
       </section>
 
       <section aria-labelledby={listId}>
@@ -90,6 +84,23 @@ function Balances({ accounts, balances }: BalancesProps) {
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * An amount in large type, its cents lighter so the whole units stand out. Screen readers get
+ * it as one piece of text.
+ */
+function BigAmount({ text }: { text: string }) {
+  const cents = /[.,]\d{2}$/.exec(text)?.[0] ?? '';
+  return (
+    <p className="mt-1 font-semibold text-4xl tabular-nums tracking-tight">
+      <span aria-hidden>
+        {text.slice(0, text.length - cents.length)}
+        <span className="text-paper-500 dark:text-paper-400">{cents}</span>
+      </span>
+      <span className="sr-only">{text}</span>
+    </p>
   );
 }
 

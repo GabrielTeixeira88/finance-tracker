@@ -17,7 +17,7 @@ export function OverviewPage() {
 
   return (
     <>
-      <PageHeader title={t('overview.title')} />
+      <PageHeader title={t('overview.title')} hideTitle />
       {accounts.isPending ? (
         <p className="text-sm text-paper-600 dark:text-paper-400">{t('common.loading')}</p>
       ) : accounts.isError ? (

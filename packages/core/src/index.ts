@@ -26,6 +26,7 @@ export {
   type NewCategory,
   updateCategoryInput,
 } from './categories.ts';
+export { addDays, countDays, listDays } from './days.ts';
 export { formatMoney } from './format.ts';
 export {
   type CreateImportInput,
@@ -83,11 +84,16 @@ export {
   syncRowChoice,
 } from './pluggy.ts';
 export {
+  type BalanceHistory,
+  type BalanceHistoryQuery,
+  type BalancePoint,
+  balanceHistoryQuery,
   type CashFlowMonth,
   type CashFlowQuery,
   type CashFlowTotals,
   type CategorySpending,
   cashFlowQuery,
+  MAX_BALANCE_HISTORY_DAYS,
   MAX_CASH_FLOW_MONTHS,
   type SpendingQuery,
   spendingQuery,

@@ -1,4 +1,4 @@
-import type { CashFlowQuery, SpendingQuery } from '@finance-tracker/core';
+import type { BalanceHistoryQuery, CashFlowQuery, SpendingQuery } from '@finance-tracker/core';
 import { useQuery } from '@tanstack/react-query';
 import { useApi } from '../api/api-context.tsx';
 import { TRANSACTIONS_KEY } from '../transactions/queries.ts';
@@ -22,5 +22,16 @@ export function useSpending(query: SpendingQuery) {
   return useQuery({
     queryKey: [...REPORTS_KEY, 'spending', query],
     queryFn: () => api.reports.spending(query),
+  });
+}
+
+/** What all accounts held together at the end of each day, per currency. */
+export function useBalanceHistory(query: BalanceHistoryQuery) {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...REPORTS_KEY, 'balance-history', query],
+    queryFn: () => api.reports.balanceHistory(query),
+    // Keeps the last chart on screen while another period loads, so the page does not jump.
+    placeholderData: (previous) => previous,
   });
 }
