@@ -50,4 +50,5 @@ handles it.
 - Purchases in another currency come in at their amount in reais. If Pluggy doesn't have it yet,
   the preview says how many were left out: sync those days again later.
 - Credit card purchases on the open bill are pending until the bill closes. They show up marked
-  as pending and start unchosen, because their amount can still change.
+  as pending and start unchosen, because their amount can still change. If you import one and its
+  amount changes, the next sync of those days offers the new amount.

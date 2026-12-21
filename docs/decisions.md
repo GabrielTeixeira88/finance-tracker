@@ -202,7 +202,9 @@ _2026-12-08_
   nothing. No half-finished import is kept on the server between the two steps.
 - **The bank's own id identifies a transaction.** An OFX `FITID`, for example, is stored with
   the transaction it became, unique within its account. A row whose id is already there is a
-  duplicate and cannot be imported twice.
+  duplicate and cannot be imported twice. When the bank now gives it another amount, the preview
+  shows both and the person can take the bank's. Nothing else is overwritten, and nothing
+  changes by itself, since the amount may have been edited on purpose.
 - **Other likely duplicates are the person's call.** A row without a known id that has the same
   account, day and amount as an existing transaction is a possible duplicate: shown, left
   unselected, and imported only if the person chooses it. Its own id doesn't rule that out:
@@ -260,7 +262,7 @@ This shapes the Pluggy sync from decision 10.
 - **Pending transactions are the person's call.** Purchases on an open card bill stay pending
   for weeks, so they are shown, marked as pending, and start unchosen: their amount can still
   change. Pluggy keeps a transaction's id when it is posted, so one imported while pending is
-  later recognized.
+  later recognized, and its new amount offered.
 
 ## 17. Only the app's own pages use the API
 

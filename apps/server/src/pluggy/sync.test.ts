@@ -1,4 +1,10 @@
-import type { Account, Import, ImportPreview, PluggyConnection } from '@finance-tracker/core';
+import type {
+  Account,
+  Import,
+  ImportPreview,
+  PluggyConnection,
+  Transaction,
+} from '@finance-tracker/core';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
 import type { ErrorBody } from '../errors.ts';
@@ -362,6 +368,70 @@ describe('POST /api/pluggy/sync', () => {
     const bakery = (await preview(nubank.id)).body.rows[1];
 
     expect([bakery?.externalId, bakery?.status]).toEqual(['tx-bakery-again', 'possible_duplicate']);
+  });
+
+  it('offers the new amount of a purchase that changed at the bank, and updates it', async () => {
+    const { fake, call, sync, preview, card, saved } = await setup();
+    await sync(card.id, [{ externalId: 'card-pending' }, { externalId: 'card-buy' }]);
+    fake.data.transactions[CARD] = cardTransactions().map((item) =>
+      item.id === 'card-pending' ? { ...item, amount: '52.30', pending: false } : item,
+    );
+
+    const row = (await preview(card.id)).body.rows[2];
+    expect(row).toMatchObject({
+      externalId: 'card-pending',
+      amount: { amount: '-52.30' },
+      status: 'changed',
+      match: { date: '2026-11-28', amount: { amount: '-39.90' } },
+    });
+
+    // Its category stays: only the amount is the bank's to change.
+    const category = await call<{ id: string }>('POST', '/categories', {
+      name: 'Assinaturas',
+      kind: 'expense',
+    });
+    await call('PATCH', `/transactions/${row?.match?.id}`, { categoryId: category.body.id });
+    const response = await sync(card.id, [{ externalId: 'card-pending' }]);
+
+    expect(response.body).toMatchObject({ rowCount: 0, updatedCount: 1 });
+    expect(saved(card.id)).toEqual([
+      ['2026-11-12', -89_900_000n, 'expense', 'card-buy'],
+      ['2026-11-28', -52_300_000n, 'expense', 'card-pending'],
+    ]);
+    expect(
+      (await call<Transaction>('GET', `/transactions/${row?.match?.id}`)).body.categoryId,
+    ).toBe(category.body.id);
+    expect((await preview(card.id)).body.rows[2]?.status).toBe('duplicate');
+  });
+
+  it('updates both sides of a transfer whose amount changed', async () => {
+    const { fake, sync, preview, nubank, card, saved } = await setup();
+    await sync(nubank.id, [{ externalId: 'tx-bill', transferAccountId: card.id }]);
+    fake.data.transactions[CHECKING] = checkingTransactions().map((item) =>
+      item.id === 'tx-bill' ? { ...item, amount: '-310.00' } : item,
+    );
+    expect((await preview(nubank.id)).body.rows[2]?.status).toBe('changed');
+
+    await sync(nubank.id, [{ externalId: 'tx-bill' }, { externalId: 'tx-bakery' }]);
+
+    expect(saved(nubank.id)).toEqual([
+      ['2026-11-10', -12_500_000n, 'expense', 'tx-bakery'],
+      ['2026-11-20', -310_000_000n, 'transfer', 'tx-bill'],
+    ]);
+    expect(saved(card.id)).toEqual([['2026-11-20', 310_000_000n, 'transfer', null]]);
+  });
+
+  it('refuses to make a transfer of a transaction it already imported', async () => {
+    const { fake, sync, nubank, card, saved } = await setup();
+    await sync(nubank.id, [{ externalId: 'tx-bill' }]);
+    fake.data.transactions[CHECKING] = checkingTransactions().map((item) =>
+      item.id === 'tx-bill' ? { ...item, amount: '-310.00' } : item,
+    );
+
+    const response = await sync(nubank.id, [{ externalId: 'tx-bill', transferAccountId: card.id }]);
+
+    expect(errorOf(response).code).toBe('already_imported');
+    expect(saved(nubank.id)).toEqual([['2026-11-20', -300_000_000n, 'expense', 'tx-bill']]);
   });
 
   it('refuses a transaction Pluggy no longer lists, saving nothing', async () => {
