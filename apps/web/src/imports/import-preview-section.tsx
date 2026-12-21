@@ -176,6 +176,11 @@ export function ImportPreviewSection({
             {t('imports.preview.skipped', { count: preview.skipped })}
           </p>
         )}
+        {preview.unconverted > 0 && (
+          <p className="text-amber-800 dark:text-amber-300">
+            {t('imports.preview.unconverted', { count: preview.unconverted })}
+          </p>
+        )}
         {notes.map((status) => (
           <p key={status} className="text-paper-600 dark:text-paper-400">
             {t(`imports.preview.statusNotes.${status}`)}

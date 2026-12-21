@@ -251,6 +251,10 @@ export const en: Messages = {
       periodEmpty: 'Pluggy listed no transactions on these days.',
       skipped_one: '{{count}} transaction with a zero amount was left out.',
       skipped_other: '{{count}} transactions with a zero amount were left out.',
+      unconverted_one:
+        '{{count}} purchase in another currency was left out: Pluggy does not have its amount in reais yet.',
+      unconverted_other:
+        '{{count}} purchases in another currency were left out: Pluggy does not have their amounts in reais yet.',
       counts: {
         new_one: '{{count}} new',
         new_other: '{{count}} new',
