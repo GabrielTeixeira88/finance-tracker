@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type {
+  AccountType,
   Currency,
   Import,
   ImportFileInput,
@@ -12,6 +13,7 @@ import { transaction as atomically } from '../db/transaction.ts';
 import { AppError, invalidInput } from '../errors.ts';
 import { insertTransaction, type Provenance } from '../transactions/repository.ts';
 import { insertTransfer } from '../transfers/repository.ts';
+import { isBillPayment } from './bill-payment.ts';
 import { matchRows } from './matching.ts';
 import { type BankFile, readBankFile } from './read-file.ts';
 import { type Statement, StatementError, type StatementRow } from './statement.ts';
@@ -63,11 +65,12 @@ export function previewRows(
   accountId: string,
   format: ImportSource,
   statement: Pick<Statement, 'skipped'> & {
-    rows: (StatementRow & { pending?: boolean })[];
+    rows: (StatementRow & { pending?: boolean; billPayment?: boolean })[];
     unconverted?: number;
   },
 ): ImportPreview {
   const matches = matchRows(db, accountId, format, statement.rows);
+  const isPayment = billPayments(db, accountId);
   return {
     format,
     rows: statement.rows.map((row, index) => ({
@@ -77,12 +80,29 @@ export function previewRows(
       description: row.description,
       externalId: row.externalId,
       pending: row.pending ?? false,
+      billPayment: isPayment(row),
       status: matches[index]?.status ?? 'new',
       match: matches[index]?.match ?? null,
     })),
     skipped: statement.skipped,
     unconverted: statement.unconverted ?? 0,
   };
+}
+
+/**
+ * Tells which of the account's rows look like a card's bill being paid. Without a card in the
+ * app, paying one from another account is the only record of that spending, so it stays an
+ * expense.
+ */
+function billPayments(db: DatabaseSync, accountId: string) {
+  const { type, cards } = db
+    .prepare(
+      `SELECT type, (SELECT count(*) FROM account WHERE type = 'credit_card' AND archived = 0)
+         AS cards
+       FROM account WHERE id = ?`,
+    )
+    .get(accountId) as { type: AccountType; cards: bigint };
+  return (row: StatementRow & { billPayment?: boolean }) => cards > 0n && isBillPayment(row, type);
 }
 
 /**

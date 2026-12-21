@@ -10,7 +10,7 @@ import {
   Money,
   type SyncPreviewInput,
 } from '@finance-tracker/core';
-import { Clock, CopyCheck, type LucideIcon, TriangleAlert } from 'lucide-react';
+import { Clock, CopyCheck, CreditCard, type LucideIcon, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/error-message.ts';
@@ -41,10 +41,19 @@ const PENDING_MARK = {
     'bg-sky-50 text-sky-800 ring-1 ring-sky-200 ring-inset dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-900',
 };
 
+/** The mark for a row that looks like a credit card's bill being paid. */
+const BILL_PAYMENT_MARK = {
+  icon: CreditCard,
+  className: 'bg-paper-200 text-paper-800 dark:bg-paper-800 dark:text-paper-200',
+};
+
 const CHECKBOX_CLASS = 'size-4 shrink-0 accent-accent-600 dark:accent-accent-500';
 
 const ROW_SELECT_CLASS =
-  'block max-w-full rounded-md border border-paper-300 bg-paper-50 py-1 pl-2 text-sm shadow-sm focus:border-accent-500 focus:outline-2 focus:outline-accent-500/30 dark:border-paper-700 dark:bg-paper-900';
+  'block max-w-full rounded-md border border-paper-300 bg-paper-50 py-1 pl-2 text-sm shadow-sm focus:border-accent-500 focus:outline-2 focus:outline-accent-500/30 aria-invalid:border-red-600 dark:border-paper-700 dark:bg-paper-900 dark:aria-invalid:border-red-400';
+
+/** Recording a row as income or an expense, by its sign, rather than as a transfer. */
+const BY_SIGN = 'by-sign';
 
 /** Where the previewed rows came from, which importing them sends again. */
 export type PreviewSource =
@@ -65,7 +74,8 @@ interface ImportPreviewSectionProps {
  * What importing the rows would do: a summary, then each row with its status and a box to mark
  * it for importing. New rows start marked; possible duplicates and pending rows unmarked; and
  * rows already imported cannot be marked. A marked row becomes income or an expense by its
- * sign, unless it is made a transfer with another account.
+ * sign, unless it is made a transfer with another account. A card's bill being paid has no such
+ * default, since either would count the card's purchases twice: the person has to choose.
  */
 export function ImportPreviewSection({
   source,
@@ -84,20 +94,27 @@ export function ImportPreviewSection({
         preview.rows.filter((row) => row.status === 'new' && !row.pending).map((row) => row.index),
       ),
   );
-  // The other account of each row made a transfer.
-  const [transfers, setTransfers] = useState<ReadonlyMap<number, string>>(new Map());
+  // How each row was chosen to be recorded: by its sign, or the other account of a transfer.
+  const [choices, setChoices] = useState<ReadonlyMap<number, string>>(new Map());
+  const [asked, setAsked] = useState(false);
+  const choiceOf = (row: ImportPreviewRow) =>
+    choices.get(row.index) ?? (row.billPayment ? '' : BY_SIGN);
+  const selectId = (row: ImportPreviewRow) => `${headingId}-row-${row.index}`;
   const others = accounts.filter((item) => item.id !== account.id);
   const createImport = useCreateImport();
   const createSync = useCreateSync();
   const create = source.kind === 'file' ? createImport : createSync;
   const fromFile = source.kind === 'file';
   const importable = preview.rows.filter((row) => row.status !== 'duplicate');
+  // Bill payments about to be imported without saying which account is on the other side.
+  const undecided = importable.filter((row) => chosen.has(row.index) && choiceOf(row) === '');
   // What each mark that needs a second look means, for those the rows have.
   const notes = [
     ...(['duplicate', 'possible_duplicate'] as const).filter((status) =>
       preview.rows.some((row) => row.status === status),
     ),
     ...(preview.rows.some((row) => row.pending) ? (['pending'] as const) : []),
+    ...(importable.some((row) => row.billPayment) ? (['billPayment'] as const) : []),
   ];
   const day = (value: string) => formatShortDay(value, i18n.language);
 
@@ -112,32 +129,26 @@ export function ImportPreviewSection({
     });
   }
 
-  function setTransfer(index: number, accountId: string) {
-    setTransfers((current) => {
-      const next = new Map(current);
-      if (accountId) next.set(index, accountId);
-      else next.delete(index);
-      return next;
-    });
-  }
-
   function submit() {
+    const [first] = undecided;
+    if (first) {
+      setAsked(true);
+      document.getElementById(selectId(first))?.focus();
+      return;
+    }
     const rows = importable.filter((row) => chosen.has(row.index));
-    const transfer = (index: number) => {
-      const transferAccountId = transfers.get(index);
-      return transferAccountId ? { transferAccountId } : {};
+    const transfer = (row: ImportPreviewRow) => {
+      const choice = choiceOf(row);
+      return choice === BY_SIGN ? {} : { transferAccountId: choice };
     };
     if (source.kind === 'file') {
-      const choices = rows.map(({ index }) => ({ index, ...transfer(index) }));
-      createImport.mutate({ ...source.file, rows: choices }, { onSuccess: onImported });
+      const picked = rows.map((row) => ({ index: row.index, ...transfer(row) }));
+      createImport.mutate({ ...source.file, rows: picked }, { onSuccess: onImported });
       return;
     }
     // Pluggy's list can change, so its rows are chosen by Pluggy's id rather than position.
-    const choices = rows.map(({ index, externalId }) => ({
-      externalId: externalId ?? '',
-      ...transfer(index),
-    }));
-    createSync.mutate({ ...source.range, rows: choices }, { onSuccess: onImported });
+    const picked = rows.map((row) => ({ externalId: row.externalId ?? '', ...transfer(row) }));
+    createSync.mutate({ ...source.range, rows: picked }, { onSuccess: onImported });
   }
 
   return (
@@ -210,8 +221,12 @@ export function ImportPreviewSection({
                 checked={chosen.has(row.index)}
                 onToggle={() => toggle(row.index)}
                 others={others}
-                transferAccountId={transfers.get(row.index) ?? ''}
-                onTransferChange={(accountId) => setTransfer(row.index, accountId)}
+                selectId={selectId(row)}
+                choice={choiceOf(row)}
+                missing={asked && choiceOf(row) === ''}
+                onChoose={(choice) =>
+                  setChoices((current) => new Map(current).set(row.index, choice))
+                }
               />
             ))}
           </ul>
@@ -232,7 +247,11 @@ export function ImportPreviewSection({
                 ? t('imports.preview.import')
                 : t('imports.preview.submit', { count: chosen.size })}
           </Button>
-          {create.error ? (
+          {asked && undecided.length > 0 ? (
+            <p role="alert" className="text-red-700 text-sm dark:text-red-400">
+              {t('imports.preview.billPaymentMissing', { count: undecided.length })}
+            </p>
+          ) : create.error ? (
             <p role="alert" className="text-red-700 text-sm dark:text-red-400">
               {errorMessage(create.error, t)}
             </p>
@@ -301,9 +320,12 @@ interface PreviewRowProps {
   onToggle: () => void;
   /** The accounts the row can be a transfer with. */
   others: Account[];
-  /** The account chosen, or empty for income or an expense. */
-  transferAccountId: string;
-  onTransferChange: (accountId: string) => void;
+  selectId: string;
+  /** `BY_SIGN`, the other account of a transfer, or empty while a bill payment has neither. */
+  choice: string;
+  /** Whether importing was tried without this row's choice. */
+  missing: boolean;
+  onChoose: (choice: string) => void;
 }
 
 function PreviewRow({
@@ -311,8 +333,10 @@ function PreviewRow({
   checked,
   onToggle,
   others,
-  transferAccountId,
-  onTransferChange,
+  selectId,
+  choice,
+  missing,
+  onChoose,
 }: PreviewRowProps) {
   const { t, i18n } = useTranslation();
   const money = Money.fromJSON(row.amount);
@@ -321,6 +345,9 @@ function PreviewRow({
   const imported = row.status === 'duplicate';
   const leaving = money.isNegative();
   const description = row.description || t('imports.preview.noDescription');
+  const bySign = (
+    <option value={BY_SIGN}>{t(`transactions.kinds.${leaving ? 'expense' : 'income'}`)}</option>
+  );
 
   return (
     <li>
@@ -351,6 +378,9 @@ function PreviewRow({
                 </span>
               )}
               {row.pending && <Badge {...PENDING_MARK} label={t('imports.preview.pending')} />}
+              {row.billPayment && !imported && (
+                <Badge {...BILL_PAYMENT_MARK} label={t('imports.preview.billPayment')} />
+              )}
             </span>
           </span>
           <span
@@ -361,16 +391,24 @@ function PreviewRow({
         </span>
       </label>
       {/* Outside the label, which would otherwise take the select as its own. */}
-      {checked && !imported && others.length > 0 && (
+      {checked && !imported && (others.length > 0 || row.billPayment) && (
         // Lined up with the description, past the box.
         <div className="pr-4 pb-3 pl-11">
           <select
-            value={transferAccountId}
-            onChange={(event) => onTransferChange(event.target.value)}
+            id={selectId}
+            value={choice}
+            onChange={(event) => onChoose(event.target.value)}
             aria-label={t('imports.preview.postAs', { description })}
+            aria-invalid={missing || undefined}
             className={ROW_SELECT_CLASS}
           >
-            <option value="">{t(`transactions.kinds.${leaving ? 'expense' : 'income'}`)}</option>
+            {row.billPayment ? (
+              <option value="" disabled>
+                {t(`imports.preview.${leaving ? 'chooseCard' : 'choosePayer'}`)}
+              </option>
+            ) : (
+              bySign
+            )}
             {others.map((other) => (
               <option key={other.id} value={other.id}>
                 {leaving
@@ -378,6 +416,7 @@ function PreviewRow({
                   : t('imports.preview.transferFrom', { account: other.name })}
               </option>
             ))}
+            {row.billPayment && bySign}
           </select>
         </div>
       )}

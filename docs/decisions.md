@@ -215,6 +215,10 @@ _2026-12-08_
   another account, such as a credit card bill paid from a checking account, so it is not
   counted as income or spending. Nothing is guessed: categories and transfers are the
   person's choices.
+- **A bill payment has to be decided.** A row that looks like a card's bill being paid, by its
+  description or because Pluggy says so, has no default: the preview asks for the account on the
+  other side before importing it. Income or an expense can still be chosen, such as for a phone
+  bill that reads the same.
 - **File contents are never logged.** Errors say which row is wrong and why, never what it
   contains.
 

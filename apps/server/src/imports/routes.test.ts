@@ -116,6 +116,7 @@ describe('POST /api/imports/preview', () => {
       description: 'Compra no débito - Padaria Pão Doce',
       externalId: 'synthetic-checking-0001',
       pending: false,
+      billPayment: false,
       status: 'new',
       match: null,
     });
@@ -280,6 +281,21 @@ describe('POST /api/imports/preview', () => {
     const { body } = await preview(ofx(row('20261207', '-80.00', 'a')));
 
     expect(body.rows[0]?.match).toEqual({ id: typed.id, date: '2026-12-04' });
+  });
+
+  it("marks a card's bill being paid, from the card or from the account that paid", async () => {
+    const { post, preview } = await setup();
+    const payments = async (content: string, accountId?: string) =>
+      (await preview(content, accountId)).body.rows
+        .filter((item) => item.billPayment)
+        .map((item) => item.description);
+
+    // Without a card in the app, the payment is the only record of that spending.
+    expect(await payments(checking)).toEqual([]);
+
+    const card = await post<Account>('/accounts', { name: 'Cartão', type: 'credit_card' });
+    expect(await payments(checking)).toEqual(['Pagamento de fatura']);
+    expect(await payments(fixture('card-xml.ofx'), card.id)).toEqual(['Pagamento recebido']);
   });
 
   it('saves nothing', async () => {

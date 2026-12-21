@@ -280,11 +280,18 @@ export const ptBR = {
         possible_duplicate:
           'Possíveis duplicatas têm o valor de uma transação que a conta já tem, no mesmo dia ou perto dele. Elas começam desmarcadas: marque as que forem mesmo outras transações.',
         pending: 'Pendentes ainda podem mudar de valor no banco, por isso começam desmarcadas.',
+        billPayment: 'Pagamento de fatura não é receita nem despesa: escolha a outra conta.',
       },
       // The day of the transaction a possible duplicate looks like, when it is not the row's own.
       matchDay: 'igual à de {{day}}',
       // Marks a row the bank hasn't settled yet.
       pending: 'Pendente',
+      // Marks a card's bill being paid, which asks for the account on the other side.
+      billPayment: 'Pagamento de fatura',
+      choosePayer: 'Escolha a conta que pagou',
+      chooseCard: 'Escolha o cartão',
+      billPaymentMissing_one: 'Escolha a outra conta do pagamento de fatura.',
+      billPaymentMissing_other: 'Escolha a outra conta dos {{count}} pagamentos de fatura.',
       noDescription: 'Sem descrição',
       nothingNew: 'Todas as transações do arquivo já estão na conta.',
       periodNothingNew: 'Todas as transações desses dias já estão na conta.',

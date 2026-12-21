@@ -153,6 +153,7 @@ describe('createPluggyClient', () => {
         currency: 'BRL',
         amountInAccountCurrency: null,
         pending: false,
+        billPayment: false,
       },
       {
         id: '00000000-0000-4000-8000-00000000c002',
@@ -162,6 +163,7 @@ describe('createPluggyClient', () => {
         currency: 'BRL',
         amountInAccountCurrency: null,
         pending: false,
+        billPayment: false,
       },
       {
         id: '00000000-0000-4000-8000-00000000c003',
@@ -171,6 +173,7 @@ describe('createPluggyClient', () => {
         currency: 'BRL',
         amountInAccountCurrency: null,
         pending: false,
+        billPayment: false,
       },
       {
         id: '00000000-0000-4000-8000-00000000c004',
@@ -180,6 +183,7 @@ describe('createPluggyClient', () => {
         currency: 'BRL',
         amountInAccountCurrency: null,
         pending: true,
+        billPayment: false,
       },
     ]);
     const queries = pluggy.calls.filter((call) => call.path === '/v2/transactions');
@@ -216,7 +220,7 @@ describe('createPluggyClient', () => {
     ]);
   });
 
-  it('keeps card amounts signed as Pluggy sends them', async () => {
+  it('keeps card amounts signed as Pluggy sends them, and knows a bill payment', async () => {
     const pluggy = fakePluggy({ 'GET /v2/transactions': json(fixture('transactions-card.json')) });
     const client = createPluggyClient(credentials, { fetch: pluggy.fetch });
 
@@ -225,11 +229,13 @@ describe('createPluggyClient', () => {
       to: '2026-12-08',
     });
 
-    expect(transactions.map(({ amount, pending }) => [amount, pending])).toEqual([
-      ['75.0', false],
-      ['-150.0', false],
-      ['89.9', true],
-      ['20.0', false],
+    expect(
+      transactions.map(({ amount, pending, billPayment }) => [amount, pending, billPayment]),
+    ).toEqual([
+      ['75.0', false, false],
+      ['-150.0', false, true],
+      ['89.9', true, false],
+      ['20.0', false, false],
     ]);
   });
 
