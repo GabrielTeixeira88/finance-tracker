@@ -10,7 +10,14 @@ import {
   Money,
   type SyncPreviewInput,
 } from '@finance-tracker/core';
-import { Clock, CopyCheck, CreditCard, type LucideIcon, TriangleAlert } from 'lucide-react';
+import {
+  Clock,
+  CopyCheck,
+  CreditCard,
+  type LucideIcon,
+  RefreshCw,
+  TriangleAlert,
+} from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/error-message.ts';
@@ -23,6 +30,11 @@ const STATUS_MARKS: Record<
   Exclude<ImportRowStatus, 'new'>,
   { icon: LucideIcon; className: string }
 > = {
+  changed: {
+    icon: RefreshCw,
+    className:
+      'bg-amber-50 text-amber-800 ring-1 ring-amber-200 ring-inset dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900',
+  },
   duplicate: {
     icon: CopyCheck,
     className: 'bg-paper-100 text-paper-700 dark:bg-paper-800 dark:text-paper-300',
@@ -72,8 +84,8 @@ interface ImportPreviewSectionProps {
 
 /**
  * What importing the rows would do: a summary, then each row with its status and a box to mark
- * it for importing. New rows start marked; possible duplicates and pending rows unmarked; and
- * rows already imported cannot be marked. A marked row becomes income or an expense by its
+ * it for importing. New rows start marked; possible duplicates, pending rows and new amounts
+ * for transactions already imported unmarked; and rows already imported cannot be marked. A marked row becomes income or an expense by its
  * sign, unless it is made a transfer with another account. A card's bill being paid has no such
  * default, since either would count the card's purchases twice: the person has to choose.
  */
@@ -98,7 +110,7 @@ export function ImportPreviewSection({
   const [choices, setChoices] = useState<ReadonlyMap<number, string>>(new Map());
   const [asked, setAsked] = useState(false);
   const choiceOf = (row: ImportPreviewRow) =>
-    choices.get(row.index) ?? (row.billPayment ? '' : BY_SIGN);
+    choices.get(row.index) ?? (asksForAccount(row) ? '' : BY_SIGN);
   const selectId = (row: ImportPreviewRow) => `${headingId}-row-${row.index}`;
   const others = accounts.filter((item) => item.id !== account.id);
   const createImport = useCreateImport();
@@ -110,13 +122,17 @@ export function ImportPreviewSection({
   const undecided = importable.filter((row) => chosen.has(row.index) && choiceOf(row) === '');
   // What each mark that needs a second look means, for those the rows have.
   const notes = [
-    ...(['duplicate', 'possible_duplicate'] as const).filter((status) =>
+    ...(['changed', 'duplicate', 'possible_duplicate'] as const).filter((status) =>
       preview.rows.some((row) => row.status === status),
     ),
     ...(preview.rows.some((row) => row.pending) ? (['pending'] as const) : []),
-    ...(importable.some((row) => row.billPayment) ? (['billPayment'] as const) : []),
+    ...(importable.some(asksForAccount) ? (['billPayment'] as const) : []),
   ];
   const day = (value: string) => formatShortDay(value, i18n.language);
+  const updating = importable.filter(
+    (row) => row.status === 'changed' && chosen.has(row.index),
+  ).length;
+  const creating = chosen.size - updating;
 
   // The form that was focused is gone; reading goes on from the preview's heading.
   useEffect(() => headingRef.current?.focus(), []);
@@ -245,7 +261,14 @@ export function ImportPreviewSection({
               ? t('imports.preview.importing')
               : chosen.size === 0
                 ? t('imports.preview.import')
-                : t('imports.preview.submit', { count: chosen.size })}
+                : creating === 0
+                  ? t('imports.preview.update', { count: updating })
+                  : [
+                      t('imports.preview.submit', { count: creating }),
+                      updating > 0 && t('imports.preview.andUpdate', { count: updating }),
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
           </Button>
           {asked && undecided.length > 0 ? (
             <p role="alert" className="text-red-700 text-sm dark:text-red-400">
@@ -267,6 +290,10 @@ export function ImportPreviewSection({
     </section>
   );
 }
+
+/** Whether a row is a bill payment to import, which needs the account on the other side. */
+const asksForAccount = (row: ImportPreviewRow) =>
+  row.billPayment && (row.status === 'new' || row.status === 'possible_duplicate');
 
 /** "6 transações no arquivo: 4 novas, 1 já importada e 1 possível duplicata." */
 function Summary({ rows, fromFile }: { rows: ImportPreviewRow[]; fromFile: boolean }) {
@@ -344,6 +371,9 @@ function PreviewRow({
   const mark = row.status === 'new' ? null : STATUS_MARKS[row.status];
   const imported = row.status === 'duplicate';
   const leaving = money.isNegative();
+  // One already imported stays what it is: only its amount can change.
+  const canChoose =
+    asksForAccount(row) || (others.length > 0 && !imported && row.status !== 'changed');
   const description = row.description || t('imports.preview.noDescription');
   const bySign = (
     <option value={BY_SIGN}>{t(`transactions.kinds.${leaving ? 'expense' : 'income'}`)}</option>
@@ -370,6 +400,13 @@ function PreviewRow({
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-paper-600 dark:text-paper-400">
               <span>{formatShortDay(row.date, i18n.language)}</span>
               {mark && <Badge {...mark} label={t(`imports.preview.statuses.${row.status}`)} />}
+              {row.status === 'changed' && row.match && (
+                <span>
+                  {t('imports.preview.matchAmount', {
+                    amount: formatMoney(Money.fromJSON(row.match.amount), i18n.language),
+                  })}
+                </span>
+              )}
               {row.status === 'possible_duplicate' && row.match && row.match.date !== row.date && (
                 <span>
                   {t('imports.preview.matchDay', {
@@ -378,7 +415,7 @@ function PreviewRow({
                 </span>
               )}
               {row.pending && <Badge {...PENDING_MARK} label={t('imports.preview.pending')} />}
-              {row.billPayment && !imported && (
+              {asksForAccount(row) && (
                 <Badge {...BILL_PAYMENT_MARK} label={t('imports.preview.billPayment')} />
               )}
             </span>
@@ -391,7 +428,7 @@ function PreviewRow({
         </span>
       </label>
       {/* Outside the label, which would otherwise take the select as its own. */}
-      {checked && !imported && (others.length > 0 || row.billPayment) && (
+      {checked && canChoose && (
         // Lined up with the description, past the box.
         <div className="pr-4 pb-3 pl-11">
           <select
@@ -402,7 +439,7 @@ function PreviewRow({
             aria-invalid={missing || undefined}
             className={ROW_SELECT_CLASS}
           >
-            {row.billPayment ? (
+            {asksForAccount(row) ? (
               <option value="" disabled>
                 {t(`imports.preview.${leaving ? 'chooseCard' : 'choosePayer'}`)}
               </option>
@@ -416,7 +453,7 @@ function PreviewRow({
                   : t('imports.preview.transferFrom', { account: other.name })}
               </option>
             ))}
-            {row.billPayment && bySign}
+            {asksForAccount(row) && bySign}
           </select>
         </div>
       )}

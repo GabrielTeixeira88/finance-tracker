@@ -147,6 +147,53 @@ describe('syncing with Pluggy on the Import page', () => {
     ).toBeDefined();
   });
 
+  it('offers the new amount of a purchase imported while pending', async () => {
+    const { client, fake } = fakePluggy();
+    const { api, user } = await previewCardNovember(client);
+    await user.click(screen.getByRole('checkbox', { name: /^Streaming/ }));
+    await user.click(screen.getByRole('button', { name: 'Importar 2 transações' }));
+    await user.click(await screen.findByRole('button', { name: 'Sincronizar outros dias' }));
+    fake.data.transactions['pluggy-card'] = (fake.data.transactions['pluggy-card'] ?? []).map(
+      (item) => (item.id === 'c-2' ? { ...item, amount: '52.30', pending: false } : item),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Ver prévia' }));
+    await screen.findByRole('region', { name: 'Prévia' });
+
+    // It starts unmarked, since the amount may have been changed in the app on purpose.
+    expect(rows()[1]).toEqual([
+      'Streaming28 de nov. de 2026Valor mudouna conta: -R$ 39,90-R$ 52,30',
+      false,
+    ]);
+    expect(
+      screen.getByText('2 transações nesses dias: 1 com outro valor e 1 já importada.'),
+    ).toBeDefined();
+    await user.click(screen.getByRole('checkbox', { name: /^Streaming/ }));
+    // It stays what it is, so there is nothing else to choose.
+    expect(screen.queryByRole('combobox')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Atualizar 1 valor' }));
+
+    expect(await screen.findByRole('heading', { name: '1 valor atualizado' })).toBeDefined();
+    const { items } = await api.transactions.list();
+    expect(items.map((item) => item.amount.amount)).toEqual(['-52.30', '-89.90']);
+  });
+
+  it('says how many it imports and how many it updates', async () => {
+    const { client, fake } = fakePluggy();
+    const { user } = await previewCardNovember(client);
+    await user.click(screen.getByRole('button', { name: 'Importar 1 transação' }));
+    await user.click(await screen.findByRole('button', { name: 'Sincronizar outros dias' }));
+    fake.data.transactions['pluggy-card'] = (fake.data.transactions['pluggy-card'] ?? []).map(
+      (item) => (item.id === 'c-1' ? { ...item, amount: '80.00' } : item),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Ver prévia' }));
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Marcar todas' }));
+    await user.click(screen.getByRole('button', { name: 'Importar 1 transação e atualizar 1' }));
+
+    expect(await screen.findByRole('heading', { name: '1 transação importada' })).toBeDefined();
+    expect(screen.getByText('1 valor atualizado')).toBeDefined();
+  });
+
   it('says when Pluggy no longer lists a marked transaction, importing nothing', async () => {
     const { client, fake } = fakePluggy();
     const { api, user } = await previewCardNovember(client);

@@ -264,6 +264,8 @@ export const ptBR = {
       counts: {
         new_one: '{{count}} nova',
         new_other: '{{count}} novas',
+        changed_one: '{{count}} com outro valor',
+        changed_other: '{{count}} com outro valor',
         duplicate_one: '{{count}} já importada',
         duplicate_other: '{{count}} já importadas',
         possible_duplicate_one: '{{count}} possível duplicata',
@@ -271,10 +273,12 @@ export const ptBR = {
       },
       statuses: {
         new: 'Nova',
+        changed: 'Valor mudou',
         duplicate: 'Já importada',
         possible_duplicate: 'Possível duplicata',
       },
       statusNotes: {
+        changed: 'Valor mudou no banco depois de importadas: marque para atualizar.',
         duplicate:
           'Já importadas estão na conta com o mesmo código do banco e não podem ser importadas de novo.',
         possible_duplicate:
@@ -282,6 +286,8 @@ export const ptBR = {
         pending: 'Pendentes ainda podem mudar de valor no banco, por isso começam desmarcadas.',
         billPayment: 'Pagamento de fatura não é receita nem despesa: escolha a outra conta.',
       },
+      // What the account has for a transaction whose amount changed at the bank.
+      matchAmount: 'na conta: {{amount}}',
       // The day of the transaction a possible duplicate looks like, when it is not the row's own.
       matchDay: 'igual à de {{day}}',
       // Marks a row the bank hasn't settled yet.
@@ -304,12 +310,18 @@ export const ptBR = {
       import: 'Importar',
       submit_one: 'Importar {{count}} transação',
       submit_other: 'Importar {{count}} transações',
+      // Follows the button's text above when it also updates amounts: "… e atualizar 1".
+      andUpdate: 'e atualizar {{count}}',
+      update_one: 'Atualizar {{count}} valor',
+      update_other: 'Atualizar {{count}} valores',
       noneChosen: 'Marque as transações que quer importar.',
       importing: 'Importando…',
     },
     done: {
       title_one: '{{count}} transação importada',
       title_other: '{{count}} transações importadas',
+      updated_one: '{{count}} valor atualizado',
+      updated_other: '{{count}} valores atualizados',
       description:
         'Estão em {{account}}, sem categoria. Dá para escolher as categorias em Transações.',
       seeTransactions: 'Ver transações',
