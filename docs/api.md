@@ -351,7 +351,7 @@ recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one
       "externalId": "6a1f0c2e-0001",
       "pending": false,
       "status": "new",
-      "matchId": null
+      "match": null
     }
   ],
   "skipped": 0
@@ -364,10 +364,11 @@ recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one
   are never pending; rows from Pluggy can be.
 - `status` says what importing the row would do:
   - `new`: the account doesn't have it yet.
-  - `duplicate`: a transaction of the account already has its bank id (`matchId`). It cannot be
-    imported again.
-  - `possible_duplicate`: a transaction of the account (`matchId`) has the same day and amount,
-    and the two don't have different bank ids. The person decides.
+  - `duplicate`: a transaction of the account already has its bank id. It cannot be imported
+    again.
+  - `possible_duplicate`: a transaction of the account has the same amount on the same day, or at
+    most 3 days apart when it didn't come from the same source. The person decides.
+- `match` is that transaction's `id` and `date`, or `null` for a new row.
 - Each existing transaction matches at most one row. Opening balances never match.
 - `skipped` counts rows left out because their amount is zero.
 - The account must exist, be active and have the file's currency. A file that can't be read is

@@ -323,6 +323,31 @@ describe('ImportPage: importing', () => {
     expect(await nubankAmounts(api)).toHaveLength(4);
   });
 
+  it('says which day a possible duplicate is from when it is another one', async () => {
+    const { user } = await renderApp('/import', {
+      seed: async (api) => {
+        await seedAccounts(api);
+        const [nubank] = (await api.accounts.list()).filter((item) => item.name === 'Nubank');
+        await api.transactions.create({
+          accountId: nubank?.id ?? '',
+          kind: 'expense',
+          date: '2026-11-01',
+          amount: brl('-45.90'),
+        });
+      },
+    });
+
+    await previewStatement(user);
+
+    expect(rows()?.map((text) => /igual à de .*?2026/.exec(text ?? '')?.[0])).toEqual([
+      'igual à de 1 de nov. de 2026',
+      undefined,
+      // The purchase of the same day needs no day.
+      undefined,
+    ]);
+    expect(boxes()[0]).toEqual({ checked: false, disabled: false });
+  });
+
   it('shows imported rows as already imported in a later preview', async () => {
     const { user } = await renderApp('/import', { seed: seedAccounts });
     let preview = await previewStatement(user);

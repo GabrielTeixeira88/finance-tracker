@@ -37,9 +37,17 @@ export const createImportInput = importFileInput
  * What importing a row would do:
  * - `new`: it is not in the account yet.
  * - `duplicate`: a transaction already has its bank id, so it cannot be imported again.
- * - `possible_duplicate`: a transaction has the same day and amount; the person decides.
+ * - `possible_duplicate`: a transaction has the same amount on the same day, or a few days apart
+ *   when it came from elsewhere; the person decides.
  */
 export const IMPORT_ROW_STATUSES = ['new', 'duplicate', 'possible_duplicate'] as const;
+
+/** The transaction of the account that a row matches. */
+export interface ImportMatch {
+  id: string;
+  /** Its day, which can differ from the row's: each source can date it differently. */
+  date: string;
+}
 
 export interface ImportPreviewRow {
   /** The row's position among the rows read, from 0. Importing refers to rows by it. */
@@ -55,7 +63,7 @@ export interface ImportPreviewRow {
   pending: boolean;
   status: ImportRowStatus;
   /** The existing transaction it matches, for a duplicate or a possible duplicate. */
-  matchId: string | null;
+  match: ImportMatch | null;
 }
 
 export interface ImportPreview {

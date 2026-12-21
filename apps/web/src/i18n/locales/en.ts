@@ -268,9 +268,10 @@ export const en: Messages = {
         duplicate:
           'Already imported ones are in the account with the same bank code and cannot be imported again.',
         possible_duplicate:
-          'Possible duplicates have the same day and amount as a transaction the account already has. They start unmarked: mark the ones that really are other transactions.',
+          'Possible duplicates have the amount of a transaction the account already has, on the same day or close to it. They start unmarked: mark the ones that really are other transactions.',
         pending: 'Pending ones can still change at the bank, so they start unmarked.',
       },
+      matchDay: 'same as {{day}}',
       // Marks a row the bank hasn't settled yet.
       pending: 'Pending',
       noDescription: 'No description',

@@ -205,8 +205,10 @@ _2026-12-08_
   duplicate and cannot be imported twice.
 - **Other likely duplicates are the person's call.** A row without a known id that has the same
   account, day and amount as an existing transaction is a possible duplicate: shown, left
-  unselected, and imported only if the person chooses it. Each existing transaction matches at
-  most one row.
+  unselected, and imported only if the person chooses it. Its own id doesn't rule that out:
+  Pluggy and a bank's files number the same transaction differently. A transaction from another
+  source, such as one typed in or the other side of a transfer, also matches up to 3 days apart,
+  since each side can date it differently. Each existing transaction matches at most one row.
 - **Every import is recorded,** with its account, file format, file name and time, and the
   transactions it created point to it.
 - **Rows become income or expenses by their sign.** A row can instead become a transfer with

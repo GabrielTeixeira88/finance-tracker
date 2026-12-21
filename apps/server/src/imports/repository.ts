@@ -64,7 +64,7 @@ export function previewRows(
   format: ImportSource,
   statement: Pick<Statement, 'skipped'> & { rows: (StatementRow & { pending?: boolean })[] },
 ): ImportPreview {
-  const matches = matchRows(db, accountId, statement.rows);
+  const matches = matchRows(db, accountId, format, statement.rows);
   return {
     format,
     rows: statement.rows.map((row, index) => ({
@@ -75,7 +75,7 @@ export function previewRows(
       externalId: row.externalId,
       pending: row.pending ?? false,
       status: matches[index]?.status ?? 'new',
-      matchId: matches[index]?.matchId ?? null,
+      match: matches[index]?.match ?? null,
     })),
     skipped: statement.skipped,
   };
@@ -97,7 +97,7 @@ export function createImport(db: DatabaseSync, input: NewImport, now = new Date(
         : [{ path: ['rows', position, 'index'], message: 'The file has no such row' }],
     );
     checkTransfers(accountId, input.rows, missing);
-    refuseImported(db, accountId, rows, input.rows, 'index');
+    refuseImported(db, accountId, file.format, rows, input.rows, 'index');
     return saveImport(
       db,
       { accountId, format: file.format, fileName, rows, choices: input.rows },
@@ -139,11 +139,12 @@ export function checkTransfers(
 export function refuseImported(
   db: DatabaseSync,
   accountId: string,
+  source: ImportSource,
   rows: StatementRow[],
   choices: ImportChoice[],
   key: 'index' | 'externalId',
 ): void {
-  const matches = matchRows(db, accountId, rows);
+  const matches = matchRows(db, accountId, source, rows);
   const imported = choices.findIndex(({ index }) => matches[index]?.status === 'duplicate');
   if (imported >= 0) {
     throw new AppError(409, 'already_imported', 'A chosen row is already in the account', [
