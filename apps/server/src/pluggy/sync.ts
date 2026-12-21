@@ -140,7 +140,7 @@ export async function createSync(
       index: positions.get(externalId) as number,
       transferAccountId,
     }));
-    refuseImported(db, accountId, rows, choices, 'externalId');
+    refuseImported(db, accountId, 'pluggy', rows, choices, 'externalId');
     const fileName = cleanDescription(account.name) || 'Pluggy';
     return saveImport(db, { accountId, format: 'pluggy', fileName, rows, choices }, now);
   });

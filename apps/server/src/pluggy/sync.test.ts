@@ -281,6 +281,58 @@ describe('POST /api/pluggy/sync', () => {
     ]);
   });
 
+  it('finds the other side of a transfer that the card dates a day later', async () => {
+    const { fake, sync, preview, nubank, card } = await setup();
+    await sync(nubank.id, [{ externalId: 'tx-bill', transferAccountId: card.id }]);
+    fake.data.transactions[CARD] = cardTransactions().map((item) =>
+      item.id === 'card-payment' ? { ...item, date: '2026-11-21T00:00:00.000Z' } : item,
+    );
+
+    const payment = (await preview(card.id)).body.rows[1];
+
+    expect([payment?.date, payment?.status, payment?.match?.date]).toEqual([
+      '2026-11-21',
+      'possible_duplicate',
+      '2026-11-20',
+    ]);
+  });
+
+  it('does not take what a bank file already brought in as new', async () => {
+    const { call, preview, nubank } = await setup();
+    const file = {
+      accountId: nubank.id,
+      fileName: 'extrato.ofx',
+      // The bank dates the bakery a day before Pluggy does.
+      content: `<OFX><STMTRS><CURDEF>BRL<BANKTRANLIST>
+        <STMTTRN><DTPOSTED>20261105<TRNAMT>5000.00<FITID>fit-1<MEMO>Salário</STMTTRN>
+        <STMTTRN><DTPOSTED>20261109<TRNAMT>-12.50<FITID>fit-2<MEMO>Padaria</STMTTRN>
+        </BANKTRANLIST></STMTRS></OFX>`,
+    };
+    const rows = [{ index: 0 }, { index: 1 }];
+    expect((await call('POST', '/imports', { ...file, rows })).status).toBe(201);
+
+    const { body } = await preview(nubank.id);
+
+    expect(body.rows.map((row) => [row.externalId, row.status])).toEqual([
+      ['tx-salary', 'possible_duplicate'],
+      ['tx-bakery', 'possible_duplicate'],
+      ['tx-bill', 'new'],
+      ['tx-late', 'new'],
+    ]);
+  });
+
+  it('notices a transaction Pluggy lists again under a new id', async () => {
+    const { fake, sync, preview, nubank } = await setup();
+    await sync(nubank.id, [{ externalId: 'tx-bakery' }]);
+    fake.data.transactions[CHECKING] = checkingTransactions().map((item) =>
+      item.id === 'tx-bakery' ? { ...item, id: 'tx-bakery-again' } : item,
+    );
+
+    const bakery = (await preview(nubank.id)).body.rows[1];
+
+    expect([bakery?.externalId, bakery?.status]).toEqual(['tx-bakery-again', 'possible_duplicate']);
+  });
+
   it('refuses a transaction Pluggy no longer lists, saving nothing', async () => {
     const { fake, sync, nubank, saved, imports } = await setup();
     fake.data.transactions[CHECKING] = checkingTransactions().filter(
