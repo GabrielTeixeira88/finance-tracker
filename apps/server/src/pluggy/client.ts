@@ -60,6 +60,8 @@ export interface PluggyTransaction {
   amountInAccountCurrency: string | null;
   /** Not settled yet: it may still change, such as a purchase on an open card bill. */
   pending: boolean;
+  /** Pluggy knows it as a credit card's bill being paid. */
+  billPayment: boolean;
 }
 
 export type PluggyErrorCode =
@@ -125,6 +127,7 @@ const transactionAnswer = z.object({
   currencyCode: z.string().nullish(),
   amountInAccountCurrency: exactAmount.nullish(),
   status: z.string().nullish(),
+  operationType: z.string().nullish(),
 });
 const transactionPageAnswer = z.object({
   results: z.array(transactionAnswer),
@@ -271,6 +274,7 @@ export function createPluggyClient(
             currency: transaction.currencyCode ?? null,
             amountInAccountCurrency: transaction.amountInAccountCurrency ?? null,
             pending: transaction.status === 'PENDING',
+            billPayment: transaction.operationType === 'PAGAMENTO_FATURA',
           });
         }
         // The next page is given as a query string; only its cursor is sent back.

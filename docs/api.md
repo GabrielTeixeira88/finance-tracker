@@ -350,6 +350,7 @@ recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one
       "description": "Compra no débito - Padaria",
       "externalId": "6a1f0c2e-0001",
       "pending": false,
+      "billPayment": false,
       "status": "new",
       "match": null
     }
@@ -363,6 +364,9 @@ recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one
 - `externalId` is the bank's own id for the row, such as an OFX `FITID`, or `null`.
 - `pending` says the bank hasn't settled the row yet, so its amount may change. Rows from a file
   are never pending; rows from Pluggy can be.
+- `billPayment` says the row looks like a credit card's bill being paid: money coming into a card
+  as a payment, or leaving another account for a card's bill when the app has a card. The person
+  is asked for the account on the other side, to import it as a transfer.
 - `status` says what importing the row would do:
   - `new`: the account doesn't have it yet.
   - `duplicate`: a transaction of the account already has its bank id. It cannot be imported

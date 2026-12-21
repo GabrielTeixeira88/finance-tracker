@@ -43,6 +43,7 @@ export function transactionDay(timestamp: string): string | null {
 export interface SyncedRow extends StatementRow {
   externalId: string;
   pending: boolean;
+  billPayment: boolean;
 }
 
 export interface SyncedStatement extends Statement {
@@ -122,6 +123,7 @@ export function pluggyStatement(
       description: cleanDescription(transaction.description),
       externalId: transaction.id,
       pending: transaction.pending,
+      billPayment: transaction.billPayment,
     });
   });
   // Oldest first, keeping Pluggy's order within a day.

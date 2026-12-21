@@ -83,6 +83,7 @@ export function fakeTransaction(
     currency: 'BRL',
     amountInAccountCurrency: null,
     pending: false,
+    billPayment: false,
     ...fields,
   };
 }

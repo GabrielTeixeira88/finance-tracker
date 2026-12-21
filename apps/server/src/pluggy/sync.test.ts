@@ -185,6 +185,21 @@ describe('POST /api/pluggy/sync/preview', () => {
     expect(saved(card.id)).toEqual([['2026-11-15', -108_460_000n, 'expense', 'usd']]);
   });
 
+  it('marks what Pluggy calls a bill payment, whatever its description', async () => {
+    const { fake, preview, card } = await setup();
+    fake.data.transactions[CARD] = cardTransactions().map((item) =>
+      item.id === 'card-payment' ? { ...item, description: 'Crédito', billPayment: true } : item,
+    );
+
+    const { body } = await preview(card.id);
+
+    expect(body.rows.map((row) => [row.externalId, row.billPayment])).toEqual([
+      ['card-buy', false],
+      ['card-payment', true],
+      ['card-pending', false],
+    ]);
+  });
+
   it('says which transactions are already in the account', async () => {
     const { preview, sync, nubank } = await setup();
     await sync(nubank.id, [{ externalId: 'tx-salary' }]);

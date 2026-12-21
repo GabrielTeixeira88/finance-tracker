@@ -61,6 +61,11 @@ export interface ImportPreviewRow {
   externalId: string | null;
   /** Still pending at the bank, so its amount may change. Rows from a file never are. */
   pending: boolean;
+  /**
+   * It looks like a credit card's bill being paid, which is a transfer between two accounts: as
+   * income or an expense it would be counted on top of the card's purchases.
+   */
+  billPayment: boolean;
   status: ImportRowStatus;
   /** The existing transaction it matches, for a duplicate or a possible duplicate. */
   match: ImportMatch | null;
