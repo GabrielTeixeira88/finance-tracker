@@ -47,5 +47,7 @@ handles it.
 - Meu Pluggy refreshes your data once a day. Syncing more often doesn't bring anything newer.
 - The authorization you give Meu Pluggy lasts one year. When it ends, the connection reports
   an error: repeat step 3 to renew it.
+- Purchases in another currency come in at their amount in reais. If Pluggy doesn't have it yet,
+  the preview says how many were left out: sync those days again later.
 - Credit card purchases on the open bill are pending until the bill closes. They show up marked
   as pending and start unchosen, because their amount can still change.

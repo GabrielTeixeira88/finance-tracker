@@ -150,6 +150,8 @@ describe('createPluggyClient', () => {
         date: '2026-11-03T00:00:00.000Z',
         description: 'Padaria Pão Doce',
         amount: '-45.9',
+        currency: 'BRL',
+        amountInAccountCurrency: null,
         pending: false,
       },
       {
@@ -157,6 +159,8 @@ describe('createPluggyClient', () => {
         date: '2026-11-05T13:12:44.000Z',
         description: 'Transferência recebida - Empresa Fictícia',
         amount: '6500',
+        currency: 'BRL',
+        amountInAccountCurrency: null,
         pending: false,
       },
       {
@@ -164,6 +168,8 @@ describe('createPluggyClient', () => {
         date: '2026-11-30T02:30:00.000Z',
         description: 'Rendimento',
         amount: '0.1',
+        currency: 'BRL',
+        amountInAccountCurrency: null,
         pending: false,
       },
       {
@@ -171,6 +177,8 @@ describe('createPluggyClient', () => {
         date: '2026-12-01T00:00:00.000Z',
         description: '',
         amount: '-1234567.89',
+        currency: 'BRL',
+        amountInAccountCurrency: null,
         pending: true,
       },
     ]);
@@ -221,6 +229,30 @@ describe('createPluggyClient', () => {
       ['75.0', false],
       ['-150.0', false],
       ['89.9', true],
+      ['20.0', false],
+    ]);
+  });
+
+  it("gives a foreign purchase's currency and its exact amount in the account's", async () => {
+    const pluggy = fakePluggy({ 'GET /v2/transactions': json(fixture('transactions-card.json')) });
+    const client = createPluggyClient(credentials, { fetch: pluggy.fetch });
+
+    const transactions = await client.listTransactions(CARD, {
+      from: '2026-11-01',
+      to: '2026-12-08',
+    });
+
+    expect(
+      transactions
+        .slice(2)
+        .map(({ amount, currency, amountInAccountCurrency }) => [
+          amount,
+          currency,
+          amountInAccountCurrency,
+        ]),
+    ).toEqual([
+      ['89.9', 'BRL', null],
+      ['20.0', 'USD', '108.46'],
     ]);
   });
 

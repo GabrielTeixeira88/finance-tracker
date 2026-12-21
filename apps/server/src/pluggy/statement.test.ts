@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { StatementError } from '../imports/statement.ts';
 import type { PluggyAccount, PluggyTransaction } from './client.ts';
+import { fakeTransaction } from './fake-client.ts';
 import { pluggyStatement, transactionDay } from './statement.ts';
 
 const checking: PluggyAccount = {
@@ -14,13 +15,11 @@ const checking: PluggyAccount = {
 const card: PluggyAccount = { ...checking, id: 'account-2', kind: 'credit_card' };
 
 function transaction(fields: Partial<PluggyTransaction> & { amount: string }): PluggyTransaction {
-  return {
+  return fakeTransaction({
     id: `t-${fields.amount}`,
     date: '2026-11-10T00:00:00.000Z',
-    description: 'Compra',
-    pending: false,
     ...fields,
-  };
+  });
 }
 
 /** Each row as [date, amount, description, id, pending]. */
@@ -119,6 +118,44 @@ describe('pluggyStatement', () => {
     expect(statement.rows).toHaveLength(1);
     expect(statement.skipped).toBe(2);
     expect(statement.currency).toBe('BRL');
+  });
+
+  it("takes a foreign purchase at its amount in the account's currency", () => {
+    const rows = rowsOf(card, [
+      transaction({ id: 'usd', amount: '20', currency: 'USD', amountInAccountCurrency: '108.46' }),
+      // Without a currency, the amount is in the account's.
+      transaction({ id: 'plain', amount: '20', currency: null }),
+    ]);
+
+    expect(rows.map((row) => [row[3], row[1]])).toEqual([
+      ['usd', '-108.46'],
+      ['plain', '-20.00'],
+    ]);
+  });
+
+  it.each([
+    ['108.4649', '-108.46'],
+    ['108.465', '-108.47'],
+    ['298.19000000000005', '-298.19'],
+    ['108', '-108.00'],
+    ['-0.995', '1.00'],
+  ])('rounds a converted amount of %s to the cent', (converted, amount) => {
+    const rows = rowsOf(card, [
+      transaction({ amount: '20', currency: 'USD', amountInAccountCurrency: converted }),
+    ]);
+
+    expect(rows[0]?.[1]).toBe(amount);
+  });
+
+  it('leaves out and counts foreign purchases Pluggy has not converted', () => {
+    const statement = pluggyStatement(card, [
+      transaction({ id: 'usd', amount: '20', currency: 'USD' }),
+      transaction({ id: 'brl', amount: '20' }),
+    ]);
+
+    expect(statement.rows.map((row) => row.externalId)).toEqual(['brl']);
+    expect(statement.unconverted).toBe(1);
+    expect(statement.skipped).toBe(0);
   });
 
   it('refuses an account in a currency the app does not support', () => {

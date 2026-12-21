@@ -256,6 +256,10 @@ export const ptBR = {
       periodEmpty: 'O Pluggy não listou transações nesses dias.',
       skipped_one: '{{count}} transação com valor zero ficou de fora.',
       skipped_other: '{{count}} transações com valor zero ficaram de fora.',
+      unconverted_one:
+        '{{count}} compra em outra moeda ficou de fora: o Pluggy ainda não tem o valor em reais.',
+      unconverted_other:
+        '{{count}} compras em outra moeda ficaram de fora: o Pluggy ainda não tem o valor em reais.',
       // Counts of each status; only those above zero are shown.
       counts: {
         new_one: '{{count}} nova',

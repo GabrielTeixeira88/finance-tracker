@@ -74,6 +74,19 @@ export function fakeItem(fields: Partial<PluggyItem> & { id: string }): PluggyIt
   };
 }
 
+/** A settled transaction in the account's own currency. */
+export function fakeTransaction(
+  fields: Partial<PluggyTransaction> & Pick<PluggyTransaction, 'id' | 'date' | 'amount'>,
+): PluggyTransaction {
+  return {
+    description: 'Compra',
+    currency: 'BRL',
+    amountInAccountCurrency: null,
+    pending: false,
+    ...fields,
+  };
+}
+
 export function fakeAccount(
   fields: Partial<PluggyAccount> & { id: string; itemId: string },
 ): PluggyAccount {

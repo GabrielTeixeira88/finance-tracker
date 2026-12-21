@@ -2,6 +2,7 @@ import {
   fakeAccount,
   fakeItem,
   fakePluggyClient,
+  fakeTransaction,
   type PluggyClient,
 } from '@finance-tracker/server/test-support';
 import { fireEvent, screen, within } from '@testing-library/react';
@@ -29,29 +30,27 @@ function fakePluggy() {
     ],
     transactions: {
       'pluggy-checking': [
-        {
+        fakeTransaction({
           id: 'tx-1',
           date: midnight('2026-11-05'),
           description: 'Salário',
           amount: '6500.00',
-          pending: false,
-        },
+        }),
       ],
       'pluggy-card': [
-        {
+        fakeTransaction({
           id: 'c-1',
           date: midnight('2026-11-12'),
           description: 'Livraria',
           amount: '89.90',
-          pending: false,
-        },
-        {
+        }),
+        fakeTransaction({
           id: 'c-2',
           date: midnight('2026-11-28'),
           description: 'Streaming',
           amount: '39.90',
           pending: true,
-        },
+        }),
       ],
     },
   });
@@ -128,6 +127,24 @@ describe('syncing with Pluggy on the Import page', () => {
     expect(items.map(({ date, kind, amount }) => [date, kind, amount.amount])).toEqual([
       ['2026-11-12', 'expense', '-89.90'],
     ]);
+  });
+
+  it('shows a foreign purchase in reais, and says when one has no amount in reais yet', async () => {
+    const { client, fake } = fakePluggy();
+    const abroad = { date: midnight('2026-11-15'), currency: 'USD', description: 'Assinatura' };
+    fake.data.transactions['pluggy-card'] = [
+      fakeTransaction({ ...abroad, id: 'u-1', amount: '20', amountInAccountCurrency: '108.46' }),
+      fakeTransaction({ ...abroad, id: 'u-2', amount: '35' }),
+    ];
+
+    await previewCardNovember(client);
+
+    expect(rows()).toEqual([['Assinatura15 de nov. de 2026-R$ 108,46', true]]);
+    expect(
+      screen.getByText(
+        '1 compra em outra moeda ficou de fora: o Pluggy ainda não tem o valor em reais.',
+      ),
+    ).toBeDefined();
   });
 
   it('says when Pluggy no longer lists a marked transaction, importing nothing', async () => {

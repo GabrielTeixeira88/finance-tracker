@@ -3,19 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
 import type { ErrorBody } from '../errors.ts';
 import { openMigratedTestDatabase } from '../test-support.ts';
-import type { PluggyTransaction } from './client.ts';
-import { fakeAccount, fakeItem, fakePluggyClient } from './fake-client.ts';
+import {
+  fakeAccount,
+  fakeItem,
+  fakePluggyClient,
+  fakeTransaction as transaction,
+} from './fake-client.ts';
 
 const ITEM = 'item-1';
 const CHECKING = 'pluggy-checking';
 const CARD = 'pluggy-card';
 const NOVEMBER = { from: '2026-11-01', to: '2026-11-30' };
-
-function transaction(
-  fields: Partial<PluggyTransaction> & Pick<PluggyTransaction, 'id' | 'date' | 'amount'>,
-): PluggyTransaction {
-  return { description: 'Compra', pending: false, ...fields };
-}
 
 const checkingTransactions = () => [
   // 23:30 on October 31st in São Paulo: outside November, though its UTC date is in it.
@@ -167,6 +165,24 @@ describe('POST /api/pluggy/sync/preview', () => {
       ['2026-11-20', '300.00', 'Pagamento recebido', 'card-payment', false, 'new'],
       ['2026-11-28', '-39.90', 'Streaming', 'card-pending', true, 'new'],
     ]);
+  });
+
+  it('takes a foreign purchase at its amount in reais, leaving out one without it', async () => {
+    const { fake, preview, sync, card, saved } = await setup();
+    const abroad = { date: '2026-11-15T00:00:00.000Z', currency: 'USD' };
+    fake.data.transactions[CARD] = [
+      transaction({ ...abroad, id: 'usd', amount: '20', amountInAccountCurrency: '108.46' }),
+      transaction({ ...abroad, id: 'usd-pending', amount: '35', pending: true }),
+    ];
+
+    const { body } = await preview(card.id);
+
+    expect(body.rows.map((row) => [row.externalId, row.amount])).toEqual([
+      ['usd', { amount: '-108.46', currency: 'BRL' }],
+    ]);
+    expect([body.skipped, body.unconverted]).toEqual([0, 1]);
+    await sync(card.id, [{ externalId: 'usd' }]);
+    expect(saved(card.id)).toEqual([['2026-11-15', -108_460_000n, 'expense', 'usd']]);
   });
 
   it('says which transactions are already in the account', async () => {
