@@ -56,7 +56,10 @@ async function setup() {
     });
   /** The rows' statuses, and the transactions they match. */
   const statuses = async (content: string) =>
-    (await preview(content)).body.rows.map(({ status, matchId }) => ({ status, matchId }));
+    (await preview(content)).body.rows.map(({ status, match }) => ({
+      status,
+      matchId: match?.id ?? null,
+    }));
 
   type Choice = { index: number; transferAccountId?: string };
   const importRows = (rows: Choice[], content = checking, accountId = nubank.id) =>
@@ -113,8 +116,9 @@ describe('POST /api/imports/preview', () => {
       description: 'Compra no débito - Padaria Pão Doce',
       externalId: 'synthetic-checking-0001',
       pending: false,
+      billPayment: false,
       status: 'new',
-      matchId: null,
+      match: null,
     });
     expect(response.body.rows.map((item) => [item.index, item.status])).toEqual([
       [0, 'new'],
@@ -129,14 +133,18 @@ describe('POST /api/imports/preview', () => {
     const { expense, giveBankId, wallet, statuses } = await setup();
     const imported = await expense('2026-11-03', '-45.90');
     giveBankId(imported.id, 'synthetic-checking-0001');
+    // The day may be edited in the app; only another amount is worth a second look.
+    const edited = await expense('2026-11-01', '-120.00');
+    giveBankId(edited.id, 'synthetic-checking-0005');
     // The same id in another account is another bank account's transaction.
     const elsewhere = await expense('2026-11-15', '-89.90', wallet.id);
-    giveBankId(elsewhere.id, 'synthetic-checking-0005');
+    giveBankId(elsewhere.id, 'synthetic-checking-0002');
 
     const rows = await statuses(checking);
 
     expect(rows[0]).toEqual({ status: 'duplicate', matchId: imported.id });
-    expect(rows[3]).toEqual({ status: 'new', matchId: null });
+    expect(rows[3]).toEqual({ status: 'changed', matchId: edited.id });
+    expect(rows[1]).toEqual({ status: 'new', matchId: null });
   });
 
   it('marks a row with the day and amount of a transaction as a possible duplicate', async () => {
@@ -189,14 +197,113 @@ describe('POST /api/imports/preview', () => {
     ]);
   });
 
-  it('does not guess when both have different bank ids', async () => {
+  it('tells apart two transactions the file lists with different bank ids', async () => {
     const { expense, giveBankId, statuses } = await setup();
     const coffee = await expense('2026-12-01', '-5.00');
     giveBankId(coffee.id, 'cafe-1');
 
-    expect(await statuses(ofx(row('20261201', '-5.00', 'cafe-2')))).toEqual([
+    expect(
+      await statuses(ofx(row('20261201', '-5.00', 'cafe-1') + row('20261201', '-5.00', 'cafe-2'))),
+    ).toEqual([
+      { status: 'duplicate', matchId: coffee.id },
       { status: 'new', matchId: null },
     ]);
+  });
+
+  it('does not trust a new bank id when the file no longer lists the old one', async () => {
+    const { expense, giveBankId, statuses } = await setup();
+    const coffee = await expense('2026-12-01', '-5.00');
+    giveBankId(coffee.id, 'cafe-1');
+
+    // Some banks number the same transaction again in each file.
+    expect(await statuses(ofx(row('20261201', '-5.00', 'cafe-2')))).toEqual([
+      { status: 'possible_duplicate', matchId: coffee.id },
+    ]);
+  });
+
+  it('finds a transaction typed in, or the other side of a transfer, a few days apart', async () => {
+    const { post, nubank, wallet, expense, statuses } = await setup();
+    const typed = await expense('2026-12-04', '-80.00');
+    await expense('2026-12-05', '-90.00');
+    // Paid from the wallet on a Friday, and received in Nubank the Monday after.
+    await post('/transfers', {
+      fromAccountId: wallet.id,
+      toAccountId: nubank.id,
+      date: '2026-12-04',
+      amount: brl('300'),
+    });
+
+    const rows = await statuses(
+      ofx(
+        row('20261207', '-80.00', 'a') +
+          row('20261209', '-90.00', 'b') +
+          row('20261207', '300.00', 'c'),
+      ),
+    );
+
+    expect(rows[0]).toEqual({ status: 'possible_duplicate', matchId: typed.id });
+    // Four days apart is too far.
+    expect(rows[1]).toEqual({ status: 'new', matchId: null });
+    expect(rows[2]?.status).toBe('possible_duplicate');
+  });
+
+  it('prefers the transaction of the same day, then the nearest', async () => {
+    const { expense, statuses } = await setup();
+    const far = await expense('2026-12-01', '-5.00');
+    const near = await expense('2026-12-02', '-5.00');
+    const same = await expense('2026-12-04', '-5.00');
+
+    const rows = await statuses(
+      ofx(
+        row('20261203', '-5.00', 'a') +
+          row('20261204', '-5.00', 'b') +
+          row('20261204', '-5.00', 'c'),
+      ),
+    );
+
+    expect(rows.map((item) => item.matchId)).toEqual([near.id, same.id, far.id]);
+  });
+
+  it('keeps equal amounts on nearby days apart when they come from files', async () => {
+    const { importRows, statuses } = await setup();
+    // A daily bus fare, in one file per week, with and without bank ids.
+    const week = ofx(row('20261201', '-5.00', 'bus-1') + row('20261202', '-5.00'));
+    await importRows([{ index: 0 }, { index: 1 }], week);
+
+    expect(
+      await statuses(ofx(row('20261203', '-5.00', 'bus-3') + row('20261204', '-5.00'))),
+    ).toEqual([
+      { status: 'new', matchId: null },
+      { status: 'new', matchId: null },
+    ]);
+  });
+
+  it('says which day and amount the matched transaction has', async () => {
+    const { expense, preview } = await setup();
+    const typed = await expense('2026-12-04', '-80.00');
+
+    const { body } = await preview(ofx(row('20261207', '-80.00', 'a')));
+
+    expect(body.rows[0]?.match).toEqual({
+      id: typed.id,
+      date: '2026-12-04',
+      amount: brl('-80.00'),
+    });
+  });
+
+  it("marks a card's bill being paid, from the card or from the account that paid", async () => {
+    const { post, preview } = await setup();
+    const payments = async (content: string, accountId?: string) =>
+      (await preview(content, accountId)).body.rows
+        .filter((item) => item.billPayment)
+        .map((item) => item.description);
+
+    // Without a card in the app, the payment is the only record of that spending.
+    expect(await payments(checking)).toEqual([]);
+
+    const card = await post<Account>('/accounts', { name: 'Cartão', type: 'credit_card' });
+    expect(await payments(checking)).toEqual(['Pagamento de fatura']);
+    expect(await payments(fixture('card-xml.ofx'), card.id)).toEqual(['Pagamento recebido']);
   });
 
   it('saves nothing', async () => {
@@ -263,6 +370,7 @@ describe('POST /api/imports', () => {
       format: 'ofx',
       fileName: 'extrato.ofx',
       rowCount: 3,
+      updatedCount: 0,
     });
     expect(
       (await transactions()).map(({ kind, date, amount, description, categoryId }) => ({

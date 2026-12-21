@@ -323,6 +323,31 @@ describe('ImportPage: importing', () => {
     expect(await nubankAmounts(api)).toHaveLength(4);
   });
 
+  it('says which day a possible duplicate is from when it is another one', async () => {
+    const { user } = await renderApp('/import', {
+      seed: async (api) => {
+        await seedAccounts(api);
+        const [nubank] = (await api.accounts.list()).filter((item) => item.name === 'Nubank');
+        await api.transactions.create({
+          accountId: nubank?.id ?? '',
+          kind: 'expense',
+          date: '2026-11-01',
+          amount: brl('-45.90'),
+        });
+      },
+    });
+
+    await previewStatement(user);
+
+    expect(rows()?.map((text) => /igual à de .*?2026/.exec(text ?? '')?.[0])).toEqual([
+      'igual à de 1 de nov. de 2026',
+      undefined,
+      // The purchase of the same day needs no day.
+      undefined,
+    ]);
+    expect(boxes()[0]).toEqual({ checked: false, disabled: false });
+  });
+
   it('shows imported rows as already imported in a later preview', async () => {
     const { user } = await renderApp('/import', { seed: seedAccounts });
     let preview = await previewStatement(user);
@@ -450,6 +475,75 @@ describe('ImportPage: transfers', () => {
       ['Nubank', 'transfer', '-200.00'],
       ['Nubank', 'transfer', '50.00'],
     ]);
+  });
+
+  it("asks for the account that paid a card's bill before importing it", async () => {
+    const { api, user } = await renderApp('/import', {
+      seed: async (api) => {
+        await api.accounts.create({ name: 'Nubank', type: 'checking' });
+        await api.accounts.create({ name: 'Cartão', type: 'credit_card' });
+      },
+    });
+    const bill = ofx([
+      { date: '2026-11-04', amount: '-120.00', memo: 'Livraria', id: 'synthetic-card-1' },
+      { date: '2026-11-10', amount: '120.00', memo: 'Pagamento recebido', id: 'synthetic-card-2' },
+    ]);
+    await user.selectOptions(await screen.findByLabelText('Conta'), 'Cartão');
+    await user.upload(screen.getByLabelText('Arquivo'), file(bill));
+    await user.click(screen.getByRole('button', { name: 'Ver prévia' }));
+    const preview = within(await screen.findByRole('region', { name: 'Prévia' }));
+    const select = preview.getByRole<HTMLSelectElement>('combobox', {
+      name: 'Lançar Pagamento recebido como',
+    });
+
+    expect(preview.getByText(/^Pagamento de fatura não é receita/)).toBeDefined();
+    expect(optionsOf(select)).toEqual([
+      'Escolha a conta que pagou',
+      'Transferência de Nubank',
+      'Receita',
+    ]);
+    expect(select.value).toBe('');
+
+    await user.click(preview.getByRole('button', { name: 'Importar 2 transações' }));
+
+    expect(preview.getByRole('alert').textContent).toBe(
+      'Escolha a outra conta do pagamento de fatura.',
+    );
+    expect(document.activeElement).toBe(select);
+    expect(select.getAttribute('aria-invalid')).toBe('true');
+    expect((await api.transactions.list()).items).toEqual([]);
+
+    await user.selectOptions(select, 'Transferência de Nubank');
+    expect(preview.queryByRole('alert')).toBeNull();
+    await user.click(preview.getByRole('button', { name: 'Importar 2 transações' }));
+    await screen.findByRole('heading', { name: '2 transações importadas' });
+
+    // The card's purchase is the only spending, and the payment is not income.
+    const [november] = await api.reports.cashFlow({ from: '2026-11', to: '2026-11' });
+    expect(november?.totals).toEqual([
+      { currency: 'BRL', income: brl('0.00'), expenses: brl('-120.00') },
+    ]);
+  });
+
+  it('imports a bill payment as income or an expense when the person says so', async () => {
+    const { api, user } = await renderApp('/import', {
+      seed: async (api) => {
+        await api.accounts.create({ name: 'Nubank', type: 'checking' });
+        await api.accounts.create({ name: 'Cartão', type: 'credit_card' });
+      },
+    });
+    await user.selectOptions(await screen.findByLabelText('Conta'), 'Nubank');
+    await user.upload(
+      screen.getByLabelText('Arquivo'),
+      file(ofx([{ date: '2026-11-10', amount: '-99.90', memo: 'Pagamento fatura celular' }])),
+    );
+    await user.click(screen.getByRole('button', { name: 'Ver prévia' }));
+
+    await user.selectOptions(await screen.findByRole('combobox'), 'Despesa');
+    await user.click(screen.getByRole('button', { name: 'Importar 1 transação' }));
+    await screen.findByRole('heading', { name: '1 transação importada' });
+
+    expect((await api.transactions.list()).items.map((item) => item.kind)).toEqual(['expense']);
   });
 
   it('offers no choice when there is no other account', async () => {
