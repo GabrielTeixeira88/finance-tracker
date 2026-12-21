@@ -258,6 +258,8 @@ export const en: Messages = {
       counts: {
         new_one: '{{count}} new',
         new_other: '{{count}} new',
+        changed_one: '{{count}} with another amount',
+        changed_other: '{{count}} with another amount',
         duplicate_one: '{{count}} already imported',
         duplicate_other: '{{count}} already imported',
         possible_duplicate_one: '{{count}} possible duplicate',
@@ -265,10 +267,12 @@ export const en: Messages = {
       },
       statuses: {
         new: 'New',
+        changed: 'Amount changed',
         duplicate: 'Already imported',
         possible_duplicate: 'Possible duplicate',
       },
       statusNotes: {
+        changed: 'Amount changed at the bank since they were imported: mark them to update.',
         duplicate:
           'Already imported ones are in the account with the same bank code and cannot be imported again.',
         possible_duplicate:
@@ -276,6 +280,7 @@ export const en: Messages = {
         pending: 'Pending ones can still change at the bank, so they start unmarked.',
         billPayment: 'A bill payment is neither income nor an expense: choose the other account.',
       },
+      matchAmount: 'in the account: {{amount}}',
       matchDay: 'same as {{day}}',
       // Marks a row the bank hasn't settled yet.
       pending: 'Pending',
@@ -294,12 +299,17 @@ export const en: Messages = {
       import: 'Import',
       submit_one: 'Import {{count}} transaction',
       submit_other: 'Import {{count}} transactions',
+      andUpdate: 'and update {{count}}',
+      update_one: 'Update {{count}} amount',
+      update_other: 'Update {{count}} amounts',
       noneChosen: 'Mark the transactions you want to import.',
       importing: 'Importing…',
     },
     done: {
       title_one: '{{count}} transaction imported',
       title_other: '{{count}} transactions imported',
+      updated_one: '{{count}} amount updated',
+      updated_other: '{{count}} amounts updated',
       description:
         'They are in {{account}}, without a category. You can choose categories in Transactions.',
       seeTransactions: 'See transactions',

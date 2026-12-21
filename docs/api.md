@@ -371,9 +371,12 @@ recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one
   - `new`: the account doesn't have it yet.
   - `duplicate`: a transaction of the account already has its bank id. It cannot be imported
     again.
+  - `changed`: a transaction of the account already has its bank id, but another amount, such as a
+    purchase imported while it was pending. Importing the row gives that transaction, and the
+    other side of it if it is a transfer, the row's amount.
   - `possible_duplicate`: a transaction of the account has the same amount on the same day, or at
     most 3 days apart when it didn't come from the same source. The person decides.
-- `match` is that transaction's `id` and `date`, or `null` for a new row.
+- `match` is that transaction's `id`, `date` and `amount`, or `null` for a new row.
 - Each existing transaction matches at most one row. Opening balances never match.
 - `skipped` counts rows left out because their amount is zero, and `unconverted` those in another
   currency with no amount in the account's. A file never has the second kind.
@@ -408,7 +411,8 @@ It answers `201` with the import:
   "format": "ofx",
   "fileName": "extrato.ofx",
   "createdAt": "2026-12-08T14:02:11.540Z",
-  "rowCount": 2
+  "rowCount": 2,
+  "updatedCount": 0
 }
 ```
 
@@ -419,9 +423,10 @@ It answers `201` with the import:
   card bill paid from a checking account is imported without counting it twice.
 - Each transaction made remembers the import, and the file's account keeps the row's bank id, so
   a later preview shows the row as a `duplicate`.
+- `rowCount` counts the rows imported, and `updatedCount` the transactions given a new amount.
 - `rows` names each row at most once. An index the file doesn't have, or a transfer with the
-  file's own account, is `invalid_input`. A `duplicate` row is refused with `already_imported`;
-  a `possible_duplicate` is imported when chosen.
+  file's own account, is `invalid_input`. A `duplicate` row is refused with `already_imported`,
+  as is a `changed` one chosen as a transfer; a `possible_duplicate` is imported when chosen.
 - The whole import is saved or nothing is: if any row is refused, no row is saved.
 
 ## Pluggy

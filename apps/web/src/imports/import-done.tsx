@@ -25,11 +25,18 @@ export function ImportDone({ result, account, source, onImportAnother }: ImportD
     <div className="flex flex-col items-center rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 px-6 py-12 text-center dark:border-paper-800">
       <CircleCheck aria-hidden className="mb-3 size-8 text-emerald-600 dark:text-emerald-400" />
       <h2 ref={titleRef} tabIndex={-1} className="font-medium outline-none">
-        {t('imports.done.title', { count: result.rowCount })}
+        {result.rowCount > 0
+          ? t('imports.done.title', { count: result.rowCount })
+          : t('imports.done.updated', { count: result.updatedCount })}
       </h2>
-      <p className="mt-1 text-sm text-paper-600 dark:text-paper-400">
-        {t('imports.done.description', { account: account.name })}
-      </p>
+      {result.rowCount > 0 && result.updatedCount > 0 && (
+        <p className="mt-1 text-sm">{t('imports.done.updated', { count: result.updatedCount })}</p>
+      )}
+      {result.rowCount > 0 && (
+        <p className="mt-1 text-sm text-paper-600 dark:text-paper-400">
+          {t('imports.done.description', { account: account.name })}
+        </p>
+      )}
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         <Link
           to={`/transactions?account=${encodeURIComponent(account.id)}`}

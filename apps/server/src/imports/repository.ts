@@ -6,15 +6,21 @@ import type {
   ImportFileInput,
   ImportPreview,
   ImportSource,
+  Money,
   NewImport,
 } from '@finance-tracker/core';
 import { newId } from '../db/ids.ts';
 import { transaction as atomically } from '../db/transaction.ts';
 import { AppError, invalidInput } from '../errors.ts';
-import { insertTransaction, type Provenance } from '../transactions/repository.ts';
-import { insertTransfer } from '../transfers/repository.ts';
+import {
+  changeTransaction,
+  getTransaction,
+  insertTransaction,
+  type Provenance,
+} from '../transactions/repository.ts';
+import { changeTransfer, insertTransfer } from '../transfers/repository.ts';
 import { isBillPayment } from './bill-payment.ts';
-import { matchRows } from './matching.ts';
+import { matchRows, type RowMatch } from './matching.ts';
 import { type BankFile, readBankFile } from './read-file.ts';
 import { type Statement, StatementError, type StatementRow } from './statement.ts';
 
@@ -121,10 +127,10 @@ export function createImport(db: DatabaseSync, input: NewImport, now = new Date(
         : [{ path: ['rows', position, 'index'], message: 'The file has no such row' }],
     );
     checkTransfers(accountId, input.rows, missing);
-    refuseImported(db, accountId, file.format, rows, input.rows, 'index');
+    const matches = matchChosen(db, accountId, file.format, rows, input.rows, 'index');
     return saveImport(
       db,
-      { accountId, format: file.format, fileName, rows, choices: input.rows },
+      { accountId, format: file.format, fileName, rows, matches, choices: input.rows },
       now,
     );
   });
@@ -157,24 +163,29 @@ export function checkTransfers(
 }
 
 /**
- * Refuses a chosen row that is already in the account by its bank id. `key` is the field each
- * choice named its row by, for the issue's path.
+ * Matches the rows with the account's transactions, and refuses a chosen one that is already
+ * there by its bank id. One the bank gives another amount can be chosen, to update it, but not
+ * made a transfer. `key` is the field each choice named its row by, for the issue's path.
  */
-export function refuseImported(
+export function matchChosen(
   db: DatabaseSync,
   accountId: string,
   source: ImportSource,
   rows: StatementRow[],
   choices: ImportChoice[],
   key: 'index' | 'externalId',
-): void {
+): RowMatch[] {
   const matches = matchRows(db, accountId, source, rows);
-  const imported = choices.findIndex(({ index }) => matches[index]?.status === 'duplicate');
+  const imported = choices.findIndex(({ index, transferAccountId }) => {
+    const status = matches[index]?.status;
+    return status === 'duplicate' || (status === 'changed' && transferAccountId !== undefined);
+  });
   if (imported >= 0) {
     throw new AppError(409, 'already_imported', 'A chosen row is already in the account', [
       { path: `rows.${imported}.${key}`, message: 'Already imported' },
     ]);
   }
+  return matches;
 }
 
 interface ImportToSave {
@@ -182,17 +193,20 @@ interface ImportToSave {
   format: ImportSource;
   fileName: string;
   rows: StatementRow[];
+  /** What each row matches, from `matchChosen`. */
+  matches: RowMatch[];
   choices: ImportChoice[];
 }
 
 /**
  * Saves the import and a transaction for each chosen row. A positive row becomes income and a
- * negative one an expense, unless it is chosen as a transfer with another account. Call it
- * inside a database transaction, once the choices are checked.
+ * negative one an expense, unless it is chosen as a transfer with another account. A row that
+ * changed gives its transaction the new amount instead. Call it inside a database transaction,
+ * once the choices are checked.
  */
 export function saveImport(
   db: DatabaseSync,
-  { accountId, format, fileName, rows, choices }: ImportToSave,
+  { accountId, format, fileName, rows, matches, choices }: ImportToSave,
   now = new Date(),
 ): Import {
   const id = newId();
@@ -203,8 +217,15 @@ export function saveImport(
 
   // In the rows' order, so transactions of one day keep the bank's order.
   const chosen = [...choices].sort((a, b) => a.index - b.index);
+  let updatedCount = 0;
   for (const { index, transferAccountId } of chosen) {
     const row = rows[index] as StatementRow;
+    const existing = matches[index];
+    if (existing?.status === 'changed' && existing.match) {
+      updateAmount(db, existing.match.id, row.amount, now);
+      updatedCount++;
+      continue;
+    }
     const fromBank: Provenance = { importId: id, externalId: row.externalId };
     if (transferAccountId === undefined) {
       const kind = row.amount.isPositive() ? 'income' : 'expense';
@@ -232,7 +253,15 @@ export function saveImport(
     );
   }
 
-  return { id, accountId, format, fileName, createdAt, rowCount: chosen.length };
+  const rowCount = chosen.length - updatedCount;
+  return { id, accountId, format, fileName, createdAt, rowCount, updatedCount };
+}
+
+/** Gives a transaction the bank's new amount; for a transfer's leg, both legs change. */
+function updateAmount(db: DatabaseSync, id: string, amount: Money, now: Date): void {
+  const { transferId } = getTransaction(db, id);
+  if (transferId === null) changeTransaction(db, id, { amount }, now);
+  else changeTransfer(db, transferId, { amount: amount.abs() }, now);
 }
 
 const rowFields = ({ date, amount, description }: StatementRow) => ({ date, amount, description });

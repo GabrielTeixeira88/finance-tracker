@@ -133,14 +133,18 @@ describe('POST /api/imports/preview', () => {
     const { expense, giveBankId, wallet, statuses } = await setup();
     const imported = await expense('2026-11-03', '-45.90');
     giveBankId(imported.id, 'synthetic-checking-0001');
+    // The day may be edited in the app; only another amount is worth a second look.
+    const edited = await expense('2026-11-01', '-120.00');
+    giveBankId(edited.id, 'synthetic-checking-0005');
     // The same id in another account is another bank account's transaction.
     const elsewhere = await expense('2026-11-15', '-89.90', wallet.id);
-    giveBankId(elsewhere.id, 'synthetic-checking-0005');
+    giveBankId(elsewhere.id, 'synthetic-checking-0002');
 
     const rows = await statuses(checking);
 
     expect(rows[0]).toEqual({ status: 'duplicate', matchId: imported.id });
-    expect(rows[3]).toEqual({ status: 'new', matchId: null });
+    expect(rows[3]).toEqual({ status: 'changed', matchId: edited.id });
+    expect(rows[1]).toEqual({ status: 'new', matchId: null });
   });
 
   it('marks a row with the day and amount of a transaction as a possible duplicate', async () => {
@@ -274,13 +278,17 @@ describe('POST /api/imports/preview', () => {
     ]);
   });
 
-  it('says which day the matched transaction has', async () => {
+  it('says which day and amount the matched transaction has', async () => {
     const { expense, preview } = await setup();
     const typed = await expense('2026-12-04', '-80.00');
 
     const { body } = await preview(ofx(row('20261207', '-80.00', 'a')));
 
-    expect(body.rows[0]?.match).toEqual({ id: typed.id, date: '2026-12-04' });
+    expect(body.rows[0]?.match).toEqual({
+      id: typed.id,
+      date: '2026-12-04',
+      amount: brl('-80.00'),
+    });
   });
 
   it("marks a card's bill being paid, from the card or from the account that paid", async () => {
@@ -362,6 +370,7 @@ describe('POST /api/imports', () => {
       format: 'ofx',
       fileName: 'extrato.ofx',
       rowCount: 3,
+      updatedCount: 0,
     });
     expect(
       (await transactions()).map(({ kind, date, amount, description, categoryId }) => ({

@@ -5,8 +5,8 @@ import { AppError } from '../errors.ts';
 import {
   checkAccount,
   checkTransfers,
+  matchChosen,
   previewRows,
-  refuseImported,
   saveImport,
 } from '../imports/repository.ts';
 import { cleanDescription, StatementError } from '../imports/statement.ts';
@@ -140,8 +140,8 @@ export async function createSync(
       index: positions.get(externalId) as number,
       transferAccountId,
     }));
-    refuseImported(db, accountId, 'pluggy', rows, choices, 'externalId');
+    const matches = matchChosen(db, accountId, 'pluggy', rows, choices, 'externalId');
     const fileName = cleanDescription(account.name) || 'Pluggy';
-    return saveImport(db, { accountId, format: 'pluggy', fileName, rows, choices }, now);
+    return saveImport(db, { accountId, format: 'pluggy', fileName, rows, matches, choices }, now);
   });
 }

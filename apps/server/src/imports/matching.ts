@@ -1,5 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { ImportMatch, ImportRowStatus, ImportSource } from '@finance-tracker/core';
+import {
+  type ImportMatch,
+  type ImportRowStatus,
+  type ImportSource,
+  Money,
+} from '@finance-tracker/core';
 import type { StatementRow } from './statement.ts';
 
 export interface RowMatch {
@@ -8,12 +13,26 @@ export interface RowMatch {
   match: ImportMatch | null;
 }
 
+interface Found {
+  id: string;
+  date: string;
+  amount_micros: bigint;
+}
+
+/**
+ * Whether the bank now gives the transaction another amount. Money going the other way is not
+ * a new amount of the same movement, so it is left alone.
+ */
+const changedAmount = ({ amount: { micros } }: StatementRow, found: Found) =>
+  micros !== found.amount_micros && micros > 0n === found.amount_micros > 0n;
+
 /** How many days apart two banks can date the same movement, such as over a weekend. */
 const NEARBY_DAYS = 3;
 
 /**
  * Finds which of a statement's rows are already in the account (decision 15):
- * - a row whose bank id a transaction has is a duplicate;
+ * - a row whose bank id a transaction has is a duplicate, or changed if the bank now gives it
+ *   another amount;
  * - otherwise, a row with the same day and amount as a transaction is a possible duplicate,
  *   whatever its bank id: Pluggy and the bank's files number the same transaction differently,
  *   and either can number it again;
@@ -32,15 +51,15 @@ export function matchRows(
   rows: StatementRow[],
 ): RowMatch[] {
   const withId = db.prepare(
-    'SELECT id, date FROM "transaction" WHERE account_id = ? AND external_id = ?',
+    'SELECT id, date, amount_micros FROM "transaction" WHERE account_id = ? AND external_id = ?',
   );
   const sameDay = db.prepare(
-    `SELECT id, date FROM "transaction"
+    `SELECT id, date, amount_micros FROM "transaction"
      WHERE account_id = ? AND date = ? AND amount_micros = ? AND kind <> 'opening_balance'
      ORDER BY id`,
   );
   const nearby = db.prepare(
-    `SELECT t.id, t.date FROM "transaction" AS t
+    `SELECT t.id, t.date, t.amount_micros FROM "transaction" AS t
      LEFT JOIN import ON import.id = t.import_id
      WHERE t.account_id = :accountId
        AND t.date BETWEEN date(:day, '-${NEARBY_DAYS} days') AND date(:day, '+${NEARBY_DAYS} days')
@@ -52,23 +71,36 @@ export function matchRows(
   const matches: (RowMatch | undefined)[] = rows.map(() => undefined);
   const taken = new Set<string>();
   /** Gives each row still without a match the first transaction found that no row has taken. */
-  function match(status: ImportRowStatus, find: (row: StatementRow) => unknown[]) {
+  function match(
+    find: (row: StatementRow) => unknown[],
+    status: (row: StatementRow, found: Found) => ImportRowStatus,
+  ) {
     for (const [index, row] of rows.entries()) {
       if (matches[index]) continue;
-      const found = (find(row) as ImportMatch[]).find(({ id }) => !taken.has(id));
+      const found = (find(row) as Found[]).find(({ id }) => !taken.has(id));
       if (!found) continue;
       taken.add(found.id);
-      matches[index] = { status, match: { id: found.id, date: found.date } };
+      // An account's transactions are all in its currency, as its rows are.
+      const amount = Money.fromMicros(found.amount_micros, row.amount.currency).toJSON();
+      matches[index] = {
+        status: status(row, found),
+        match: { id: found.id, date: found.date, amount },
+      };
     }
   }
 
   // The surest matches come first, so a guess never takes a transaction another row is.
-  match('duplicate', (row) =>
-    row.externalId === null ? [] : withId.all(accountId, row.externalId),
+  match(
+    (row) => (row.externalId === null ? [] : withId.all(accountId, row.externalId)),
+    (row, found) => (changedAmount(row, found) ? 'changed' : 'duplicate'),
   );
-  match('possible_duplicate', (row) => sameDay.all(accountId, row.date, row.amount.micros));
-  match('possible_duplicate', (row) =>
-    nearby.all({ accountId, source, day: row.date, micros: row.amount.micros }),
+  match(
+    (row) => sameDay.all(accountId, row.date, row.amount.micros),
+    () => 'possible_duplicate',
+  );
+  match(
+    (row) => nearby.all({ accountId, source, day: row.date, micros: row.amount.micros }),
+    () => 'possible_duplicate',
   );
   return matches.map((found) => found ?? { status: 'new', match: null });
 }
