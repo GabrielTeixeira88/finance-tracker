@@ -274,10 +274,16 @@ export const en: Messages = {
         possible_duplicate:
           'Possible duplicates have the amount of a transaction the account already has, on the same day or close to it. They start unmarked: mark the ones that really are other transactions.',
         pending: 'Pending ones can still change at the bank, so they start unmarked.',
+        billPayment: 'A bill payment is neither income nor an expense: choose the other account.',
       },
       matchDay: 'same as {{day}}',
       // Marks a row the bank hasn't settled yet.
       pending: 'Pending',
+      billPayment: 'Bill payment',
+      choosePayer: 'Choose the account that paid',
+      chooseCard: 'Choose the card',
+      billPaymentMissing_one: 'Choose the other account of the bill payment.',
+      billPaymentMissing_other: 'Choose the other account of the {{count}} bill payments.',
       noDescription: 'No description',
       nothingNew: 'Every transaction in the file is already in the account.',
       periodNothingNew: 'Every transaction on these days is already in the account.',
