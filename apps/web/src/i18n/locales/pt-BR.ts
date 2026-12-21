@@ -274,9 +274,11 @@ export const ptBR = {
         duplicate:
           'Já importadas estão na conta com o mesmo código do banco e não podem ser importadas de novo.',
         possible_duplicate:
-          'Possíveis duplicatas têm o mesmo dia e valor de uma transação que a conta já tem. Elas começam desmarcadas: marque as que forem mesmo outras transações.',
+          'Possíveis duplicatas têm o valor de uma transação que a conta já tem, no mesmo dia ou perto dele. Elas começam desmarcadas: marque as que forem mesmo outras transações.',
         pending: 'Pendentes ainda podem mudar de valor no banco, por isso começam desmarcadas.',
       },
+      // The day of the transaction a possible duplicate looks like, when it is not the row's own.
+      matchDay: 'igual à de {{day}}',
       // Marks a row the bank hasn't settled yet.
       pending: 'Pendente',
       noDescription: 'Sem descrição',

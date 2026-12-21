@@ -338,6 +338,13 @@ function PreviewRow({
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-paper-600 dark:text-paper-400">
               <span>{formatShortDay(row.date, i18n.language)}</span>
               {mark && <Badge {...mark} label={t(`imports.preview.statuses.${row.status}`)} />}
+              {row.status === 'possible_duplicate' && row.match && row.match.date !== row.date && (
+                <span>
+                  {t('imports.preview.matchDay', {
+                    day: formatShortDay(row.match.date, i18n.language),
+                  })}
+                </span>
+              )}
               {row.pending && <Badge {...PENDING_MARK} label={t('imports.preview.pending')} />}
             </span>
           </span>
