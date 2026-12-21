@@ -245,6 +245,10 @@ This shapes the Pluggy sync from decision 10.
   database transaction, never inside it.
 - **Amounts are read from their digits.** Pluggy sends amounts as JSON numbers; the app reads
   the digits from the answer's text and never through a JavaScript number.
+- **Purchases abroad come in at their amount in reais.** Pluggy gives their amount in the
+  purchase's currency and, apart, in the account's. The app uses the second, rounded to the cent,
+  and leaves the purchase out of the preview, saying so, while Pluggy doesn't have it. It never
+  converts by itself.
 - **Signs and days follow the app.** Pluggy reports credit card charges as positive and
   payments as negative; the app flips them, so money going out is negative everywhere. A
   transaction's day is the calendar day of Pluggy's timestamp when it is midnight UTC, which is

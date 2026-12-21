@@ -62,7 +62,10 @@ export function previewRows(
   db: DatabaseSync,
   accountId: string,
   format: ImportSource,
-  statement: Pick<Statement, 'skipped'> & { rows: (StatementRow & { pending?: boolean })[] },
+  statement: Pick<Statement, 'skipped'> & {
+    rows: (StatementRow & { pending?: boolean })[];
+    unconverted?: number;
+  },
 ): ImportPreview {
   const matches = matchRows(db, accountId, format, statement.rows);
   return {
@@ -78,6 +81,7 @@ export function previewRows(
       match: matches[index]?.match ?? null,
     })),
     skipped: statement.skipped,
+    unconverted: statement.unconverted ?? 0,
   };
 }
 

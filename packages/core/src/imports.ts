@@ -71,6 +71,8 @@ export interface ImportPreview {
   rows: ImportPreviewRow[];
   /** Rows left out because their amount was zero. */
   skipped: number;
+  /** Rows left out because they are in another currency and the source didn't convert them. */
+  unconverted: number;
 }
 
 /** A bank file, or a sync with Pluggy, imported into an account. */

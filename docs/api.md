@@ -354,7 +354,8 @@ recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one
       "match": null
     }
   ],
-  "skipped": 0
+  "skipped": 0,
+  "unconverted": 0
 }
 ```
 
@@ -370,7 +371,8 @@ recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one
     most 3 days apart when it didn't come from the same source. The person decides.
 - `match` is that transaction's `id` and `date`, or `null` for a new row.
 - Each existing transaction matches at most one row. Opening balances never match.
-- `skipped` counts rows left out because their amount is zero.
+- `skipped` counts rows left out because their amount is zero, and `unconverted` those in another
+  currency with no amount in the account's. A file never has the second kind.
 - The account must exist, be active and have the file's currency. A file that can't be read is
   refused with one of the import error codes above. For `invalid_row`, the issue's path is
   `content.<row>`, counting the file's transactions from 1; messages never include the file's
@@ -494,6 +496,9 @@ the transaction, which it keeps when a pending transaction is settled.
   asked.
 - Card charges, which Pluggy sends as positive, come out negative like any money going out, and
   card payments come out positive.
+- A purchase in another currency comes in at its amount in the account's currency, rounded to the
+  cent. While Pluggy doesn't have that amount, the purchase is left out and counted in
+  `unconverted`.
 - An account in a currency the app doesn't support is refused with `unsupported_currency`, and
   a transaction the server can't read with `invalid_row`. Neither has issues, since no field of
   the request is to blame.
