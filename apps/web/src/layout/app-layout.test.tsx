@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { renderApp } from '../test-support.tsx';
 
 function mainMenu() {
@@ -23,7 +23,25 @@ describe('AppLayout', () => {
     expect(router.state.location.pathname).toBe('/settings');
     expect(screen.getByRole('heading', { level: 1, name: 'Configurações' })).toBeDefined();
     expect(document.title).toBe('Configurações · Finance Tracker');
-    expect(mainMenu().getByRole('link', { current: 'page' }).textContent).toBe('Configurações');
+    expect(mainMenu().getByRole('link', { current: 'page', name: 'Configurações' })).toBeDefined();
+  });
+
+  it('shows icons only in the menu until names are asked for, and remembers the choice', async () => {
+    onTestFinished(() => localStorage.clear());
+    const first = await renderApp();
+    const toggle = mainMenu().getByRole('button', { name: 'Mostrar nomes' });
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    // Icons only: each page's name is still the link's name, kept for screen readers.
+    expect(mainMenu().getByRole('link', { name: 'Transações' })).toBeDefined();
+
+    await first.user.click(toggle);
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    first.unmount();
+
+    await renderApp();
+    expect(
+      mainMenu().getByRole('button', { name: 'Mostrar nomes' }).getAttribute('aria-pressed'),
+    ).toBe('true');
   });
 
   it('opens and closes the phone menu', async () => {

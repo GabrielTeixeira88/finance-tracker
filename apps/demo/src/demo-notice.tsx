@@ -1,16 +1,36 @@
 import { ExternalLink } from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export const REPOSITORY_URL = 'https://github.com/GabrielTeixeira88/finance-tracker';
 
-/** Says, above every page, that this is the demo and where its code is. */
+/**
+ * Says, above every page, that this is the demo and where its code is. It stays at the top
+ * while the page scrolls, and tells the app its height so the sidebar fits below it.
+ */
 export function DemoNotice() {
   const { t } = useTranslation();
+  const ref = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty('--app-top-offset', `${element.offsetHeight}px`);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--app-top-offset');
+    };
+  }, []);
 
   return (
     <div
+      ref={ref}
       role="note"
-      className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-accent-200 border-b bg-accent-50 px-4 py-2 text-center text-accent-950 text-sm dark:border-accent-900 dark:bg-accent-950 dark:text-accent-100"
+      className="sticky top-0 z-30 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-accent-200 border-b bg-accent-50 px-4 py-2 text-center text-accent-950 text-sm dark:border-accent-900 dark:bg-accent-950 dark:text-accent-100"
     >
       <span>{t('demo.notice')}</span>
       <a
