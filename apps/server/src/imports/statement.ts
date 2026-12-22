@@ -22,11 +22,7 @@ export interface Statement {
 }
 
 export type StatementErrorCode =
-  | 'unknown_format'
-  | 'no_statement'
-  | 'several_statements'
-  | 'unsupported_currency'
-  | 'invalid_row';
+  'unknown_format' | 'no_statement' | 'several_statements' | 'unsupported_currency' | 'invalid_row';
 
 /**
  * A file that cannot be read. Its message says what is wrong and where, never what the file

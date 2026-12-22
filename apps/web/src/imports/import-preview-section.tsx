@@ -69,8 +69,7 @@ const BY_SIGN = 'by-sign';
 
 /** Where the previewed rows came from, which importing them sends again. */
 export type PreviewSource =
-  | { kind: 'file'; file: ImportFileInput }
-  | { kind: 'pluggy'; range: SyncPreviewInput };
+  { kind: 'file'; file: ImportFileInput } | { kind: 'pluggy'; range: SyncPreviewInput };
 
 interface ImportPreviewSectionProps {
   source: PreviewSource;
