@@ -39,7 +39,7 @@ Steps to the first usable version (MVP), in order:
       checks
 - [x] Everyday use: one command that runs the built app, plus backups
 - [x] Online demo: a public link to the app filled with invented data
-- [ ] Release v0.1.0
+- [x] Release v0.1.0 (see the [changelog](CHANGELOG.md))
 
 After the MVP: a Docker image for self-hosting, investments and fixed income (CDB, Tesouro
 Direto), and budgets.
