@@ -256,10 +256,16 @@ export const ptBR = {
       periodEmpty: 'O Pluggy não listou transações nesses dias.',
       skipped_one: '{{count}} transação com valor zero ficou de fora.',
       skipped_other: '{{count}} transações com valor zero ficaram de fora.',
+      unconverted_one:
+        '{{count}} compra em outra moeda ficou de fora: o Pluggy ainda não tem o valor em reais.',
+      unconverted_other:
+        '{{count}} compras em outra moeda ficaram de fora: o Pluggy ainda não tem o valor em reais.',
       // Counts of each status; only those above zero are shown.
       counts: {
         new_one: '{{count}} nova',
         new_other: '{{count}} novas',
+        changed_one: '{{count}} com outro valor',
+        changed_other: '{{count}} com outro valor',
         duplicate_one: '{{count}} já importada',
         duplicate_other: '{{count}} já importadas',
         possible_duplicate_one: '{{count}} possível duplicata',
@@ -267,18 +273,31 @@ export const ptBR = {
       },
       statuses: {
         new: 'Nova',
+        changed: 'Valor mudou',
         duplicate: 'Já importada',
         possible_duplicate: 'Possível duplicata',
       },
       statusNotes: {
+        changed: 'Valor mudou no banco depois de importadas: marque para atualizar.',
         duplicate:
           'Já importadas estão na conta com o mesmo código do banco e não podem ser importadas de novo.',
         possible_duplicate:
-          'Possíveis duplicatas têm o mesmo dia e valor de uma transação que a conta já tem. Elas começam desmarcadas: marque as que forem mesmo outras transações.',
+          'Possíveis duplicatas têm o valor de uma transação que a conta já tem, no mesmo dia ou perto dele. Elas começam desmarcadas: marque as que forem mesmo outras transações.',
         pending: 'Pendentes ainda podem mudar de valor no banco, por isso começam desmarcadas.',
+        billPayment: 'Pagamento de fatura não é receita nem despesa: escolha a outra conta.',
       },
+      // What the account has for a transaction whose amount changed at the bank.
+      matchAmount: 'na conta: {{amount}}',
+      // The day of the transaction a possible duplicate looks like, when it is not the row's own.
+      matchDay: 'igual à de {{day}}',
       // Marks a row the bank hasn't settled yet.
       pending: 'Pendente',
+      // Marks a card's bill being paid, which asks for the account on the other side.
+      billPayment: 'Pagamento de fatura',
+      choosePayer: 'Escolha a conta que pagou',
+      chooseCard: 'Escolha o cartão',
+      billPaymentMissing_one: 'Escolha a outra conta do pagamento de fatura.',
+      billPaymentMissing_other: 'Escolha a outra conta dos {{count}} pagamentos de fatura.',
       noDescription: 'Sem descrição',
       nothingNew: 'Todas as transações do arquivo já estão na conta.',
       periodNothingNew: 'Todas as transações desses dias já estão na conta.',
@@ -291,12 +310,18 @@ export const ptBR = {
       import: 'Importar',
       submit_one: 'Importar {{count}} transação',
       submit_other: 'Importar {{count}} transações',
+      // Follows the button's text above when it also updates amounts: "… e atualizar 1".
+      andUpdate: 'e atualizar {{count}}',
+      update_one: 'Atualizar {{count}} valor',
+      update_other: 'Atualizar {{count}} valores',
       noneChosen: 'Marque as transações que quer importar.',
       importing: 'Importando…',
     },
     done: {
       title_one: '{{count}} transação importada',
       title_other: '{{count}} transações importadas',
+      updated_one: '{{count}} valor atualizado',
+      updated_other: '{{count}} valores atualizados',
       description:
         'Estão em {{account}}, sem categoria. Dá para escolher as categorias em Transações.',
       seeTransactions: 'Ver transações',

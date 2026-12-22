@@ -49,10 +49,19 @@ export interface PluggyTransaction {
   /** Pluggy's ISO 8601 timestamp, in UTC. */
   date: string;
   description: string;
-  /** The amount's exact digits, such as "-45.90", as Pluggy signed it for the account's kind. */
+  /**
+   * The amount's exact digits, such as "-45.90", as Pluggy signed it for the account's kind. It
+   * is in `currency`, so a purchase abroad is not in the account's.
+   */
   amount: string;
+  /** As Pluggy wrote it, such as "USD", or null when it doesn't say: then it is the account's. */
+  currency: string | null;
+  /** For one in another currency, what it is in the account's, once Pluggy knows. */
+  amountInAccountCurrency: string | null;
   /** Not settled yet: it may still change, such as a purchase on an open card bill. */
   pending: boolean;
+  /** Pluggy knows it as a credit card's bill being paid. */
+  billPayment: boolean;
 }
 
 export type PluggyErrorCode =
@@ -115,7 +124,10 @@ const transactionAnswer = z.object({
   date: z.string().min(1),
   description: z.string().nullish(),
   amount: exactAmount,
+  currencyCode: z.string().nullish(),
+  amountInAccountCurrency: exactAmount.nullish(),
   status: z.string().nullish(),
+  operationType: z.string().nullish(),
 });
 const transactionPageAnswer = z.object({
   results: z.array(transactionAnswer),
@@ -123,7 +135,7 @@ const transactionPageAnswer = z.object({
 });
 
 /** Keys whose numbers are money, read from their digits instead of as a binary fraction. */
-const MONEY_KEYS = new Set(['amount']);
+const MONEY_KEYS = new Set(['amount', 'amountInAccountCurrency']);
 
 /**
  * Parses Pluggy's JSON. Pluggy sends amounts as JSON numbers, which `JSON.parse` would turn into
@@ -259,7 +271,10 @@ export function createPluggyClient(
             date: transaction.date,
             description: transaction.description ?? '',
             amount: transaction.amount,
+            currency: transaction.currencyCode ?? null,
+            amountInAccountCurrency: transaction.amountInAccountCurrency ?? null,
             pending: transaction.status === 'PENDING',
+            billPayment: transaction.operationType === 'PAGAMENTO_FATURA',
           });
         }
         // The next page is given as a query string; only its cursor is sent back.

@@ -150,28 +150,40 @@ describe('createPluggyClient', () => {
         date: '2026-11-03T00:00:00.000Z',
         description: 'Padaria Pão Doce',
         amount: '-45.9',
+        currency: 'BRL',
+        amountInAccountCurrency: null,
         pending: false,
+        billPayment: false,
       },
       {
         id: '00000000-0000-4000-8000-00000000c002',
         date: '2026-11-05T13:12:44.000Z',
         description: 'Transferência recebida - Empresa Fictícia',
         amount: '6500',
+        currency: 'BRL',
+        amountInAccountCurrency: null,
         pending: false,
+        billPayment: false,
       },
       {
         id: '00000000-0000-4000-8000-00000000c003',
         date: '2026-11-30T02:30:00.000Z',
         description: 'Rendimento',
         amount: '0.1',
+        currency: 'BRL',
+        amountInAccountCurrency: null,
         pending: false,
+        billPayment: false,
       },
       {
         id: '00000000-0000-4000-8000-00000000c004',
         date: '2026-12-01T00:00:00.000Z',
         description: '',
         amount: '-1234567.89',
+        currency: 'BRL',
+        amountInAccountCurrency: null,
         pending: true,
+        billPayment: false,
       },
     ]);
     const queries = pluggy.calls.filter((call) => call.path === '/v2/transactions');
@@ -208,7 +220,7 @@ describe('createPluggyClient', () => {
     ]);
   });
 
-  it('keeps card amounts signed as Pluggy sends them', async () => {
+  it('keeps card amounts signed as Pluggy sends them, and knows a bill payment', async () => {
     const pluggy = fakePluggy({ 'GET /v2/transactions': json(fixture('transactions-card.json')) });
     const client = createPluggyClient(credentials, { fetch: pluggy.fetch });
 
@@ -217,10 +229,36 @@ describe('createPluggyClient', () => {
       to: '2026-12-08',
     });
 
-    expect(transactions.map(({ amount, pending }) => [amount, pending])).toEqual([
-      ['75.0', false],
-      ['-150.0', false],
-      ['89.9', true],
+    expect(
+      transactions.map(({ amount, pending, billPayment }) => [amount, pending, billPayment]),
+    ).toEqual([
+      ['75.0', false, false],
+      ['-150.0', false, true],
+      ['89.9', true, false],
+      ['20.0', false, false],
+    ]);
+  });
+
+  it("gives a foreign purchase's currency and its exact amount in the account's", async () => {
+    const pluggy = fakePluggy({ 'GET /v2/transactions': json(fixture('transactions-card.json')) });
+    const client = createPluggyClient(credentials, { fetch: pluggy.fetch });
+
+    const transactions = await client.listTransactions(CARD, {
+      from: '2026-11-01',
+      to: '2026-12-08',
+    });
+
+    expect(
+      transactions
+        .slice(2)
+        .map(({ amount, currency, amountInAccountCurrency }) => [
+          amount,
+          currency,
+          amountInAccountCurrency,
+        ]),
+    ).toEqual([
+      ['89.9', 'BRL', null],
+      ['20.0', 'USD', '108.46'],
     ]);
   });
 

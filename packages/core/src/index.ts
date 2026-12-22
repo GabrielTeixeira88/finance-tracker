@@ -35,6 +35,7 @@ export {
   type Import,
   type ImportFileInput,
   type ImportFormat,
+  type ImportMatch,
   type ImportPreview,
   type ImportPreviewRow,
   type ImportRowStatus,

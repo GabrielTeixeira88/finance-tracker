@@ -327,26 +327,37 @@ export function updateTransaction(
   now = new Date(),
 ): Transaction {
   return atomically(db, () => {
-    const before = toFields(readChangeableRow(db, id));
-    if (before.kind === 'opening_balance' && changes.kind !== undefined) {
-      throw invalidInput([{ path: ['kind'], message: 'An opening balance cannot change kind' }]);
-    }
-    rewriteRow(
-      db,
-      id,
-      before,
-      {
-        accountId: changes.accountId ?? before.accountId,
-        kind: changes.kind ?? before.kind,
-        date: changes.date ?? before.date,
-        amount: changes.amount ?? before.amount,
-        categoryId: changes.categoryId === undefined ? before.categoryId : changes.categoryId,
-        description: changes.description ?? before.description,
-      },
-      now,
-    );
+    changeTransaction(db, id, changes, now);
     return getTransaction(db, id);
   });
+}
+
+/** Changes a transaction, as above, inside a database transaction the caller has begun. */
+export function changeTransaction(
+  db: DatabaseSync,
+  id: string,
+  changes: TransactionChanges,
+  now = new Date(),
+): void {
+  if (!db.isTransaction) throw new Error('Change transactions inside a database transaction');
+  const before = toFields(readChangeableRow(db, id));
+  if (before.kind === 'opening_balance' && changes.kind !== undefined) {
+    throw invalidInput([{ path: ['kind'], message: 'An opening balance cannot change kind' }]);
+  }
+  rewriteRow(
+    db,
+    id,
+    before,
+    {
+      accountId: changes.accountId ?? before.accountId,
+      kind: changes.kind ?? before.kind,
+      date: changes.date ?? before.date,
+      amount: changes.amount ?? before.amount,
+      categoryId: changes.categoryId === undefined ? before.categoryId : changes.categoryId,
+      description: changes.description ?? before.description,
+    },
+    now,
+  );
 }
 
 export function deleteTransaction(db: DatabaseSync, id: string): void {

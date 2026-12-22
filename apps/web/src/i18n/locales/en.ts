@@ -251,9 +251,15 @@ export const en: Messages = {
       periodEmpty: 'Pluggy listed no transactions on these days.',
       skipped_one: '{{count}} transaction with a zero amount was left out.',
       skipped_other: '{{count}} transactions with a zero amount were left out.',
+      unconverted_one:
+        '{{count}} purchase in another currency was left out: Pluggy does not have its amount in reais yet.',
+      unconverted_other:
+        '{{count}} purchases in another currency were left out: Pluggy does not have their amounts in reais yet.',
       counts: {
         new_one: '{{count}} new',
         new_other: '{{count}} new',
+        changed_one: '{{count}} with another amount',
+        changed_other: '{{count}} with another amount',
         duplicate_one: '{{count}} already imported',
         duplicate_other: '{{count}} already imported',
         possible_duplicate_one: '{{count}} possible duplicate',
@@ -261,18 +267,28 @@ export const en: Messages = {
       },
       statuses: {
         new: 'New',
+        changed: 'Amount changed',
         duplicate: 'Already imported',
         possible_duplicate: 'Possible duplicate',
       },
       statusNotes: {
+        changed: 'Amount changed at the bank since they were imported: mark them to update.',
         duplicate:
           'Already imported ones are in the account with the same bank code and cannot be imported again.',
         possible_duplicate:
-          'Possible duplicates have the same day and amount as a transaction the account already has. They start unmarked: mark the ones that really are other transactions.',
+          'Possible duplicates have the amount of a transaction the account already has, on the same day or close to it. They start unmarked: mark the ones that really are other transactions.',
         pending: 'Pending ones can still change at the bank, so they start unmarked.',
+        billPayment: 'A bill payment is neither income nor an expense: choose the other account.',
       },
+      matchAmount: 'in the account: {{amount}}',
+      matchDay: 'same as {{day}}',
       // Marks a row the bank hasn't settled yet.
       pending: 'Pending',
+      billPayment: 'Bill payment',
+      choosePayer: 'Choose the account that paid',
+      chooseCard: 'Choose the card',
+      billPaymentMissing_one: 'Choose the other account of the bill payment.',
+      billPaymentMissing_other: 'Choose the other account of the {{count}} bill payments.',
       noDescription: 'No description',
       nothingNew: 'Every transaction in the file is already in the account.',
       periodNothingNew: 'Every transaction on these days is already in the account.',
@@ -283,12 +299,17 @@ export const en: Messages = {
       import: 'Import',
       submit_one: 'Import {{count}} transaction',
       submit_other: 'Import {{count}} transactions',
+      andUpdate: 'and update {{count}}',
+      update_one: 'Update {{count}} amount',
+      update_other: 'Update {{count}} amounts',
       noneChosen: 'Mark the transactions you want to import.',
       importing: 'Importing…',
     },
     done: {
       title_one: '{{count}} transaction imported',
       title_other: '{{count}} transactions imported',
+      updated_one: '{{count}} amount updated',
+      updated_other: '{{count}} amounts updated',
       description:
         'They are in {{account}}, without a category. You can choose categories in Transactions.',
       seeTransactions: 'See transactions',

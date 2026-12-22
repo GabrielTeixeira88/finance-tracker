@@ -350,11 +350,13 @@ recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one
       "description": "Compra no débito - Padaria",
       "externalId": "6a1f0c2e-0001",
       "pending": false,
+      "billPayment": false,
       "status": "new",
-      "matchId": null
+      "match": null
     }
   ],
-  "skipped": 0
+  "skipped": 0,
+  "unconverted": 0
 }
 ```
 
@@ -362,14 +364,22 @@ recognised from the contents: for now OFX, version 1 (SGML) or 2 (XML), with one
 - `externalId` is the bank's own id for the row, such as an OFX `FITID`, or `null`.
 - `pending` says the bank hasn't settled the row yet, so its amount may change. Rows from a file
   are never pending; rows from Pluggy can be.
+- `billPayment` says the row looks like a credit card's bill being paid: money coming into a card
+  as a payment, or leaving another account for a card's bill when the app has a card. The person
+  is asked for the account on the other side, to import it as a transfer.
 - `status` says what importing the row would do:
   - `new`: the account doesn't have it yet.
-  - `duplicate`: a transaction of the account already has its bank id (`matchId`). It cannot be
-    imported again.
-  - `possible_duplicate`: a transaction of the account (`matchId`) has the same day and amount,
-    and the two don't have different bank ids. The person decides.
+  - `duplicate`: a transaction of the account already has its bank id. It cannot be imported
+    again.
+  - `changed`: a transaction of the account already has its bank id, but another amount, such as a
+    purchase imported while it was pending. Importing the row gives that transaction, and the
+    other side of it if it is a transfer, the row's amount.
+  - `possible_duplicate`: a transaction of the account has the same amount on the same day, or at
+    most 3 days apart when it didn't come from the same source. The person decides.
+- `match` is that transaction's `id`, `date` and `amount`, or `null` for a new row.
 - Each existing transaction matches at most one row. Opening balances never match.
-- `skipped` counts rows left out because their amount is zero.
+- `skipped` counts rows left out because their amount is zero, and `unconverted` those in another
+  currency with no amount in the account's. A file never has the second kind.
 - The account must exist, be active and have the file's currency. A file that can't be read is
   refused with one of the import error codes above. For `invalid_row`, the issue's path is
   `content.<row>`, counting the file's transactions from 1; messages never include the file's
@@ -401,7 +411,8 @@ It answers `201` with the import:
   "format": "ofx",
   "fileName": "extrato.ofx",
   "createdAt": "2026-12-08T14:02:11.540Z",
-  "rowCount": 2
+  "rowCount": 2,
+  "updatedCount": 0
 }
 ```
 
@@ -412,9 +423,10 @@ It answers `201` with the import:
   card bill paid from a checking account is imported without counting it twice.
 - Each transaction made remembers the import, and the file's account keeps the row's bank id, so
   a later preview shows the row as a `duplicate`.
+- `rowCount` counts the rows imported, and `updatedCount` the transactions given a new amount.
 - `rows` names each row at most once. An index the file doesn't have, or a transfer with the
-  file's own account, is `invalid_input`. A `duplicate` row is refused with `already_imported`;
-  a `possible_duplicate` is imported when chosen.
+  file's own account, is `invalid_input`. A `duplicate` row is refused with `already_imported`,
+  as is a `changed` one chosen as a transfer; a `possible_duplicate` is imported when chosen.
 - The whole import is saved or nothing is: if any row is refused, no row is saved.
 
 ## Pluggy
@@ -493,6 +505,9 @@ the transaction, which it keeps when a pending transaction is settled.
   asked.
 - Card charges, which Pluggy sends as positive, come out negative like any money going out, and
   card payments come out positive.
+- A purchase in another currency comes in at its amount in the account's currency, rounded to the
+  cent. While Pluggy doesn't have that amount, the purchase is left out and counted in
+  `unconverted`.
 - An account in a currency the app doesn't support is refused with `unsupported_currency`, and
   a transaction the server can't read with `invalid_row`. Neither has issues, since no field of
   the request is to blame.
