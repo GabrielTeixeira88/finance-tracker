@@ -34,6 +34,12 @@ export function DemoNotice() {
     >
       <span>{t('demo.notice')}</span>
       <a
+        href={`${import.meta.env.BASE_URL}design/`}
+        className="font-medium underline underline-offset-2"
+      >
+        {t('demo.design')}
+      </a>
+      <a
         href={REPOSITORY_URL}
         target="_blank"
         rel="noreferrer"

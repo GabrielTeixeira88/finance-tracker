@@ -521,6 +521,7 @@ export const en: Messages = {
   demo: {
     notice:
       'A demo with invented data. What you change stays in this tab and is gone when you reload the page.',
+    design: 'See the 1.0 design',
     source: 'Code on GitHub',
   },
   errors: {

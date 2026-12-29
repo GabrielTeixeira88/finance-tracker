@@ -1,4 +1,4 @@
-import { copyFile } from 'node:fs/promises';
+import { copyFile, cp } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -22,11 +22,30 @@ function pageForEveryPath(): Plugin {
   };
 }
 
+/**
+ * Publishes the design's prototype next to the demo, at /finance-tracker/design/. It is one
+ * finished page that shares nothing with the app, so it is copied as it is.
+ */
+function designPreview(): Plugin {
+  let [root, outDir] = ['', ''];
+  return {
+    name: 'design-preview',
+    apply: 'build',
+    configResolved(config) {
+      root = config.root;
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    async closeBundle() {
+      await cp(resolve(root, 'design'), resolve(outDir, 'design'), { recursive: true });
+    },
+  };
+}
+
 export default defineConfig({
   // Published at https://gabrielteixeira88.github.io/finance-tracker/, and served under the
   // same path locally so that links work alike. DEMO_BASE changes it.
   base: process.env.DEMO_BASE ?? '/finance-tracker/',
-  plugins: [react(), tailwindcss(), pageForEveryPath()],
+  plugins: [react(), tailwindcss(), pageForEveryPath(), designPreview()],
   // The web app's own static files, such as theme.js.
   publicDir: '../web/public',
   resolve: {
