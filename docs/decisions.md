@@ -359,3 +359,42 @@ decision 9 stands.
 
 Wealthfolio is a trademark of its owners. This project is independent and copies none of its
 code, names, logos or artwork.
+
+## 21. The interface follows the v5 mockup
+
+_2026-12-29_
+
+Five mockups of the whole app, filled with invented data, were compared before building more
+screens. The fifth, v5, is the base for the interface. Small details can still change along the
+way.
+
+- **Six areas.** Painel (spending, investments and net worth), Análises (allocation, returns and
+  income), Carteira, Movimentações, Metas and Configurações, in a sidebar that folds to icons.
+- **Numbers first.** A screen shows the figure and a short label. Longer explanations appear only
+  when a setting, off by default, asks for them.
+- **A reference, not a source.** The mockup is a static page kept outside this repository. Its
+  screens are rebuilt in React, with real data and tests, under the rules above for money,
+  privacy and translations.
+
+Decision 20 stands: the same colors and font, and nothing copied from Wealthfolio.
+
+## 22. Three ways to run the app
+
+_2026-12-29_
+
+This extends decision 3. The app is made for its author's own use, and is also a project other
+people should be able to run. Each way keeps the data with the person using it:
+
+- **Online demo** (decision 19), to try the app without installing anything.
+- **Windows program**, downloaded from GitHub Releases. Node.js can pack the server and the web
+  app into one `.exe`, so there is no Node.js or pnpm to install.
+- **Docker image**, for macOS, Linux and home servers, opened in a web browser.
+
+There is no hosted version: this project never keeps other people's financial data.
+
+To solve when these are built:
+
+- **Pluggy credentials** come from the environment (decision 16). Someone who downloads the
+  program needs a screen to enter them, and a safe place to keep them.
+- **The app has no login,** so the Docker instructions must publish its port only on `127.0.0.1`.
+- **The `.exe` is not signed,** so Windows warns before opening it the first time.

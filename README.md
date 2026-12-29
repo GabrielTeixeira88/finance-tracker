@@ -41,8 +41,11 @@ Steps to the first usable version (MVP), in order:
 - [x] Online demo: a public link to the app filled with invented data
 - [ ] Release v0.1.0
 
-After the MVP: a Docker image for self-hosting, investments and fixed income (CDB, Tesouro
-Direto), and budgets.
+Also planned:
+
+- The interface of the chosen design ([decision 21](docs/decisions.md)), one area at a time
+- A Windows program to download and a Docker image ([decision 22](docs/decisions.md))
+- Budgets, investments and fixed income (CDB, Tesouro Direto), net worth, and goals
 
 ## Tech stack
 
