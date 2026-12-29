@@ -2,7 +2,6 @@ const STYLES = {
   day: { dateStyle: 'full' },
   shortDay: { dateStyle: 'medium' },
   month: { month: 'long', year: 'numeric' },
-  shortMonth: { month: 'short', year: 'numeric' },
   dayAndMonth: { day: 'numeric', month: 'short' },
   weekday: { weekday: 'short', day: 'numeric', month: 'short' },
   monthName: { month: 'long' },
@@ -59,11 +58,6 @@ export function formatShortDay(day: string, language: string): string {
 /** Formats a month such as "2026-12" in full: "dezembro de 2026" in Portuguese. */
 export function formatMonth(month: string, language: string): string {
   return format(`${month}-01`, 'month', language);
-}
-
-/** Formats a month such as "2026-12" briefly: "dez. de 2026" in Portuguese. */
-export function formatShortMonth(month: string, language: string): string {
-  return format(`${month}-01`, 'shortMonth', language);
 }
 
 /** Formats a calendar day without its year, for charts: "7 de dez." in Portuguese. */

@@ -33,7 +33,7 @@ export function AppLayout() {
     <div className="min-h-dvh md:flex">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:rounded-md focus:bg-page focus:px-3 focus:py-2 focus:shadow"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-40 focus:rounded-md focus:bg-page focus:px-3 focus:py-2 focus:shadow"
       >
         {t('layout.skipToContent')}
       </a>
@@ -53,7 +53,7 @@ export function AppLayout() {
       </header>
 
       <aside
-        className={`${menuOpen ? 'flex' : 'hidden'} flex-col border-line border-b bg-page md:sticky md:top-(--app-top-offset) md:flex md:h-[calc(100dvh-var(--app-top-offset))] md:min-h-fit md:shrink-0 md:border-r md:border-b-0 md:transition-[width] md:duration-200 motion-reduce:transition-none ${folded ? 'md:w-16' : 'md:w-52'}`}
+        className={`${menuOpen ? 'flex' : 'hidden'} flex-col border-line border-b bg-page md:sticky md:top-(--app-top-offset) md:z-20 md:flex md:h-[calc(100dvh-var(--app-top-offset))] md:min-h-fit md:shrink-0 md:border-r md:border-b-0 md:transition-[width] md:duration-200 motion-reduce:transition-none ${folded ? 'md:w-16' : 'md:w-52'}`}
       >
         <div className="hidden h-16 items-center px-3.5 md:flex">
           <AppName iconOnly={folded} />
