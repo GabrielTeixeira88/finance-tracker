@@ -3,6 +3,7 @@ import {
   type CashFlowMonth,
   type CategorySpending,
   type Currency,
+  type DailyCashFlow,
   listMonths,
   Money,
   monthDays,
@@ -50,6 +51,50 @@ export function cashFlow(
         };
       }),
   }));
+}
+
+/**
+ * Each day's income and expenses, per currency, from `from` to `to`, oldest first. Days without
+ * either are left out, and so are transfers and opening balances, which only `firstDay` counts.
+ */
+export function dailyCashFlow(
+  db: DatabaseSync,
+  { from, to }: { from: string; to: string },
+): DailyCashFlow {
+  const first = db.prepare('SELECT MIN(date) AS day FROM "transaction"').get() as {
+    day: string | null;
+  };
+  const rows = db
+    .prepare(
+      `SELECT date, currency,
+              SUM(CASE WHEN kind = 'income' THEN amount_micros ELSE 0 END) AS income,
+              SUM(CASE WHEN kind = 'expense' THEN amount_micros ELSE 0 END) AS expenses
+       FROM "transaction"
+       WHERE kind IN ('income', 'expense') AND date >= ? AND date <= ?
+       GROUP BY date, currency
+       ORDER BY date, currency`,
+    )
+    .all(from, to) as unknown as {
+    date: string;
+    currency: string;
+    income: bigint;
+    expenses: bigint;
+  }[];
+
+  const days: DailyCashFlow['days'] = [];
+  for (const row of rows) {
+    // Only currencies the app knows are stored.
+    const currency = row.currency as Currency;
+    const totals = {
+      currency,
+      income: Money.fromMicros(row.income, currency).toJSON(),
+      expenses: Money.fromMicros(row.expenses, currency).toJSON(),
+    };
+    const last = days.at(-1);
+    if (last?.date === row.date) last.totals.push(totals);
+    else days.push({ date: row.date, totals: [totals] });
+  }
+  return { firstDay: first.day, days };
 }
 
 /**

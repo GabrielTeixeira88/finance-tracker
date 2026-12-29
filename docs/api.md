@@ -300,6 +300,33 @@ listed, even one without transactions:
 `totals` has one entry per currency with income or expenses that month. `income` is
 positive or zero; `expenses` keeps the sign of the expenses, negative or zero.
 
+### Daily cash flow
+
+`GET /api/reports/daily-cash-flow?from=2026-12-01&to=2026-12-31` answers each day's income and
+expenses, oldest first. Both days are included, at most 3660 of them. Days without income or
+expenses are left out:
+
+```json
+{
+  "firstDay": "2026-07-01",
+  "days": [
+    {
+      "date": "2026-12-05",
+      "totals": [
+        {
+          "currency": "BRL",
+          "income": { "amount": "6500.00", "currency": "BRL" },
+          "expenses": { "amount": "-42.50", "currency": "BRL" }
+        }
+      ]
+    }
+  ]
+}
+```
+
+`firstDay` is the day of the first transaction of any kind, whatever the period asked for, or
+`null` without transactions. A period from before it has nothing to be compared with.
+
 ### Spending by category
 
 `GET /api/reports/spending?from=2026-12-01&to=2026-12-31` answers what was spent in each
