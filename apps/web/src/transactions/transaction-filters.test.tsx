@@ -175,7 +175,7 @@ describe('TransactionFilters', () => {
   it('stays out of the way while there is nothing to filter', async () => {
     await renderApp('/transactions');
 
-    expect(await screen.findByText('Nenhuma transação ainda')).toBeDefined();
+    expect(await screen.findByText('Nenhum lançamento ainda')).toBeDefined();
     expect(screen.queryByLabelText('Conta')).toBeNull();
   });
 });

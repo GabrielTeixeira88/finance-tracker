@@ -144,7 +144,7 @@ dados financeiros ficam com você: sem banco de dados na nuvem, sem cadastro e s
 - Os valores são em reais (BRL) e nunca são calculados com números de ponto flutuante.
 - Os dados ficam em um único arquivo SQLite na pasta de dados do seu usuário (no Windows,
   `%APPDATA%\finance-tracker`).
-- O projeto está no começo: a estrutura está pronta e as funcionalidades (contas, transações,
+- O projeto está no começo: a estrutura está pronta e as funcionalidades (contas, lançamentos,
   painel, importação do Nubank, conexão com bancos pelo Pluggy, uma demonstração online com
   dados fictícios e, depois, investimentos e renda fixa) estão sendo construídas em pull
   requests pequenos.

@@ -45,7 +45,7 @@ describe('TransactionsPage', () => {
   it('says when there are no transactions yet', async () => {
     await renderApp('/transactions');
 
-    expect(await screen.findByText('Nenhuma transação ainda')).toBeDefined();
+    expect(await screen.findByText('Nenhum lançamento ainda')).toBeDefined();
   });
 
   it('lists transactions under each day, newest first', async () => {

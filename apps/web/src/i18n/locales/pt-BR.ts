@@ -121,10 +121,10 @@ export const ptBR = {
   transactions: {
     title: 'Movimentações',
     description: 'Tudo o que entrou e saiu das suas contas.',
-    new: 'Nova transação',
+    new: 'Novo lançamento',
     loadMore: 'Carregar mais',
     empty: {
-      title: 'Nenhuma transação ainda',
+      title: 'Nenhum lançamento ainda',
       description:
         'As receitas e despesas que você lançar aparecem aqui, das mais recentes para as mais antigas.',
     },
@@ -164,12 +164,12 @@ export const ptBR = {
       noMatches: {
         title: 'Nada encontrado',
         description:
-          'Nenhuma transação combina com esses filtros. Tente outros, ou limpe os filtros.',
+          'Nenhum lançamento combina com esses filtros. Tente outros, ou limpe os filtros.',
       },
     },
     form: {
-      createTitle: 'Nova transação',
-      editTitle: 'Editar transação',
+      createTitle: 'Novo lançamento',
+      editTitle: 'Editar lançamento',
       kind: 'Tipo',
       openingHint: 'O saldo inicial pode ser negativo, como a fatura de um cartão.',
       amount: 'Valor (R$)',
@@ -188,9 +188,9 @@ export const ptBR = {
       archived: '{{name}} (arquivada)',
       description: 'Descrição',
       create: 'Lançar',
-      noAccounts: 'Toda transação pertence a uma conta. Crie uma conta primeiro.',
+      noAccounts: 'Todo lançamento pertence a uma conta. Crie uma conta primeiro.',
       goToAccounts: 'Ir para Contas',
-      deleteConfirm: 'Excluir esta transação? Não dá para desfazer.',
+      deleteConfirm: 'Excluir este lançamento? Não dá para desfazer.',
       editTransferTitle: 'Editar transferência',
       deleteTransferConfirm: 'Excluir esta transferência, das duas contas? Não dá para desfazer.',
     },
@@ -243,20 +243,20 @@ export const ptBR = {
     archived: {
       title: 'Arquivadas',
       description:
-        'Categorias arquivadas não aparecem ao lançar transações, mas as transações antigas continuam com elas.',
+        'Categorias arquivadas não aparecem em novos lançamentos, mas os lançamentos antigos continuam com elas.',
     },
     form: {
       editTitle: 'Editar categoria',
       name: 'Nome',
       nameRequired: 'Informe um nome.',
       kindFixed:
-        'Uma categoria não muda entre despesa e receita, para não alterar o sentido das transações antigas.',
+        'Uma categoria não muda entre despesa e receita, para não alterar o sentido dos lançamentos antigos.',
       create: 'Criar categoria',
     },
   },
   imports: {
     title: 'Importar extrato',
-    description: 'Traga as transações do seu banco. Nada é salvo antes de você confirmar.',
+    description: 'Traga os lançamentos do seu banco. Nada é salvo antes de você confirmar.',
     // Where the rows come from, chosen when Pluggy sync is on.
     source: {
       label: 'Origem',
@@ -280,14 +280,14 @@ export const ptBR = {
       fileEmpty: 'Esse arquivo está vazio.',
       fileUnreadable: 'Não foi possível ler esse arquivo.',
       // Rows are counted from 1, as the person would count them.
-      invalidRow: 'A transação {{row}} do arquivo não pôde ser lida. Exporte o arquivo de novo.',
+      invalidRow: 'O lançamento {{row}} do arquivo não pôde ser lido. Exporte o arquivo de novo.',
       submit: 'Ver prévia',
       reading: 'Lendo…',
     },
     sync: {
       from: 'De',
       to: 'Até',
-      hint: 'O Meu Pluggy atualiza as transações uma vez por dia. Compras ainda pendentes aparecem marcadas.',
+      hint: 'O Meu Pluggy atualiza os lançamentos uma vez por dia. Compras ainda pendentes aparecem marcadas.',
       accountMissing: 'Escolha a conta que vai sincronizar.',
       dayInvalid: 'Escolha um dia válido.',
       toBeforeFrom: 'O último dia precisa ser igual ao primeiro ou depois dele.',
@@ -305,48 +305,48 @@ export const ptBR = {
       another: 'Escolher outro arquivo',
       pluggySource: 'Pluggy, de {{from}} a {{to}}, para {{account}}',
       otherDays: 'Escolher outros dias',
-      rows_one: '{{count}} transação no arquivo',
-      rows_other: '{{count}} transações no arquivo',
-      periodRows_one: '{{count}} transação nesses dias',
-      periodRows_other: '{{count}} transações nesses dias',
-      empty: 'O arquivo não tem transações.',
-      periodEmpty: 'O Pluggy não listou transações nesses dias.',
-      skipped_one: '{{count}} transação com valor zero ficou de fora.',
-      skipped_other: '{{count}} transações com valor zero ficaram de fora.',
+      rows_one: '{{count}} lançamento no arquivo',
+      rows_other: '{{count}} lançamentos no arquivo',
+      periodRows_one: '{{count}} lançamento nesses dias',
+      periodRows_other: '{{count}} lançamentos nesses dias',
+      empty: 'O arquivo não tem lançamentos.',
+      periodEmpty: 'O Pluggy não listou lançamentos nesses dias.',
+      skipped_one: '{{count}} lançamento com valor zero ficou de fora.',
+      skipped_other: '{{count}} lançamentos com valor zero ficaram de fora.',
       unconverted_one:
         '{{count}} compra em outra moeda ficou de fora: o Pluggy ainda não tem o valor em reais.',
       unconverted_other:
         '{{count}} compras em outra moeda ficaram de fora: o Pluggy ainda não tem o valor em reais.',
       // Counts of each status; only those above zero are shown.
       counts: {
-        new_one: '{{count}} nova',
-        new_other: '{{count}} novas',
+        new_one: '{{count}} novo',
+        new_other: '{{count}} novos',
         changed_one: '{{count}} com outro valor',
         changed_other: '{{count}} com outro valor',
-        duplicate_one: '{{count}} já importada',
-        duplicate_other: '{{count}} já importadas',
+        duplicate_one: '{{count}} já importado',
+        duplicate_other: '{{count}} já importados',
         possible_duplicate_one: '{{count}} possível duplicata',
         possible_duplicate_other: '{{count}} possíveis duplicatas',
       },
       statuses: {
-        new: 'Nova',
+        new: 'Novo',
         changed: 'Valor mudou',
-        duplicate: 'Já importada',
+        duplicate: 'Já importado',
         possible_duplicate: 'Possível duplicata',
       },
       statusNotes: {
-        changed: 'Valor mudou no banco depois de importadas: marque para atualizar.',
+        changed: 'Valor mudou no banco depois de importados: marque para atualizar.',
         duplicate:
-          'Já importadas estão na conta com o mesmo código do banco e não podem ser importadas de novo.',
+          'Já importados estão na conta com o mesmo código do banco e não podem ser importados de novo.',
         possible_duplicate:
-          'Possíveis duplicatas têm o valor de uma transação que a conta já tem, no mesmo dia ou perto dele. Elas começam desmarcadas: marque as que forem mesmo outras transações.',
-        pending: 'Pendentes ainda podem mudar de valor no banco, por isso começam desmarcadas.',
+          'Possíveis duplicatas têm o valor de um lançamento que a conta já tem, no mesmo dia ou perto dele. Elas começam desmarcadas: marque os que forem mesmo outros lançamentos.',
+        pending: 'Pendentes ainda podem mudar de valor no banco, por isso começam desmarcados.',
         billPayment: 'Pagamento de fatura não é receita nem despesa: escolha a outra conta.',
       },
       // What the account has for a transaction whose amount changed at the bank.
       matchAmount: 'na conta: {{amount}}',
       // The day of the transaction a possible duplicate looks like, when it is not the row's own.
-      matchDay: 'igual à de {{day}}',
+      matchDay: 'igual ao de {{day}}',
       // Marks a row the bank hasn't settled yet.
       pending: 'Pendente',
       // Marks a card's bill being paid, which asks for the account on the other side.
@@ -356,39 +356,39 @@ export const ptBR = {
       billPaymentMissing_one: 'Escolha a outra conta do pagamento de fatura.',
       billPaymentMissing_other: 'Escolha a outra conta dos {{count}} pagamentos de fatura.',
       noDescription: 'Sem descrição',
-      nothingNew: 'Todas as transações do arquivo já estão na conta.',
-      periodNothingNew: 'Todas as transações desses dias já estão na conta.',
+      nothingNew: 'Todos os lançamentos do arquivo já estão na conta.',
+      periodNothingNew: 'Todos os lançamentos desses dias já estão na conta.',
       // Marks or unmarks every row that can be imported.
-      chooseAll: 'Marcar todas',
+      chooseAll: 'Marcar todos',
       // Each marked row's choice: income or expense by its sign, or a transfer.
       postAs: 'Lançar {{description}} como',
       transferTo: 'Transferência para {{account}}',
       transferFrom: 'Transferência de {{account}}',
       import: 'Importar',
-      submit_one: 'Importar {{count}} transação',
-      submit_other: 'Importar {{count}} transações',
+      submit_one: 'Importar {{count}} lançamento',
+      submit_other: 'Importar {{count}} lançamentos',
       // Follows the button's text above when it also updates amounts: "… e atualizar 1".
       andUpdate: 'e atualizar {{count}}',
       update_one: 'Atualizar {{count}} valor',
       update_other: 'Atualizar {{count}} valores',
-      noneChosen: 'Marque as transações que quer importar.',
+      noneChosen: 'Marque os lançamentos que quer importar.',
       importing: 'Importando…',
     },
     done: {
-      title_one: '{{count}} transação importada',
-      title_other: '{{count}} transações importadas',
+      title_one: '{{count}} lançamento importado',
+      title_other: '{{count}} lançamentos importados',
       updated_one: '{{count}} valor atualizado',
       updated_other: '{{count}} valores atualizados',
       description:
         'Estão em {{account}}, sem categoria. Dá para escolher as categorias em Movimentações.',
-      seeTransactions: 'Ver transações',
+      seeTransactions: 'Ver lançamentos',
       another: 'Importar outro arquivo',
       otherDays: 'Sincronizar outros dias',
     },
   },
   connections: {
     title: 'Conexões',
-    description: 'Traga as transações dos seus bancos pelo Pluggy, sem baixar arquivos.',
+    description: 'Traga os lançamentos dos seus bancos pelo Pluggy, sem baixar arquivos.',
     off: {
       title: 'A sincronização com o Pluggy está desligada',
       description:
@@ -427,7 +427,7 @@ export const ptBR = {
     removeNamed: 'Remover {{name}}',
     removeTitle: 'Remover {{name}}?',
     removeDescription:
-      'O app deixa de sincronizar as contas desta conexão. As transações já importadas continuam no app, e a conexão continua no Pluggy.',
+      'O app deixa de sincronizar as contas desta conexão. Os lançamentos já importados continuam no app, e a conexão continua no Pluggy.',
     removeConfirm: 'Remover conexão',
   },
   settings: {
@@ -485,21 +485,21 @@ export const ptBR = {
     category_name_taken: 'Já existe uma categoria desse tipo com esse nome.',
     unknown_account: 'Essa conta não existe mais.',
     unknown_category: 'Essa categoria não existe mais.',
-    account_archived: 'Essa conta está arquivada. Reative-a para lançar transações nela.',
+    account_archived: 'Essa conta está arquivada. Reative-a para lançar nela.',
     category_archived: 'Essa categoria está arquivada. Reative-a para usá-la de novo.',
     currency_mismatch: 'O valor precisa estar na moeda da conta.',
     category_kind_mismatch: 'Use uma categoria de despesa em despesas e de receita em receitas.',
     opening_balance_exists: 'Essa conta já tem um saldo inicial.',
-    part_of_transfer: 'Essa transação é parte de uma transferência e só muda junto com ela.',
+    part_of_transfer: 'Esse lançamento é parte de uma transferência e só muda junto com ela.',
     file_too_large: 'Esse arquivo tem mais de 2 MB.',
     unknown_format: 'O app não lê esse tipo de arquivo. Use um arquivo OFX do seu banco.',
     no_statement: 'Esse arquivo não tem extrato de conta nem de cartão.',
     several_statements:
       'Esse arquivo tem extratos de mais de uma conta. Exporte uma conta por vez.',
     unsupported_currency: 'Esse extrato não está em reais.',
-    invalid_row: 'Uma transação do arquivo não pôde ser lida.',
+    invalid_row: 'Um lançamento do arquivo não pôde ser lido.',
     already_imported:
-      'Uma das transações marcadas já foi importada. Escolha o arquivo de novo para ver a prévia atualizada.',
+      'Um dos lançamentos marcados já foi importado. Escolha o arquivo de novo para ver a prévia atualizada.',
     unknown_pluggy_item: 'O Pluggy não tem uma conexão com esse ID.',
     connection_exists: 'Essa conexão já foi adicionada.',
     account_already_linked: 'Essa conta já sincroniza outra conta do Pluggy.',
@@ -513,7 +513,7 @@ export const ptBR = {
       'Essa conta não sincroniza com o Pluggy. Escolha uma conta do Pluggy para ela em Conexões.',
     unknown_pluggy_account:
       'O Pluggy não tem mais a conta ligada a essa. Confira a conexão em Conexões.',
-    row_gone: 'O Pluggy não lista mais uma das transações marcadas. Veja a prévia de novo.',
+    row_gone: 'O Pluggy não lista mais um dos lançamentos marcados. Veja a prévia de novo.',
     link_changed: 'A conta passou a sincronizar outra conta do Pluggy. Veja a prévia de novo.',
     backup_failed: 'Não foi possível fazer a cópia. O terminal onde o app roda mostra o motivo.',
     backups_unavailable: 'Este servidor não guarda cópias de segurança.',

@@ -15,7 +15,7 @@ describe('errorMessage', () => {
       'Já existe uma categoria desse tipo com esse nome.',
     );
     expect(errorMessage(new ApiError(422, 'account_archived', 'Archived'), t)).toBe(
-      'Essa conta está arquivada. Reative-a para lançar transações nela.',
+      'Essa conta está arquivada. Reative-a para lançar nela.',
     );
   });
 
