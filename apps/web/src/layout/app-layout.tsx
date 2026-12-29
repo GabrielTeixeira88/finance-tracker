@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Outlet } from 'react-router';
 import { APP_NAME } from '../components/page-header.tsx';
 import { MainNav } from './main-nav.tsx';
-import { useSidebarNames } from './sidebar-preference.ts';
+import { useSidebarFolded } from './sidebar-preference.ts';
 
 const MENU_ID = 'main-menu';
 
@@ -27,7 +27,7 @@ function AppName({ iconOnly = false }: { iconOnly?: boolean }) {
 export function AppLayout() {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [showNames, toggleNames] = useSidebarNames();
+  const [folded, toggleFolded] = useSidebarFolded();
   const MenuIcon = menuOpen ? X : Menu;
 
   return (
@@ -54,17 +54,15 @@ export function AppLayout() {
       </header>
 
       <aside
-        className={`${menuOpen ? 'flex' : 'hidden'} flex-col border-paper-200 border-b bg-paper-50 md:sticky md:top-(--app-top-offset) md:flex md:h-[calc(100dvh-var(--app-top-offset))] md:shrink-0 md:border-r md:border-b-0 dark:border-paper-800 dark:bg-paper-950 ${showNames ? 'md:w-60' : 'md:w-16'}`}
+        className={`${menuOpen ? 'flex' : 'hidden'} flex-col border-paper-200 border-b bg-paper-50 md:sticky md:top-(--app-top-offset) md:flex md:h-[calc(100dvh-var(--app-top-offset))] md:shrink-0 md:border-r md:border-b-0 dark:border-paper-800 dark:bg-paper-950 ${folded ? 'md:w-16' : 'md:w-60'}`}
       >
-        <div
-          className={`hidden h-16 items-center md:flex ${showNames ? 'px-5' : 'justify-center'}`}
-        >
-          <AppName iconOnly={!showNames} />
+        <div className={`hidden h-16 items-center md:flex ${folded ? 'justify-center' : 'px-5'}`}>
+          <AppName iconOnly={folded} />
         </div>
         <MainNav
           id={MENU_ID}
-          showNames={showNames}
-          onToggleNames={toggleNames}
+          folded={folded}
+          onToggleFolded={toggleFolded}
           onNavigate={() => setMenuOpen(false)}
         />
       </aside>

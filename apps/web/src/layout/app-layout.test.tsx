@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { renderApp } from '../test-support.tsx';
 
 function mainMenu() {
@@ -26,22 +26,20 @@ describe('AppLayout', () => {
     expect(mainMenu().getByRole('link', { current: 'page', name: 'Configurações' })).toBeDefined();
   });
 
-  it('shows icons only in the menu until names are asked for, and remembers the choice', async () => {
-    onTestFinished(() => localStorage.clear());
+  it('folds the menu to icons on request, and remembers the choice', async () => {
     const first = await renderApp();
-    const toggle = mainMenu().getByRole('button', { name: 'Mostrar nomes' });
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+
+    await first.user.click(mainMenu().getByRole('button', { name: 'Recolher menu' }));
     // Icons only: each page's name is still the link's name, kept for screen readers.
     expect(mainMenu().getByRole('link', { name: 'Transações' })).toBeDefined();
-
-    await first.user.click(toggle);
-    expect(toggle.getAttribute('aria-pressed')).toBe('true');
     first.unmount();
 
+    const second = await renderApp();
+    await second.user.click(mainMenu().getByRole('button', { name: 'Expandir menu' }));
+    second.unmount();
+
     await renderApp();
-    expect(
-      mainMenu().getByRole('button', { name: 'Mostrar nomes' }).getAttribute('aria-pressed'),
-    ).toBe('true');
+    expect(mainMenu().getByRole('button', { name: 'Recolher menu' })).toBeDefined();
   });
 
   it('opens and closes the phone menu', async () => {
