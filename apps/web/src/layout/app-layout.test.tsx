@@ -42,6 +42,16 @@ describe('AppLayout', () => {
     expect(mainMenu().getByRole('button', { name: 'Recolher menu' })).toBeDefined();
   });
 
+  it('switches between light and dark mode', async () => {
+    const { user } = await renderApp();
+
+    await user.click(mainMenu().getByRole('button', { name: 'Mudar para o modo escuro' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+
+    await user.click(mainMenu().getByRole('button', { name: 'Mudar para o modo claro' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+  });
+
   it('opens and closes the phone menu', async () => {
     const { user } = await renderApp();
     const button = screen.getByRole('button', { name: 'Menu' });

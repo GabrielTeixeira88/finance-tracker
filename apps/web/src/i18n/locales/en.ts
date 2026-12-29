@@ -20,6 +20,10 @@ export const en: Messages = {
     skipToContent: 'Skip to content',
     foldMenu: 'Fold menu',
     unfoldMenu: 'Unfold menu',
+    lightMode: 'Light mode',
+    darkMode: 'Dark mode',
+    useLightMode: 'Switch to light mode',
+    useDarkMode: 'Switch to dark mode',
   },
   nav: {
     overview: 'Dashboard',

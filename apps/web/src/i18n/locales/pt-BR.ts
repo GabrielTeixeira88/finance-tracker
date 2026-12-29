@@ -19,6 +19,11 @@ export const ptBR = {
     skipToContent: 'Pular para o conteúdo',
     foldMenu: 'Recolher menu',
     unfoldMenu: 'Expandir menu',
+    lightMode: 'Modo claro',
+    darkMode: 'Modo escuro',
+    // Read by screen readers, so the button says what it does.
+    useLightMode: 'Mudar para o modo claro',
+    useDarkMode: 'Mudar para o modo escuro',
   },
   nav: {
     overview: 'Painel',

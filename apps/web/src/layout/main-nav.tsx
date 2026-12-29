@@ -2,17 +2,20 @@ import {
   FileUp,
   Landmark,
   type LucideIcon,
+  Moon,
   PanelLeft,
   PanelLeftOpen,
   PlugZap,
   ScrollText,
   Settings,
+  Sun,
   Tags,
   TrendingUp,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 import type { Messages } from '../i18n/locales/pt-BR.ts';
+import { setTheme, useTheme } from '../theme.ts';
 
 interface NavItem {
   to: string;
@@ -50,6 +53,31 @@ function Tooltip({ text }: { text: string }) {
   );
 }
 
+interface MenuButtonProps {
+  icon: LucideIcon;
+  label: string;
+  /** What pressing it does, for screen readers, when the label alone does not say it. */
+  action?: string;
+  folded: boolean;
+  onClick: () => void;
+}
+
+/** A button that looks like the menu's links. */
+function MenuButton({ icon: Icon, label, action, folded, onClick }: MenuButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={action}
+      onClick={onClick}
+      className={`${ITEM} ${IDLE} w-full text-left`}
+    >
+      <Icon aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
+      <span className={folded ? 'md:sr-only' : ''}>{label}</span>
+      {folded ? <Tooltip text={label} /> : null}
+    </button>
+  );
+}
+
 interface MainNavProps {
   id: string;
   /** Whether wide screens show icons only, without the page names. */
@@ -61,10 +89,9 @@ interface MainNavProps {
 
 export function MainNav({ id, folded, onToggleFolded, onNavigate }: MainNavProps) {
   const { t } = useTranslation();
+  const { dark } = useTheme();
   // On phones the menu always shows names; it folds only from medium screens up.
   const name = folded ? 'md:sr-only' : '';
-  const foldLabel = t(folded ? 'layout.unfoldMenu' : 'layout.foldMenu');
-  const FoldIcon = folded ? PanelLeftOpen : PanelLeft;
 
   function links(items: NavItem[]) {
     return items.map(({ to, label, icon: Icon }) => (
@@ -91,17 +118,23 @@ export function MainNav({ id, folded, onToggleFolded, onNavigate }: MainNavProps
     <nav id={id} aria-label={t('layout.mainMenu')} className="flex flex-1 flex-col gap-1 p-3">
       <ul className="flex flex-col gap-1">{links(PAGES)}</ul>
       <ul className="mt-auto flex flex-col gap-1 md:pt-4">
+        <li>
+          <MenuButton
+            icon={dark ? Sun : Moon}
+            label={t(dark ? 'layout.lightMode' : 'layout.darkMode')}
+            action={t(dark ? 'layout.useLightMode' : 'layout.useDarkMode')}
+            folded={folded}
+            onClick={() => setTheme(dark ? 'light' : 'dark')}
+          />
+        </li>
         {links(FOOTER)}
         <li className="hidden border-paper-200 border-t pt-2 md:mt-1 md:block dark:border-paper-800">
-          <button
-            type="button"
+          <MenuButton
+            icon={folded ? PanelLeftOpen : PanelLeft}
+            label={t(folded ? 'layout.unfoldMenu' : 'layout.foldMenu')}
+            folded={folded}
             onClick={onToggleFolded}
-            className={`${ITEM} ${IDLE} w-full text-left`}
-          >
-            <FoldIcon aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
-            <span className={name}>{foldLabel}</span>
-            {folded ? <Tooltip text={foldLabel} /> : null}
-          </button>
+          />
         </li>
       </ul>
     </nav>
