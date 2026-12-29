@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoney } from './format.ts';
+import { formatMoney, formatSignedAmount } from './format.ts';
 import { MAX_MICROS, Money } from './money.ts';
 
 const brl = (amount: string) => Money.parse(amount, 'BRL');
@@ -32,5 +32,19 @@ describe('formatMoney', () => {
     expect(formatMoney(Money.fromMicros(MAX_MICROS, 'BRL'), 'pt-BR')).toBe(
       `R$${nbsp}9.223.372.036.854,78`,
     );
+  });
+});
+
+describe('formatSignedAmount', () => {
+  it('writes the amount alone, with a sign unless it is zero', () => {
+    expect(formatSignedAmount(brl('1234.56'), 'pt-BR')).toBe('+1.234,56');
+    expect(formatSignedAmount(brl('-1234.5'), 'pt-BR')).toBe('-1.234,50');
+    expect(formatSignedAmount(brl('0'), 'pt-BR')).toBe('0,00');
+    expect(formatSignedAmount(brl('1234.56'), 'en')).toBe('+1,234.56');
+  });
+
+  it('rounds the exact value only once, half away from zero', () => {
+    expect(formatSignedAmount(brl('1.005'), 'pt-BR')).toBe('+1,01');
+    expect(formatSignedAmount(brl('999999999999.994999'), 'pt-BR')).toBe('+999.999.999.999,99');
   });
 });
