@@ -3,6 +3,7 @@ import {
   formatDay,
   formatDayAndMonth,
   formatDays,
+  formatHeadingDay,
   formatMoment,
   formatMonth,
   formatMonthName,
@@ -71,6 +72,18 @@ describe('days without their year', () => {
   it('adds the weekday for a heading, without marks', () => {
     expect(formatWeekday('2026-12-07', 'pt-BR')).toBe('seg 7 dez');
     expect(formatWeekday('2026-12-07', 'en')).toBe('Mon Dec 7');
+  });
+});
+
+describe('formatHeadingDay', () => {
+  it('leaves the year out when it is this one', () => {
+    expect(formatHeadingDay('2026-01-07', '2026-12-31', 'pt-BR')).toBe(
+      'quarta-feira, 7 de janeiro',
+    );
+    expect(formatHeadingDay('2026-01-07', '2026-12-31', 'en')).toBe('Wednesday, January 7');
+    expect(formatHeadingDay('2025-12-31', '2026-01-01', 'pt-BR')).toBe(
+      'quarta-feira, 31 de dezembro de 2025',
+    );
   });
 });
 

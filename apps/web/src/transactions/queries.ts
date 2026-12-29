@@ -78,6 +78,17 @@ export function useSaveTransaction(transaction?: SingleTransaction) {
   });
 }
 
+/** Changes only the category of a transaction, or takes it away with null. */
+export function useSetCategory() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, categoryId }: { id: string; categoryId: string | null }) =>
+      api.transactions.update(id, { categoryId }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY }),
+  });
+}
+
 /** A transfer, to edit it as a whole. Nothing is fetched while `id` is empty. */
 export function useTransfer(id: string) {
   const api = useApi();

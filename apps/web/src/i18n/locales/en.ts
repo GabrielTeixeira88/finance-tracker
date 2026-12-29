@@ -2,6 +2,7 @@ import type { Messages } from './pt-BR.ts';
 
 export const en: Messages = {
   common: {
+    nothingFound: 'Nothing found.',
     // Two dates to pick.
     days: {
       from: 'From',
@@ -129,6 +130,26 @@ export const en: Messages = {
       title: 'No transactions yet',
       description: 'The income and expenses you add show up here, newest first.',
     },
+    summary: {
+      count_one: '{{count}} transaction',
+      count_other: '{{count}} transactions',
+    },
+    list: {
+      notSpending: 'not spending',
+      billPayment: 'Bill payment',
+      between: '{{from}} → {{to}}',
+      categorize: '+ Categorize',
+      chooseCategory: 'Choose a category for {{name}}',
+      categoryOf: 'Category of {{name}}: {{category}}',
+      removeCategory: 'Remove the category',
+      actions: 'Actions',
+      actionsOf: 'Actions for {{name}}',
+      origins: {
+        manual: 'Added by hand',
+        file: 'Imported from {{name}}',
+        pluggy: 'From the bank: {{name}}',
+      },
+    },
     kinds: {
       income: 'Income',
       expense: 'Expense',
@@ -139,6 +160,8 @@ export const en: Messages = {
       account: 'Account',
       kind: 'Type',
       category: 'Category',
+      amount: 'Amount',
+      searchCategory: 'Search categories…',
       allAccounts: 'All accounts',
       allKinds: 'All types',
       allCategories: 'All categories',
@@ -187,6 +210,8 @@ export const en: Messages = {
       create: 'Add',
       noAccounts: 'Every transaction belongs to an account. Create an account first.',
       goToAccounts: 'Go to Accounts',
+      deleteTitle: 'Delete transaction',
+      deleteTransferTitle: 'Delete transfer',
       deleteConfirm: 'Delete this transaction? This can’t be undone.',
       editTransferTitle: 'Edit transfer',
       deleteTransferConfirm: 'Delete this transfer, from both accounts? This can’t be undone.',

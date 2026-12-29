@@ -1,4 +1,3 @@
-import type { SingleTransaction, Transfer } from '@finance-tracker/core';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/error-message.ts';
@@ -7,21 +6,25 @@ import { FIELD_ERROR_CLASS } from '../components/form-styles.ts';
 import { useDeleteTransaction, useDeleteTransfer } from './queries.ts';
 
 interface DeleteConfirmationProps {
-  /** A single transaction, or a transfer with both of its legs. */
-  target: { transaction: SingleTransaction } | { transfer: Transfer };
+  /** The transaction's id, or the transfer's, which is deleted with both of its legs. */
+  id: string;
+  isTransfer: boolean;
   onCancel: () => void;
   onDeleted: () => void;
 }
 
 /** Asks before deleting, in place of the form's buttons, since a deletion cannot be undone. */
-export function DeleteConfirmation({ target, onCancel, onDeleted }: DeleteConfirmationProps) {
+export function DeleteConfirmation({
+  id,
+  isTransfer,
+  onCancel,
+  onDeleted,
+}: DeleteConfirmationProps) {
   const { t } = useTranslation();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const removeTransaction = useDeleteTransaction();
   const removeTransfer = useDeleteTransfer();
-  const isTransfer = 'transfer' in target;
   const remove = isTransfer ? removeTransfer : removeTransaction;
-  const id = isTransfer ? target.transfer.id : target.transaction.id;
 
   // The Delete button that opened this is gone, so keep the focus here, on the safe choice.
   useEffect(() => cancelRef.current?.focus(), []);
