@@ -374,6 +374,13 @@ export const en: Messages = {
       title: 'Preferences',
       description: 'Saved in this browser.',
     },
+    theme: {
+      label: 'Theme',
+      description: 'The colors of the app.',
+      system: 'Same as the computer',
+      light: 'Light',
+      dark: 'Dark',
+    },
     language: {
       label: 'Language',
       description: 'The language of the app’s text.',

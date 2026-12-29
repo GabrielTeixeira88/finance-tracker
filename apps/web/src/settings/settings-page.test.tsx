@@ -14,4 +14,17 @@ describe('SettingsPage', () => {
     expect(document.documentElement.lang).toBe('en');
     expect(localStorage.getItem('finance-tracker:language')).toBe('en');
   });
+
+  it('chooses the theme, in step with the button in the menu', async () => {
+    const { user } = await renderApp('/settings');
+    const theme = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Tema' });
+    expect(theme.value).toBe('system');
+
+    await user.click(screen.getByRole('button', { name: 'Mudar para o modo escuro' }));
+    expect(theme.value).toBe('dark');
+
+    await user.selectOptions(theme, 'Igual ao computador');
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(screen.getByRole('button', { name: 'Mudar para o modo escuro' })).toBeDefined();
+  });
 });

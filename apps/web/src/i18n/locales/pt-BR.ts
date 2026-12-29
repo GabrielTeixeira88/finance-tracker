@@ -387,6 +387,13 @@ export const ptBR = {
       title: 'Preferências',
       description: 'Ficam salvas neste navegador.',
     },
+    theme: {
+      label: 'Tema',
+      description: 'As cores do app.',
+      system: 'Igual ao computador',
+      light: 'Claro',
+      dark: 'Escuro',
+    },
     language: {
       label: 'Idioma',
       description: 'O idioma dos textos do app.',
