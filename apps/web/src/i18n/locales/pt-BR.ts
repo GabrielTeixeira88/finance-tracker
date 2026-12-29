@@ -11,6 +11,7 @@ export const ptBR = {
     loading: 'Carregando…',
     retry: 'Tentar de novo',
     cancel: 'Cancelar',
+    close: 'Fechar',
     save: 'Salvar',
     edit: 'Editar',
     delete: 'Excluir',
@@ -222,6 +223,13 @@ export const ptBR = {
       // An archived account or category the transaction already uses.
       archived: '{{name}} (arquivada)',
       description: 'Descrição',
+      examples: {
+        expense: 'Ex.: Mercado do bairro',
+        income: 'Ex.: Salário de dezembro',
+        transfer: 'Ex.: Pagamento da fatura',
+      },
+      transferNote:
+        'Pagar a fatura do cartão ou guardar na poupança é transferência: não conta como gasto nem como entrada.',
       create: 'Lançar',
       noAccounts: 'Todo lançamento pertence a uma conta. Crie uma conta primeiro.',
       goToAccounts: 'Ir para Contas',

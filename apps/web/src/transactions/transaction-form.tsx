@@ -7,7 +7,7 @@ import {
   type SingleTransaction,
   type Transfer,
 } from '@finance-tracker/core';
-import { Trash2 } from 'lucide-react';
+import { ArrowLeftRight, Trash2 } from 'lucide-react';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ import { errorMessage } from '../api/error-message.ts';
 import { Button, buttonClass } from '../components/button.tsx';
 import { FIELD_ERROR_CLASS, LABEL_CLASS } from '../components/form-styles.ts';
 import { SelectField } from '../components/select-field.tsx';
+import { PanelBody, PanelFooter } from '../components/side-panel.tsx';
 import { TextField } from '../components/text-field.tsx';
 import { localToday } from '../i18n/format-day.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
@@ -40,9 +41,11 @@ const CATEGORY_ERRORS = new Set([
   'category_kind_mismatch',
 ]);
 
-// Options share the width, but none gets narrower than its word, such as "Transferência".
 const KIND_OPTION_CLASS =
-  'flex-1 cursor-pointer rounded px-2 py-1.5 text-center font-medium text-sm text-muted transition-colors has-checked:bg-page has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-ink';
+  'inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-muted text-sm transition-colors hover:text-ink has-checked:bg-page has-checked:font-medium has-checked:text-ink has-checked:shadow-sm has-checked:ring-1 has-checked:ring-line has-focus-visible:outline-2 has-focus-visible:outline-ink';
+
+/** Gives a field the focus when the panel opens. React keeps `autoFocus` to itself. */
+const focusFirst = (field: HTMLInputElement | null) => field?.setAttribute('autofocus', '');
 
 interface TransactionFormProps {
   /**
@@ -176,131 +179,151 @@ export function TransactionForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-      {isOpening || transfer ? (
-        // These keep their kind.
-        <div>
-          <p className={LABEL_CLASS}>{t('transactions.form.kind')}</p>
-          <p className="text-sm">{t(`transactions.kinds.${kind}`)}</p>
-          {isOpening && (
-            <p className="mt-1 text-sm text-muted">{t('transactions.form.openingHint')}</p>
+    <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+      <PanelBody>
+        {isOpening || transfer ? (
+          // These keep their kind.
+          <div>
+            <p className={LABEL_CLASS}>{t('transactions.form.kind')}</p>
+            <p className="text-sm">{t(`transactions.kinds.${kind}`)}</p>
+            {isOpening && (
+              <p className="mt-1 text-muted text-sm">{t('transactions.form.openingHint')}</p>
+            )}
+          </div>
+        ) : (
+          <fieldset>
+            <legend className="sr-only">{t('transactions.form.kind')}</legend>
+            <div className="inline-flex gap-0.5 rounded-full border border-line bg-sunk p-0.75">
+              {(transaction ? ENTRY_KINDS : NEW_KINDS).map((value) => (
+                <label key={value} className={KIND_OPTION_CLASS}>
+                  <input
+                    type="radio"
+                    name={`${id}-kind`}
+                    value={value}
+                    checked={kind === value}
+                    onChange={() => changeKind(value)}
+                    className="sr-only"
+                  />
+                  {t(`transactions.kinds.${value}`)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        <div className="grid grid-cols-2 items-start gap-4">
+          <TextField
+            ref={focusFirst}
+            label={t('transactions.form.amount')}
+            value={amount}
+            onChange={setAmount}
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder={amountText(Money.zero('BRL'), i18n.language)}
+            error={errors.amount}
+          />
+          <TextField
+            type="date"
+            label={t('transactions.form.date')}
+            value={date}
+            onChange={setDate}
+            min="1900-01-01"
+            max="2999-12-31"
+            error={errors.date}
+          />
+        </div>
+        <div className={isTransfer ? 'grid grid-cols-2 items-start gap-4' : ''}>
+          <SelectField
+            label={isTransfer ? t('transactions.form.from') : t('transactions.form.account')}
+            value={accountId}
+            onChange={setAccountId}
+            error={accountError}
+          >
+            {accountChoices.map((account) => (
+              <option key={account.id} value={account.id}>
+                {optionName(account)}
+              </option>
+            ))}
+          </SelectField>
+          {isTransfer && (
+            <SelectField
+              label={t('transactions.form.to')}
+              value={toId}
+              onChange={setToAccountId}
+              error={toChoices.length === 0 ? t('transactions.form.noOtherAccount') : null}
+            >
+              {toChoices.length === 0 && <option value="">—</option>}
+              {toChoices.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {optionName(account)}
+                </option>
+              ))}
+            </SelectField>
           )}
         </div>
-      ) : (
-        <fieldset>
-          <legend className={LABEL_CLASS}>{t('transactions.form.kind')}</legend>
-          <div className="flex gap-1 rounded-md bg-sunk p-1">
-            {(transaction ? ENTRY_KINDS : NEW_KINDS).map((value) => (
-              <label key={value} className={KIND_OPTION_CLASS}>
-                <input
-                  type="radio"
-                  name={`${id}-kind`}
-                  value={value}
-                  checked={kind === value}
-                  onChange={() => changeKind(value)}
-                  className="sr-only"
-                />
-                {t(`transactions.kinds.${value}`)}
-              </label>
+        {isTransfer && (
+          <p className="flex gap-2.5 rounded-lg bg-sunk px-3 py-2.5 text-[0.75rem] text-muted">
+            <ArrowLeftRight aria-hidden className="mt-px size-4 shrink-0" />
+            {t('transactions.form.transferNote')}
+          </p>
+        )}
+        {!isOpening && !isTransfer && (
+          <SelectField
+            label={t('transactions.form.category')}
+            value={categoryId}
+            onChange={setCategoryId}
+            error={categoryError}
+          >
+            <option value="">{t('transactions.form.noCategory')}</option>
+            {categoryChoices.map((category) => (
+              <option key={category.id} value={category.id}>
+                {optionName(category)}
+              </option>
             ))}
-          </div>
-        </fieldset>
-      )}
-
-      <TextField
-        label={t('transactions.form.amount')}
-        value={amount}
-        onChange={setAmount}
-        inputMode="decimal"
-        autoComplete="off"
-        error={errors.amount}
-      />
-      <TextField
-        type="date"
-        label={t('transactions.form.date')}
-        value={date}
-        onChange={setDate}
-        min="1900-01-01"
-        max="2999-12-31"
-        error={errors.date}
-      />
-      <SelectField
-        label={isTransfer ? t('transactions.form.from') : t('transactions.form.account')}
-        value={accountId}
-        onChange={setAccountId}
-        error={accountError}
-      >
-        {accountChoices.map((account) => (
-          <option key={account.id} value={account.id}>
-            {optionName(account)}
-          </option>
-        ))}
-      </SelectField>
-      {isTransfer && (
-        <SelectField
-          label={t('transactions.form.to')}
-          value={toId}
-          onChange={setToAccountId}
-          error={toChoices.length === 0 ? t('transactions.form.noOtherAccount') : null}
-        >
-          {toChoices.length === 0 && <option value="">—</option>}
-          {toChoices.map((account) => (
-            <option key={account.id} value={account.id}>
-              {optionName(account)}
-            </option>
-          ))}
-        </SelectField>
-      )}
-      {!isOpening && !isTransfer && (
-        <SelectField
-          label={t('transactions.form.category')}
-          value={categoryId}
-          onChange={setCategoryId}
-          error={categoryError}
-        >
-          <option value="">{t('transactions.form.noCategory')}</option>
-          {categoryChoices.map((category) => (
-            <option key={category.id} value={category.id}>
-              {optionName(category)}
-            </option>
-          ))}
-        </SelectField>
-      )}
-      <TextField
-        label={t('transactions.form.description')}
-        value={description}
-        onChange={setDescription}
-        maxLength={200}
-      />
-
-      {formError && (
-        <p role="alert" className={FIELD_ERROR_CLASS}>
-          {formError}
-        </p>
-      )}
-
-      {deleting && editing ? (
-        <DeleteConfirmation
-          id={editing.id}
-          isTransfer={transfer !== undefined}
-          onCancel={keep}
-          onDeleted={onDone}
+          </SelectField>
+        )}
+        <TextField
+          label={t('transactions.form.description')}
+          value={description}
+          onChange={setDescription}
+          maxLength={200}
+          placeholder={kind === 'opening_balance' ? '' : t(`transactions.form.examples.${kind}`)}
         />
-      ) : (
-        <div className="mt-2 flex gap-2">
+
+        {formError && (
+          <p role="alert" className={FIELD_ERROR_CLASS}>
+            {formError}
+          </p>
+        )}
+        {deleting && editing && (
+          <DeleteConfirmation
+            id={editing.id}
+            isTransfer={transfer !== undefined}
+            onCancel={keep}
+            onDeleted={onDone}
+          />
+        )}
+      </PanelBody>
+      {!deleting && (
+        <PanelFooter>
           {editing && (
-            <Button ref={deleteRef} variant="ghost" onClick={() => setDeleting(true)}>
+            <Button
+              ref={deleteRef}
+              variant="ghost"
+              className="mr-auto"
+              onClick={() => setDeleting(true)}
+            >
               <Trash2 aria-hidden className="size-4" />
               {t('common.delete')}
             </Button>
           )}
-          <div className="ml-auto flex gap-2">
-            <Button onClick={onDone}>{t('common.cancel')}</Button>
-            <Button type="submit" variant="primary" disabled={save.isPending}>
-              {editing ? t('common.save') : t('transactions.form.create')}
-            </Button>
-          </div>
-        </div>
+          <Button variant="ghost" onClick={onDone}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" variant="primary" disabled={save.isPending}>
+            {editing ? t('common.save') : t('transactions.form.create')}
+          </Button>
+        </PanelFooter>
       )}
     </form>
   );
@@ -318,14 +341,18 @@ function NoAccounts({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation();
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted">{t('transactions.form.noAccounts')}</p>
-      <div className="flex justify-end gap-2">
-        <Button onClick={onDone}>{t('common.cancel')}</Button>
+    <>
+      <PanelBody>
+        <p className="text-muted text-sm">{t('transactions.form.noAccounts')}</p>
+      </PanelBody>
+      <PanelFooter>
+        <Button variant="ghost" onClick={onDone}>
+          {t('common.cancel')}
+        </Button>
         <Link to="/accounts" onClick={onDone} className={buttonClass('primary')}>
           {t('transactions.form.goToAccounts')}
         </Link>
-      </div>
-    </div>
+      </PanelFooter>
+    </>
   );
 }

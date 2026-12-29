@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ReactNode, useId } from 'react';
+import { useModal } from './use-modal.ts';
 
 interface DialogProps {
   open: boolean;
@@ -9,20 +10,12 @@ interface DialogProps {
 }
 
 /**
- * A modal dialog built on the native <dialog> element, which already traps focus, closes with
- * Escape and returns focus afterwards. The content is only rendered while it is open, so forms
- * start fresh every time.
+ * A modal dialog in the middle of the window. The content is only rendered while it is open, so
+ * forms start fresh every time.
  */
 export function Dialog({ open, onClose, title, children }: DialogProps) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useModal(open);
   const titleId = useId();
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
 
   return (
     <dialog

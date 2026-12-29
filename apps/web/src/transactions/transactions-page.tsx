@@ -11,6 +11,7 @@ import { Dialog } from '../components/dialog.tsx';
 import { FIELD_ERROR_CLASS } from '../components/form-styles.ts';
 import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
+import { PanelBody, SidePanel } from '../components/side-panel.tsx';
 import { localToday } from '../i18n/format-day.ts';
 import { TopBar } from '../layout/top-bar.tsx';
 import { DeleteConfirmation } from './delete-confirmation.tsx';
@@ -60,7 +61,7 @@ export function TransactionsPage() {
         <TransactionsContent onEdit={setEditing} onDelete={setDeleting} />
       </div>
 
-      <Dialog
+      <SidePanel
         open={editing !== null}
         onClose={() => setEditing(null)}
         title={
@@ -75,7 +76,7 @@ export function TransactionsPage() {
           transaction={editing === 'new' || editing === null ? undefined : editing}
           onDone={() => setEditing(null)}
         />
-      </Dialog>
+      </SidePanel>
       <Dialog
         open={deleting !== null}
         onClose={() => setDeleting(null)}
@@ -121,10 +122,18 @@ function FormWithChoices({ transaction, onDone }: FormWithChoicesProps) {
     const retry = () => {
       for (const query of failed) void query.refetch();
     };
-    return <LoadError error={failed[0]?.error} onRetry={retry} />;
+    return (
+      <PanelBody>
+        <LoadError error={failed[0]?.error} onRetry={retry} />
+      </PanelBody>
+    );
   }
   if (!accounts.data || !categories.data || (transferId && !transfer.data)) {
-    return <p className="text-sm text-muted">{t('common.loading')}</p>;
+    return (
+      <PanelBody>
+        <p className="text-muted text-sm">{t('common.loading')}</p>
+      </PanelBody>
+    );
   }
   return (
     <TransactionForm
