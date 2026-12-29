@@ -1,4 +1,10 @@
-import type { Account, CashFlowMonth, Category, CategorySpending } from '@finance-tracker/core';
+import type {
+  Account,
+  CashFlowMonth,
+  Category,
+  CategorySpending,
+  DailyCashFlow,
+} from '@finance-tracker/core';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
 import type { ErrorBody } from '../errors.ts';
@@ -87,6 +93,55 @@ describe('GET /api/reports/cash-flow', () => {
       const response = await call('GET', `/reports/cash-flow?${query}`);
       expect([response.status, issuePaths(response)]).toEqual([400, [path]]);
     }
+  });
+});
+
+describe('GET /api/reports/daily-cash-flow', () => {
+  it('adds up each day’s income and expenses, leaving out transfers and opening balances', async () => {
+    const { call, post, add, nubank, wallet, salary } = await setup();
+    await add('opening_balance', '2026-10-01', '1500');
+    await add('expense', '2026-11-30', '-1');
+    await add('expense', '2026-12-01', '-0.10');
+    await add('expense', '2026-12-01', '-0.20');
+    await add('income', '2026-12-05', '5000', { categoryId: salary.id });
+    await add('expense', '2026-12-05', '-42.50');
+    await add('expense', '2026-12-08', '-7');
+    await post('/transfers', {
+      fromAccountId: nubank.id,
+      toAccountId: wallet.id,
+      date: '2026-12-03',
+      amount: brl('200'),
+    });
+
+    const { status, body } = await call<DailyCashFlow>(
+      'GET',
+      '/reports/daily-cash-flow?from=2026-12-01&to=2026-12-07',
+    );
+
+    expect(status).toBe(200);
+    expect(body).toEqual({
+      firstDay: '2026-10-01',
+      days: [
+        {
+          date: '2026-12-01',
+          totals: [{ currency: 'BRL', income: brl('0.00'), expenses: brl('-0.30') }],
+        },
+        {
+          date: '2026-12-05',
+          totals: [{ currency: 'BRL', income: brl('5000.00'), expenses: brl('-42.50') }],
+        },
+      ],
+    });
+  });
+
+  it('is empty without transactions, and refuses days out of order', async () => {
+    const { call } = await setup();
+
+    const empty = await call('GET', '/reports/daily-cash-flow?from=2026-12-01&to=2026-12-31');
+    expect(empty.body).toEqual({ firstDay: null, days: [] });
+
+    const reversed = await call('GET', '/reports/daily-cash-flow?from=2026-12-02&to=2026-12-01');
+    expect([reversed.status, issuePaths(reversed)]).toEqual([400, ['to']]);
   });
 });
 

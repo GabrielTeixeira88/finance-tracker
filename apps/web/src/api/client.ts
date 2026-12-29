@@ -18,6 +18,8 @@ import type {
   CreateSyncInput,
   CreateTransactionInput,
   CreateTransferInput,
+  DailyCashFlow,
+  DailyCashFlowQuery,
   Import,
   ImportFileInput,
   ImportPreview,
@@ -164,6 +166,8 @@ export function createApi(send: Send = browserFetch) {
     reports: {
       cashFlow: (query: CashFlowQuery) =>
         request<CashFlowMonth[]>('GET', withQuery('/reports/cash-flow', query)),
+      dailyCashFlow: (query: DailyCashFlowQuery) =>
+        request<DailyCashFlow>('GET', withQuery('/reports/daily-cash-flow', query)),
       spending: (query: SpendingQuery = {}) =>
         request<CategorySpending[]>('GET', withQuery('/reports/spending', query)),
     },
