@@ -311,3 +311,104 @@ describe('TransactionsPage, row actions', () => {
     ]);
   });
 });
+
+describe('TransactionsPage, several at once', () => {
+  const box = (name: string) =>
+    screen.getByRole<HTMLInputElement>('checkbox', { name: `Selecionar ${name}` });
+  const bar = () => within(screen.getByRole('region', { name: 'Seleção' }));
+  const text = (element: HTMLElement) => element.textContent?.replaceAll('\u00a0', ' ');
+
+  it('adds up what is chosen, a day at a time or one by one', async () => {
+    const { user } = await openPage(seedHistory);
+    expect(screen.queryByRole('region', { name: 'Seleção' })).toBeNull();
+
+    await user.click(box('sábado, 5 de dezembro'));
+    expect([box('Banca').checked, box('Padaria').checked]).toEqual([true, true]);
+    expect(bar().getByRole('status').textContent).toBe('2 selecionados');
+    expect(bar().getByText('-R$ 50,00')).toBeDefined();
+
+    await user.click(box('Padaria'));
+    expect(bar().getByRole('status').textContent).toBe('1 selecionado');
+    expect(box('sábado, 5 de dezembro').indeterminate).toBe(true);
+
+    await user.click(bar().getByRole('button', { name: 'Limpar seleção' }));
+    expect(screen.queryByRole('region', { name: 'Seleção' })).toBeNull();
+    expect(box('Banca').checked).toBe(false);
+  });
+
+  it('gives them all a category', async () => {
+    const { api, user } = await openPage(seedHistory);
+    await user.click(box('sábado, 5 de dezembro'));
+
+    await user.click(bar().getByRole('button', { name: 'Categoria' }));
+    const choices = within(screen.getByRole('dialog', { name: 'Categoria dos selecionados' }));
+    await user.click(choices.getByRole('button', { name: 'Lazer' }));
+
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Seleção' })).toBeNull());
+    const fun = (await api.categories.list()).find((item) => item.name === 'Lazer');
+    const { items } = await api.transactions.list({ kind: 'expense' });
+    expect(items.map((item) => item.categoryId)).toEqual([fun?.id, fun?.id]);
+    expect(screen.getByText('Tudo categorizado')).toBeDefined();
+  });
+
+  it('offers categories only when they can all have the same', async () => {
+    const { user } = await openPage(seedHistory);
+    const category = () => bar().getByRole<HTMLButtonElement>('button', { name: 'Categoria' });
+
+    // An opening balance has none, so it is left out.
+    await user.click(box('Saldo inicial'));
+    expect(category().disabled).toBe(true);
+    await user.click(box('Padaria'));
+    expect(category().disabled).toBe(false);
+    expect(bar().getByText('categoria só vale para despesas e receitas')).toBeDefined();
+
+    await user.click(box('Salário'));
+    expect(category().disabled).toBe(true);
+    expect(bar().getByText('para categorizar, escolha só despesas ou só receitas')).toBeDefined();
+  });
+
+  it('asks once before deleting them all, transfers included', async () => {
+    const { api, user } = await openPage(async (api) => {
+      await seedTransfers(api);
+      const [nubank] = await api.accounts.list();
+      await api.transactions.create({
+        accountId: nubank?.id ?? '',
+        kind: 'expense',
+        date: '2026-12-06',
+        amount: brl('-10'),
+        description: 'Café',
+      });
+    });
+    await user.click(box('Saque'));
+    await user.click(box('Café'));
+    // Transfers are no spending, so they are not in the total.
+    expect(text(bar().getByText(/^-R\$/))).toBe('-R$ 10,00');
+
+    await user.click(bar().getByRole('button', { name: 'Excluir' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Excluir 2 lançamentos' }));
+    expect(dialog.getByText(/As transferências saem das duas contas/)).toBeDefined();
+    await user.click(dialog.getByRole('button', { name: 'Excluir' }));
+
+    await waitFor(() => expect(screen.queryByText('Café')).toBeNull());
+    expect(screen.queryByRole('region', { name: 'Seleção' })).toBeNull();
+    expect((await api.transactions.list()).items.map((item) => item.description)).toEqual([
+      'Fatura',
+      'Fatura',
+    ]);
+  });
+
+  it('starts over when the list shows something else', async () => {
+    const { user } = await openPage(seedHistory);
+    await user.click(box('Padaria'));
+
+    await user.click(screen.getByRole('button', { name: /^Tipo/ }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Tipo' })).getByRole('button', {
+        name: 'Despesas',
+      }),
+    );
+
+    await waitFor(() => expect(screen.queryByText('Salário')).toBeNull());
+    expect(box('Padaria').checked).toBe(false);
+  });
+});

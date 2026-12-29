@@ -1,7 +1,6 @@
 import {
   type Account,
   type Category,
-  type Currency,
   formatMoney,
   Money,
   type SingleTransaction,
@@ -19,10 +18,12 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/error-message.ts';
+import { Checkbox } from '../components/checkbox.tsx';
 import { OptionList } from '../components/option-list.tsx';
 import { Popover } from '../components/popover.tsx';
 import { formatHeadingDay, localToday } from '../i18n/format-day.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
+import { netTotals } from './net-totals.ts';
 import { useSetCategory } from './queries.ts';
 
 const AMOUNT_COLORS: Record<TransactionKind, string> = {
@@ -42,6 +43,9 @@ interface TransactionTableProps {
   hasMore: boolean;
   accounts: Account[];
   categories: Category[];
+  /** The ids of the transactions chosen to act on together. */
+  selected: ReadonlySet<string>;
+  onSelect: (transactions: Transaction[], chosen: boolean) => void;
   onEdit: (transaction: Transaction) => void;
   onDelete: (transaction: Transaction) => void;
 }
@@ -55,6 +59,7 @@ export function TransactionTable({ transactions, hasMore, ...row }: TransactionT
     <div className="overflow-hidden rounded-lg border border-line bg-sunk/40">
       <table className="w-full table-fixed border-collapse text-[0.75rem]">
         <colgroup>
+          <col className="w-10.5" />
           <col />
           <col className="w-68 max-lg:hidden" />
           <col className="w-52 max-md:w-32" />
@@ -63,6 +68,7 @@ export function TransactionTable({ transactions, hasMore, ...row }: TransactionT
         </colgroup>
         <thead className="sr-only">
           <tr>
+            <th scope="col">{t('transactions.selection.label')}</th>
             <th scope="col">{t('transactions.form.description')}</th>
             <th scope="col" className="max-lg:hidden">
               {t('transactions.form.account')}
@@ -75,7 +81,13 @@ export function TransactionTable({ transactions, hasMore, ...row }: TransactionT
         {days.map(({ day, items }, index) => (
           <tbody key={day} className="*:border-line *:border-t first-of-type:*:first:border-t-0">
             {/* The oldest day may go on in what is still to be loaded: no totals until it is. */}
-            <DayRow day={day} items={items} whole={!hasMore || index < days.length - 1} />
+            <DayRow
+              day={day}
+              items={items}
+              whole={!hasMore || index < days.length - 1}
+              selected={row.selected}
+              onSelect={row.onSelect}
+            />
             {items.map((transaction) => (
               <TransactionRow key={transaction.id} transaction={transaction} {...row} />
             ))}
@@ -97,40 +109,42 @@ function groupByDay(transactions: Transaction[]) {
   return days;
 }
 
-/** What a day's income and expenses add up to, in each currency it has any. */
-function dayTotals(items: Transaction[]): Money[] {
-  const totals = new Map<Currency, Money>();
-  for (const { kind, amount } of items) {
-    if (kind !== 'income' && kind !== 'expense') continue;
-    const money = Money.fromJSON(amount);
-    totals.set(money.currency, totals.get(money.currency)?.plus(money) ?? money);
-  }
-  return [...totals.values()];
+interface DayRowProps extends Pick<TransactionTableProps, 'selected' | 'onSelect'> {
+  day: string;
+  items: Transaction[];
+  /** Whether `items` are all there is on this day. */
+  whole: boolean;
 }
 
-function DayRow({ day, items, whole }: { day: string; items: Transaction[]; whole: boolean }) {
+function DayRow({ day, items, whole, selected, onSelect }: DayRowProps) {
   const { t, i18n } = useTranslation();
+  const name = formatHeadingDay(day, localToday(), i18n.language);
+  const chosen = items.filter((item) => selected.has(item.id)).length;
 
   return (
     <tr className="bg-sunk text-[0.71875rem] text-muted">
+      <td className="px-3.5">
+        <Checkbox
+          label={t('transactions.selection.select', { name })}
+          checked={chosen === items.length || (chosen > 0 && 'mixed')}
+          onChange={(checked) => onSelect(items, checked)}
+        />
+      </td>
       <th scope="rowgroup" colSpan={3} className="px-3.5 py-1.5 text-left font-normal">
-        <span className="inline-block font-medium text-ink first-letter:uppercase">
-          {formatHeadingDay(day, localToday(), i18n.language)}
-        </span>
+        <span className="inline-block font-medium text-ink first-letter:uppercase">{name}</span>
         {whole && items.length > 1 && (
           <span className="ml-2">{t('transactions.summary.count', { count: items.length })}</span>
         )}
       </th>
       <td className="whitespace-nowrap px-3.5 text-right">
-        {whole && dayTotals(items).map((total) => formatMoney(total, i18n.language))}
+        {whole && netTotals(items).map((total) => formatMoney(total, i18n.language))}
       </td>
       <td />
     </tr>
   );
 }
 
-interface TransactionRowProps
-  extends Pick<TransactionTableProps, 'accounts' | 'categories' | 'onEdit' | 'onDelete'> {
+interface TransactionRowProps extends Omit<TransactionTableProps, 'transactions' | 'hasMore'> {
   transaction: Transaction;
 }
 
@@ -138,6 +152,8 @@ function TransactionRow({
   transaction,
   accounts,
   categories,
+  selected,
+  onSelect,
   onEdit,
   onDelete,
 }: TransactionRowProps) {
@@ -157,7 +173,14 @@ function TransactionRow({
   const name = transaction.description || category?.name || kindName;
 
   return (
-    <tr className="h-11 transition-colors hover:bg-card">
+    <tr className="h-11 transition-colors hover:bg-card has-checked:bg-ink/5">
+      <td className="px-3.5">
+        <Checkbox
+          label={t('transactions.selection.select', { name })}
+          checked={selected.has(transaction.id)}
+          onChange={(checked) => onSelect([transaction], checked)}
+        />
+      </td>
       <td className="px-3.5">
         <div className="flex min-w-0 items-center gap-2">
           <button

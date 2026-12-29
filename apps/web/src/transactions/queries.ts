@@ -1,4 +1,5 @@
 import type {
+  CategorizeTransactionsInput,
   CreateTransactionInput,
   CreateTransferInput,
   ListTransactionsQuery,
@@ -14,7 +15,6 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useApi } from '../api/api-context.tsx';
-import { ApiError } from '../api/client.ts';
 
 export const TRANSACTIONS_KEY = ['transactions'] as const;
 const BALANCES_KEY = [...TRANSACTIONS_KEY, 'balances'] as const;
@@ -61,18 +61,25 @@ export function useBalances(date: string) {
   });
 }
 
-export function useDeleteTransaction() {
+/**
+ * Deletes transactions by id, and the whole transfer for a leg's. One that is already gone, say
+ * deleted in another tab, is as asked.
+ */
+export function useDeleteTransactions() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
-      try {
-        await api.transactions.delete(id);
-      } catch (error) {
-        // Already deleted, say in another tab: it is gone, as asked.
-        if (!(error instanceof ApiError && error.code === 'not_found')) throw error;
-      }
-    },
+    mutationFn: (ids: string[]) => api.transactions.deleteMany({ ids }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY }),
+  });
+}
+
+/** Gives several transactions the same category, or takes theirs away with null. */
+export function useCategorizeTransactions() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CategorizeTransactionsInput) => api.transactions.categorizeMany(input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY }),
   });
 }
@@ -125,22 +132,5 @@ export function useSaveTransfer(transfer?: Transfer) {
       // The legs are transactions, so this refreshes the list and the balances.
       return queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY });
     },
-  });
-}
-
-/** Deletes a transfer with both of its legs. */
-export function useDeleteTransfer() {
-  const api = useApi();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
-      try {
-        await api.transfers.delete(id);
-      } catch (error) {
-        // Already deleted, say in another tab: it is gone, as asked.
-        if (!(error instanceof ApiError && error.code === 'not_found')) throw error;
-      }
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY }),
   });
 }

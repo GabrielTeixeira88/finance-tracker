@@ -163,6 +163,21 @@ export const en: Messages = {
         pluggy: 'From the bank: {{name}}',
       },
     },
+    selection: {
+      label: 'Selection',
+      count_one: '{{count}} selected',
+      count_other: '{{count}} selected',
+      select: 'Select {{name}}',
+      clear: 'Clear selection',
+      chooseCategory: 'Category for the selected',
+      skipped: 'only income and expenses have a category',
+      mixedKinds: 'to categorize, select only expenses or only income',
+      deleteTitle_one: 'Delete {{count}} transaction',
+      deleteTitle_other: 'Delete {{count}} transactions',
+      deleteConfirm: 'Delete everything selected? This can’t be undone.',
+      deleteTransfersConfirm:
+        'Delete everything selected? Transfers go from both accounts. This can’t be undone.',
+    },
     kinds: {
       income: 'Income',
       expense: 'Expense',
