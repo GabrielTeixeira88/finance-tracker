@@ -14,7 +14,7 @@ export function LoadError({ error, onRetry }: LoadErrorProps) {
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-red-200 bg-red-50 p-4 text-red-900 text-sm dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
+      className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-loss/30 bg-loss/10 p-4 text-ink text-sm"
     >
       <p>{errorMessage(error, t)}</p>
       <Button onClick={onRetry}>{t('common.retry')}</Button>

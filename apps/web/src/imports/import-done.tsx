@@ -22,8 +22,8 @@ export function ImportDone({ result, account, source, onImportAnother }: ImportD
   useEffect(() => titleRef.current?.focus(), []);
 
   return (
-    <div className="flex flex-col items-center rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 px-6 py-12 text-center dark:border-paper-800">
-      <CircleCheck aria-hidden className="mb-3 size-8 text-emerald-600 dark:text-emerald-400" />
+    <div className="flex flex-col items-center rounded-lg border border-line bg-card px-6 py-12 text-center">
+      <CircleCheck aria-hidden className="mb-3 size-8 text-gain" />
       <h2 ref={titleRef} tabIndex={-1} className="font-medium outline-none">
         {result.rowCount > 0
           ? t('imports.done.title', { count: result.rowCount })
@@ -33,7 +33,7 @@ export function ImportDone({ result, account, source, onImportAnother }: ImportD
         <p className="mt-1 text-sm">{t('imports.done.updated', { count: result.updatedCount })}</p>
       )}
       {result.rowCount > 0 && (
-        <p className="mt-1 text-sm text-paper-600 dark:text-paper-400">
+        <p className="mt-1 text-sm text-muted">
           {t('imports.done.description', { account: account.name })}
         </p>
       )}

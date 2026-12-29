@@ -28,7 +28,7 @@ const FILE_ERRORS = new Set([
 
 // The browser draws its own file button in its own language, so the input is hidden and this
 // label, which opens it, looks like a button instead. The focus ring follows the input.
-const FILE_BUTTON_CLASS = `${buttonClass('secondary')} shrink-0 cursor-pointer whitespace-nowrap has-focus-visible:outline-2 has-focus-visible:outline-accent-600 has-focus-visible:outline-offset-2`;
+const FILE_BUTTON_CLASS = `${buttonClass('secondary')} shrink-0 cursor-pointer whitespace-nowrap has-focus-visible:outline-2 has-focus-visible:outline-ink has-focus-visible:outline-offset-2`;
 
 interface ImportFileFormProps {
   /** The active accounts, sorted by name. */
@@ -136,12 +136,10 @@ export function ImportFileForm({ accounts, onPreview }: ImportFileFormProps) {
             />
           </label>
           <span id={`${id}-file-name`} className="min-w-0 truncate text-sm">
-            {file?.name ?? (
-              <span className="text-paper-600 dark:text-paper-400">{t('imports.form.noFile')}</span>
-            )}
+            {file?.name ?? <span className="text-muted">{t('imports.form.noFile')}</span>}
           </span>
         </div>
-        <p id={`${id}-file-hint`} className="mt-1 text-sm text-paper-600 dark:text-paper-400">
+        <p id={`${id}-file-hint`} className="mt-1 text-sm text-muted">
           {t('imports.form.fileHint')}
         </p>
         {fileError && (

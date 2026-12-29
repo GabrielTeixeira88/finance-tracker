@@ -398,3 +398,22 @@ To solve when these are built:
   program needs a screen to enter them, and a safe place to keep them.
 - **The app has no login,** so the Docker instructions must publish its port only on `127.0.0.1`.
 - **The `.exe` is not signed,** so Windows warns before opening it the first time.
+
+## 23. The mockup's colors and font
+
+_2026-12-29_
+
+Decision 21 said that the app's colors and font would stay. That was wrong: the v5 mockup has
+its own, and the app now uses them. This replaces "Paper and olive" and "One monospace font" in
+decision 20.
+
+- **Ink instead of olive.** Buttons, the badge and the selected menu item are near-black on cream
+  in light mode and light gray on warm black in dark mode. Olive green and red are for amounts
+  that went up or down, and a deeper green is for spending. The base tones come from the
+  [Flexoki](https://stephango.com/flexoki) palette (MIT License).
+- **JetBrains Mono** (SIL Open Font License 1.1) for all text, bundled through `@fontsource`.
+- **One name per color.** `apps/web/src/styles.css` gives each color a name, such as `card` or
+  `muted`, and its light and dark values. Components use the names and never choose between the
+  two modes themselves.
+
+Nothing is copied from Wealthfolio, as decision 20 says.

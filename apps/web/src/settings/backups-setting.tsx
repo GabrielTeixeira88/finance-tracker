@@ -17,7 +17,7 @@ export const RESTORE_GUIDE_URL =
 /** How many backups the list shows. The folder has the rest. */
 const SHOWN = 5;
 
-const MUTED = 'text-sm text-paper-600 dark:text-paper-400';
+const MUTED = 'text-sm text-muted';
 
 /** Where the backups are, the newest of them, and a button to make one now. */
 export function BackupsSetting() {
@@ -44,9 +44,7 @@ export function BackupsSetting() {
       <p className={`mt-1 ${MUTED}`}>
         {t('settings.backups.description', { days: DAILY_BACKUPS_KEPT })}
       </p>
-      <div className="mt-3 rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 p-4 dark:border-paper-800">
-        {content}
-      </div>
+      <div className="mt-3 rounded-lg border border-line bg-card p-4">{content}</div>
     </section>
   );
 }
@@ -60,9 +58,7 @@ function BackupsContent({ list }: { list: BackupList }) {
       <dl>
         <dt className="font-medium text-sm">{t('settings.backups.folder')}</dt>
         <dd className="mt-1">
-          <code className="block break-all rounded bg-paper-100 px-2 py-1 text-xs dark:bg-paper-900">
-            {list.folder}
-          </code>
+          <code className="block break-all rounded bg-card px-2 py-1 text-xs">{list.folder}</code>
           <p className={`mt-1 ${MUTED}`}>{t('settings.backups.folderHint')}</p>
         </dd>
       </dl>
@@ -74,14 +70,14 @@ function BackupsContent({ list }: { list: BackupList }) {
       ) : (
         <div>
           <h3 className="font-medium text-sm">{t('settings.backups.recent')}</h3>
-          <ul className="mt-1 divide-y divide-paper-200 dark:divide-paper-800">
+          <ul className="mt-1 divide-y divide-line">
             {list.backups.slice(0, SHOWN).map((backup) => (
               <li
                 key={backup.fileName}
                 className="flex flex-wrap justify-between gap-x-4 py-2 text-sm"
               >
                 <span>{formatMoment(backup.createdAt, i18n.language)}</span>
-                <span className="text-paper-600 dark:text-paper-400">
+                <span className="text-muted">
                   {t(`settings.backups.kinds.${backup.kind}`)} ·{' '}
                   {formatFileSize(backup.size, i18n.language)}
                 </span>
@@ -96,7 +92,7 @@ function BackupsContent({ list }: { list: BackupList }) {
         href={RESTORE_GUIDE_URL}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-1 font-medium text-accent-700 text-sm hover:underline dark:text-accent-300"
+        className="inline-flex items-center gap-1 font-medium text-ink text-sm hover:underline"
       >
         {t('settings.backups.restore')}
         <ExternalLink aria-hidden className="size-4" />

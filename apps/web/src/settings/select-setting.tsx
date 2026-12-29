@@ -25,7 +25,7 @@ export function SelectSetting({
         <label htmlFor={id} className="font-medium text-sm">
           {label}
         </label>
-        <p id={`${id}-description`} className="text-sm text-paper-600 dark:text-paper-400">
+        <p id={`${id}-description`} className="text-sm text-muted">
           {description}
         </p>
       </div>
@@ -34,7 +34,7 @@ export function SelectSetting({
         aria-describedby={`${id}-description`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="rounded-md border border-paper-300 bg-paper-50 px-3 py-1.5 text-sm dark:border-paper-700 dark:bg-paper-900"
+        className="rounded-md border border-line-strong bg-page px-3 py-1.5 text-sm"
       >
         {children}
       </select>

@@ -32,37 +32,34 @@ const STATUS_MARKS: Record<
 > = {
   changed: {
     icon: RefreshCw,
-    className:
-      'bg-amber-50 text-amber-800 ring-1 ring-amber-200 ring-inset dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900',
+    className: 'bg-warn-soft text-warn ring-1 ring-warn/30 ring-inset',
   },
   duplicate: {
     icon: CopyCheck,
-    className: 'bg-paper-100 text-paper-700 dark:bg-paper-800 dark:text-paper-300',
+    className: 'bg-sunk text-muted',
   },
   possible_duplicate: {
     icon: TriangleAlert,
-    className:
-      'bg-amber-50 text-amber-800 ring-1 ring-amber-200 ring-inset dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-900',
+    className: 'bg-warn-soft text-warn ring-1 ring-warn/30 ring-inset',
   },
 };
 
 /** The mark for a row the bank hasn't settled yet. */
 const PENDING_MARK = {
   icon: Clock,
-  className:
-    'bg-sky-50 text-sky-800 ring-1 ring-sky-200 ring-inset dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-900',
+  className: 'bg-info/10 text-info ring-1 ring-info/30 ring-inset',
 };
 
 /** The mark for a row that looks like a credit card's bill being paid. */
 const BILL_PAYMENT_MARK = {
   icon: CreditCard,
-  className: 'bg-paper-200 text-paper-800 dark:bg-paper-800 dark:text-paper-200',
+  className: 'bg-line text-ink',
 };
 
-const CHECKBOX_CLASS = 'size-4 shrink-0 accent-accent-600 dark:accent-accent-500';
+const CHECKBOX_CLASS = 'size-4 shrink-0 accent-ink';
 
 const ROW_SELECT_CLASS =
-  'block max-w-full rounded-md border border-paper-300 bg-paper-50 py-1 pl-2 text-sm shadow-sm focus:border-accent-500 focus:outline-2 focus:outline-accent-500/30 aria-invalid:border-red-600 dark:border-paper-700 dark:bg-paper-900 dark:aria-invalid:border-red-400';
+  'block max-w-full rounded-md border border-line-strong bg-page py-1 pl-2 text-sm shadow-sm focus:border-ink focus:outline-2 focus:outline-ink/20 aria-invalid:border-loss';
 
 /** Recording a row as income or an expense, by its sign, rather than as a transfer. */
 const BY_SIGN = 'by-sign';
@@ -178,7 +175,7 @@ export function ImportPreviewSection({
           >
             {t('imports.preview.title')}
           </h2>
-          <p className="break-words text-sm text-paper-600 dark:text-paper-400">
+          <p className="break-words text-sm text-muted">
             {source.kind === 'file'
               ? t('imports.preview.source', { file: source.file.fileName, account: account.name })
               : t('imports.preview.pluggySource', {
@@ -198,17 +195,15 @@ export function ImportPreviewSection({
           <Summary rows={preview.rows} fromFile={fromFile} />
         </p>
         {preview.skipped > 0 && (
-          <p className="text-paper-600 dark:text-paper-400">
-            {t('imports.preview.skipped', { count: preview.skipped })}
-          </p>
+          <p className="text-muted">{t('imports.preview.skipped', { count: preview.skipped })}</p>
         )}
         {preview.unconverted > 0 && (
-          <p className="text-amber-800 dark:text-amber-300">
+          <p className="text-warn">
             {t('imports.preview.unconverted', { count: preview.unconverted })}
           </p>
         )}
         {notes.map((status) => (
-          <p key={status} className="text-paper-600 dark:text-paper-400">
+          <p key={status} className="text-muted">
             {t(`imports.preview.statusNotes.${status}`)}
           </p>
         ))}
@@ -220,7 +215,7 @@ export function ImportPreviewSection({
       </div>
 
       {preview.rows.length > 0 && (
-        <div className="overflow-hidden rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 dark:border-paper-800">
+        <div className="overflow-hidden rounded-lg border border-line bg-card">
           {importable.length > 0 && (
             <ChooseAll
               importable={importable}
@@ -228,7 +223,7 @@ export function ImportPreviewSection({
               onChange={(all) => setChosen(new Set(all ? importable.map((row) => row.index) : []))}
             />
           )}
-          <ul className="divide-y divide-paper-200 dark:divide-paper-800">
+          <ul className="divide-y divide-line">
             {preview.rows.map((row) => (
               <PreviewRow
                 key={row.index}
@@ -250,7 +245,7 @@ export function ImportPreviewSection({
 
       {importable.length > 0 && (
         // Stays in view at the bottom of the window while the rows scroll past.
-        <div className="sticky bottom-0 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-paper-200 border-t bg-paper-50 py-4 dark:border-paper-800 dark:bg-paper-950">
+        <div className="sticky bottom-0 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-line border-t bg-page py-4">
           <Button
             variant="primary"
             onClick={submit}
@@ -270,18 +265,16 @@ export function ImportPreviewSection({
                       .join(' ')}
           </Button>
           {asked && undecided.length > 0 ? (
-            <p role="alert" className="text-red-700 text-sm dark:text-red-400">
+            <p role="alert" className="text-loss text-sm">
               {t('imports.preview.billPaymentMissing', { count: undecided.length })}
             </p>
           ) : create.error ? (
-            <p role="alert" className="text-red-700 text-sm dark:text-red-400">
+            <p role="alert" className="text-loss text-sm">
               {errorMessage(create.error, t)}
             </p>
           ) : (
             chosen.size === 0 && (
-              <p className="text-sm text-paper-600 dark:text-paper-400">
-                {t('imports.preview.noneChosen')}
-              </p>
+              <p className="text-sm text-muted">{t('imports.preview.noneChosen')}</p>
             )
           )}
         </div>
@@ -325,7 +318,7 @@ function ChooseAll({ importable, chosen, onChange }: ChooseAllProps) {
   const all = importable.every((row) => chosen.has(row.index));
 
   return (
-    <label className="flex cursor-pointer items-center gap-3 border-paper-200 border-b bg-paper-50 px-4 py-2 font-medium text-sm dark:border-paper-800 dark:bg-paper-900">
+    <label className="flex cursor-pointer items-center gap-3 border-line border-b bg-page px-4 py-2 font-medium text-sm">
       <input
         type="checkbox"
         checked={all}
@@ -382,7 +375,7 @@ function PreviewRow({
     <li>
       {/* The whole row marks it. A label holds only inline content, so the lines are spans. */}
       <label
-        className={`flex items-center gap-3 px-4 py-3 ${imported ? '' : 'cursor-pointer transition-colors hover:bg-paper-50 dark:hover:bg-paper-900'}`}
+        className={`flex items-center gap-3 px-4 py-3 ${imported ? '' : 'cursor-pointer transition-colors hover:bg-line/40'}`}
       >
         <input
           type="checkbox"
@@ -396,7 +389,7 @@ function PreviewRow({
         >
           <span className="min-w-0">
             <span className="block break-words font-medium text-sm">{description}</span>
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-paper-600 dark:text-paper-400">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
               <span>{formatShortDay(row.date, i18n.language)}</span>
               {mark && <Badge {...mark} label={t(`imports.preview.statuses.${row.status}`)} />}
               {row.status === 'changed' && row.match && (
@@ -420,7 +413,7 @@ function PreviewRow({
             </span>
           </span>
           <span
-            className={`shrink-0 font-medium text-sm tabular-nums ${money.isPositive() ? 'text-emerald-700 dark:text-emerald-400' : ''}`}
+            className={`shrink-0 font-medium text-sm tabular-nums ${money.isPositive() ? 'text-gain' : ''}`}
           >
             {money.isPositive() ? `+${amount}` : amount}
           </span>

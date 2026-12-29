@@ -47,11 +47,7 @@ export function CategoryForm({ kind, category, onDone }: CategoryFormProps) {
         error={nameError}
       />
 
-      {category && (
-        <p className="text-sm text-paper-600 dark:text-paper-400">
-          {t('categories.form.kindFixed')}
-        </p>
-      )}
+      {category && <p className="text-sm text-muted">{t('categories.form.kindFixed')}</p>}
 
       {formError && (
         <p role="alert" className={FIELD_ERROR_CLASS}>
