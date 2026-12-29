@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Button, buttonClass } from '../components/button.tsx';
+import { filterParams } from '../transactions/filters.ts';
 
 interface ImportDoneProps {
   result: Import;
@@ -39,7 +40,7 @@ export function ImportDone({ result, account, source, onImportAnother }: ImportD
       )}
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         <Link
-          to={`/transactions?account=${encodeURIComponent(account.id)}`}
+          to={`/transactions?${filterParams({ accountId: account.id, everything: true })}`}
           className={buttonClass('primary')}
         >
           {t('imports.done.seeTransactions')}

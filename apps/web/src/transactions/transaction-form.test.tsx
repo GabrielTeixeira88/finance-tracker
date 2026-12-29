@@ -1,8 +1,15 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Api } from '../api/client.ts';
 import { localToday } from '../i18n/format-day.ts';
 import { renderApp } from '../test-support.tsx';
+
+// The list opens on this month, so today is fixed.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 7, 12));
+});
+afterEach(() => vi.useRealTimers());
 
 /** A Nubank account, with one category of each kind. */
 async function seedBasics(api: Api) {
@@ -39,9 +46,10 @@ describe('TransactionForm', () => {
     await user.type(form.getByLabelText('Descrição'), ' Feira do mês ');
     await user.click(form.getByRole('button', { name: 'Lançar' }));
 
-    expect(await screen.findByText('Feira do mês')).toBeDefined();
-    // getByText reads the no-break space Intl puts after R$ as a plain one.
-    expect(screen.getByText('-R$ 1.042,50')).toBeDefined();
+    // Intl puts a no-break space after R$, which "." stands for.
+    expect(
+      await screen.findByRole('row', { name: /^Feira do mês .*Mercado.* -R\$.1\.042,50/ }),
+    ).toBeDefined();
     expect(screen.queryByRole('dialog')).toBeNull();
     const { items } = await api.transactions.list();
     expect(items).toMatchObject([
@@ -143,7 +151,7 @@ describe('TransactionForm, transfers', () => {
     );
     await user.click(form.getByRole('button', { name: 'Lançar' }));
 
-    expect(await screen.findByText('+R$ 200,00')).toBeDefined();
+    expect(await screen.findByText('Nubank → Carteira')).toBeDefined();
     expect(screen.getByText('-R$ 200,00')).toBeDefined();
     expect(screen.queryByRole('dialog')).toBeNull();
     const names = new Map((await api.accounts.list()).map((account) => [account.id, account.name]));
@@ -319,10 +327,10 @@ describe('TransactionForm, editing a transfer', () => {
     });
   }
 
-  /** Opens the transfer from its leg leaving Nubank. */
+  /** Opens the transfer from its row. */
   async function openTransfer(seed: (api: Api) => Promise<unknown> = seedTransfer) {
     const app = await renderApp('/transactions', { seed });
-    await app.user.click(await screen.findByRole('button', { name: /^Saque.*Nubank/ }));
+    await app.user.click(await screen.findByRole('button', { name: 'Saque' }));
     const form = within(await screen.findByRole('dialog', { name: 'Editar transferência' }));
     await form.findByRole('button', { name: 'Salvar' });
     return { ...app, form };
@@ -361,7 +369,7 @@ describe('TransactionForm, editing a transfer', () => {
     await user.selectOptions(form.getByLabelText('Para a conta'), 'Inter');
     await user.click(form.getByRole('button', { name: 'Salvar' }));
 
-    expect(await screen.findByText('+R$ 250,00')).toBeDefined();
+    expect(await screen.findByText('-R$ 250,00')).toBeDefined();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(await legs(api)).toEqual([
       ['Nubank', '-250.00'],

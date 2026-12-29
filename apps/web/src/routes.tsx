@@ -17,10 +17,10 @@ export const routes: RouteObject[] = [
     Component: AppLayout,
     children: [
       { index: true, Component: OverviewPage },
+      { path: 'transactions', Component: TransactionsPage },
       {
         Component: NarrowPage,
         children: [
-          { path: 'transactions', Component: TransactionsPage },
           { path: 'import', Component: ImportPage },
           { path: 'connections', Component: ConnectionsPage },
           { path: 'accounts', Component: AccountsPage },

@@ -3,6 +3,7 @@ import type {
   CreateTransferInput,
   ListTransactionsQuery,
   SingleTransaction,
+  SummarizeTransactionsQuery,
   Transfer,
 } from '@finance-tracker/core';
 import {
@@ -31,6 +32,19 @@ export function useTransactions(filters: Omit<ListTransactionsQuery, 'cursor'> =
     queryFn: ({ pageParam }) => api.transactions.list({ ...filters, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * What every transaction the filters match adds up to, however many pages they take. The
+ * previous filters' summary stays, as placeholder data, until the new one loads.
+ */
+export function useTransactionSummary(filters: SummarizeTransactionsQuery) {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...TRANSACTIONS_KEY, 'summary', filters],
+    queryFn: () => api.transactions.summary(filters),
     placeholderData: keepPreviousData,
   });
 }

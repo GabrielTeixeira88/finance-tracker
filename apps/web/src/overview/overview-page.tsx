@@ -17,7 +17,6 @@ import { useCategories } from '../categories/queries.ts';
 import { buttonClass } from '../components/button.tsx';
 import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
-import { APP_NAME } from '../components/page-header.tsx';
 import { MoreLink, Section } from '../components/section.tsx';
 import { formatDays, formatMonthName, localToday } from '../i18n/format-day.ts';
 import { TopBar } from '../layout/top-bar.tsx';
@@ -52,7 +51,6 @@ export function OverviewPage() {
 
   return (
     <>
-      <title>{`${t('overview.title')} · ${APP_NAME}`}</title>
       <TopBar title={t('overview.title')} />
       <div className="px-4 pt-1.5 pb-12 md:px-7">
         {accounts.isSuccess && !account ? (

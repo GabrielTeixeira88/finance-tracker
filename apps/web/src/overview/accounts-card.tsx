@@ -50,7 +50,7 @@ export function AccountsCard({ accounts, balances, currency }: AccountsCardProps
           return (
             <li key={account.id}>
               <Link
-                to={`/transactions?${filterParams({ accountId: account.id })}`}
+                to={`/transactions?${filterParams({ accountId: account.id, everything: true })}`}
                 className="flex items-center justify-between gap-4 py-2 transition-colors hover:bg-line/40 focus-visible:outline-2 focus-visible:outline-ink"
               >
                 <span className="min-w-0">
