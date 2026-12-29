@@ -1,5 +1,5 @@
-import type { CashFlowQuery, SpendingQuery } from '@finance-tracker/core';
-import { useQuery } from '@tanstack/react-query';
+import type { DailyCashFlowQuery, SpendingQuery } from '@finance-tracker/core';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useApi } from '../api/api-context.tsx';
 import { TRANSACTIONS_KEY } from '../transactions/queries.ts';
 
@@ -7,12 +7,13 @@ import { TRANSACTIONS_KEY } from '../transactions/queries.ts';
 // balances: adding, changing or deleting a transaction refreshes them too.
 const REPORTS_KEY = [...TRANSACTIONS_KEY, 'reports'] as const;
 
-/** Each month's income and expenses, oldest first. */
-export function useCashFlow(query: CashFlowQuery) {
+/** Income and expenses day by day. While a new period loads, the last one stays on screen. */
+export function useDailyCashFlow(query: DailyCashFlowQuery) {
   const api = useApi();
   return useQuery({
-    queryKey: [...REPORTS_KEY, 'cash-flow', query],
-    queryFn: () => api.reports.cashFlow(query),
+    queryKey: [...REPORTS_KEY, 'daily-cash-flow', query],
+    queryFn: () => api.reports.dailyCashFlow(query),
+    placeholderData: keepPreviousData,
   });
 }
 

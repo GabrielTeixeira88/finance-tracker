@@ -36,32 +36,6 @@ export const en: Messages = {
   },
   overview: {
     title: 'Dashboard',
-    balances: {
-      total: 'Total balance',
-      totalNote: 'All accounts added up, as of today.',
-      accounts: 'Balance by account',
-      archived: '{{type}} · archived',
-    },
-    month: {
-      previous: 'Previous month',
-      next: 'Next month',
-      current: 'This month',
-      income: 'Income',
-      expenses: 'Expenses',
-      result: 'Net',
-      note: 'Net is income minus expenses. Transfers between your accounts and opening balances are not counted here.',
-      seeTransactions: 'See the month’s transactions',
-    },
-    spending: {
-      title: 'Spending by category',
-      none: 'No expenses in {{month}}.',
-      uncategorized: 'No category',
-      unknown: 'Category not found',
-    },
-    history: {
-      title: 'Last {{count}} months',
-      month: 'Month',
-    },
     summary: {
       month: 'Spent in {{month}}',
       period: 'Spent · {{period}}',
@@ -107,6 +81,14 @@ export const en: Messages = {
       apply: 'Apply',
       unusable: 'Pick two dates in order, at most ten years apart.',
     },
+    spending: {
+      title: 'Where it went',
+      more: 'See expenses',
+      none: 'Nothing spent in this period.',
+      rest: '{{count}} other categories',
+      uncategorized: 'No category',
+      unknown: 'Category not found',
+    },
     changes: {
       title: 'What changed',
       comparison: 'against the period before',
@@ -124,6 +106,10 @@ export const en: Messages = {
       more: 'Manage',
       total: 'Total balance today',
       archived: '{{type}} · archived',
+    },
+    history: {
+      title: 'Last {{count}} months',
+      month: 'Month',
     },
     noAccounts: {
       title: 'No accounts yet',

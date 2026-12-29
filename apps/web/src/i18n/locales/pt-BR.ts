@@ -36,32 +36,6 @@ export const ptBR = {
   },
   overview: {
     title: 'Painel',
-    balances: {
-      total: 'Saldo total',
-      totalNote: 'Somando todas as contas, até hoje.',
-      accounts: 'Saldo por conta',
-      archived: '{{type}} · arquivada',
-    },
-    month: {
-      previous: 'Mês anterior',
-      next: 'Próximo mês',
-      current: 'Este mês',
-      income: 'Receitas',
-      expenses: 'Despesas',
-      result: 'Resultado',
-      note: 'Resultado é receitas menos despesas. Transferências entre suas contas e saldos iniciais não contam aqui.',
-      seeTransactions: 'Ver as transações do mês',
-    },
-    spending: {
-      title: 'Gastos por categoria',
-      none: 'Nenhuma despesa em {{month}}.',
-      uncategorized: 'Sem categoria',
-      unknown: 'Categoria não encontrada',
-    },
-    history: {
-      title: 'Últimos {{count}} meses',
-      month: 'Mês',
-    },
     summary: {
       month: 'Gasto em {{month}}',
       period: 'Gasto · {{period}}',
@@ -108,6 +82,14 @@ export const ptBR = {
       apply: 'Aplicar',
       unusable: 'Escolha duas datas em ordem, com até dez anos entre elas.',
     },
+    spending: {
+      title: 'Para onde foi',
+      more: 'Ver gastos',
+      none: 'Nenhum gasto no período.',
+      rest: 'Outras {{count}} categorias',
+      uncategorized: 'Sem categoria',
+      unknown: 'Categoria não encontrada',
+    },
     changes: {
       title: 'O que mudou',
       comparison: 'contra o período anterior',
@@ -125,6 +107,10 @@ export const ptBR = {
       more: 'Gerenciar',
       total: 'Saldo total hoje',
       archived: '{{type}} · arquivada',
+    },
+    history: {
+      title: 'Últimos {{count}} meses',
+      month: 'Mês',
     },
     noAccounts: {
       title: 'Nenhuma conta ainda',
