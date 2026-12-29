@@ -28,7 +28,7 @@ export function DeleteConfirmation({ target, onCancel, onDeleted }: DeleteConfir
 
   // A fieldset, so the buttons are read with the question they answer.
   return (
-    <fieldset className="mt-2 rounded-md border border-red-200 bg-red-50 p-3 dark:border-red-900/60 dark:bg-red-950/40">
+    <fieldset className="mt-2 rounded-md border border-loss/30 bg-loss/10 p-3">
       {/* Floated, so the legend sits inside the box rather than on its border. */}
       <legend className="float-left text-sm">
         {isTransfer

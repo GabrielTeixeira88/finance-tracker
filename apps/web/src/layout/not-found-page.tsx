@@ -8,10 +8,7 @@ export function NotFoundPage() {
   return (
     <>
       <PageHeader title={t('notFound.title')} description={t('notFound.description')} />
-      <Link
-        to="/"
-        className="font-medium text-accent-700 text-sm hover:underline dark:text-accent-300"
-      >
+      <Link to="/" className="font-medium text-ink text-sm hover:underline">
         {t('notFound.back')}
       </Link>
     </>

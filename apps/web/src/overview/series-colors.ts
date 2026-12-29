@@ -3,7 +3,7 @@
 // for money in and out, and text never takes these colours.
 
 /** Bars for income. */
-export const INCOME_BAR = 'bg-emerald-600';
+export const INCOME_BAR = 'bg-gain';
 
 /** Bars for expenses: a lighter red in dark mode keeps it as visible. */
-export const EXPENSES_BAR = 'bg-red-600 dark:bg-red-500';
+export const EXPENSES_BAR = 'bg-spend';

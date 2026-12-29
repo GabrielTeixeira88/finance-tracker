@@ -11,10 +11,10 @@ import { useTranslation } from 'react-i18next';
 import { formatDay } from '../i18n/format-day.ts';
 
 const AMOUNT_COLORS: Record<TransactionKind, string> = {
-  income: 'text-emerald-700 dark:text-emerald-400',
+  income: 'text-gain',
   expense: '',
-  opening_balance: 'text-paper-600 dark:text-paper-400',
-  transfer: 'text-paper-600 dark:text-paper-400',
+  opening_balance: 'text-muted',
+  transfer: 'text-muted',
 };
 
 interface TransactionListProps {
@@ -76,10 +76,10 @@ function DaySection({ day, children }: { day: string; children: ReactNode }) {
 
   return (
     <section aria-labelledby={headingId}>
-      <h2 id={headingId} className="mb-2 font-medium text-sm text-paper-600 dark:text-paper-400">
+      <h2 id={headingId} className="mb-2 font-medium text-sm text-muted">
         {formatDay(day, i18n.language)}
       </h2>
-      <ul className="divide-y divide-paper-200 overflow-hidden rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 dark:divide-paper-800 dark:border-paper-800">
+      <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
         {children}
       </ul>
     </section>
@@ -117,15 +117,11 @@ function TransactionRow({ transaction, accountName, categoryName, onEdit }: Tran
       <button
         type="button"
         onClick={onEdit}
-        className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-paper-50 focus-visible:outline-2 focus-visible:outline-accent-600 focus-visible:-outline-offset-2 dark:hover:bg-paper-900"
+        className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors hover:bg-line/40 focus-visible:outline-2 focus-visible:outline-ink focus-visible:-outline-offset-2"
       >
         <span className="min-w-0">
           <span className="block truncate font-medium text-sm">{title}</span>
-          {detail && (
-            <span className="block truncate text-sm text-paper-600 dark:text-paper-400">
-              {detail}
-            </span>
-          )}
+          {detail && <span className="block truncate text-sm text-muted">{detail}</span>}
         </span>
         <span
           className={`shrink-0 font-medium text-sm tabular-nums ${AMOUNT_COLORS[transaction.kind]}`}

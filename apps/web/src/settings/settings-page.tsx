@@ -17,10 +17,8 @@ export function SettingsPage() {
           <h2 id={preferencesId} className="font-semibold">
             {t('settings.preferences.title')}
           </h2>
-          <p className="mt-1 text-sm text-paper-600 dark:text-paper-400">
-            {t('settings.preferences.description')}
-          </p>
-          <div className="mt-3 divide-y divide-paper-200 rounded-lg border border-paper-200 bg-paper-100 dark:bg-paper-900 dark:divide-paper-800 dark:border-paper-800">
+          <p className="mt-1 text-sm text-muted">{t('settings.preferences.description')}</p>
+          <div className="mt-3 divide-y divide-line rounded-lg border border-line bg-card">
             <ThemeSetting />
             <LanguageSetting />
           </div>

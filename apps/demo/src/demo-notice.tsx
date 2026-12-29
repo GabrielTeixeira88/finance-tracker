@@ -30,7 +30,7 @@ export function DemoNotice() {
     <div
       ref={ref}
       role="note"
-      className="sticky top-0 z-30 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-accent-200 border-b bg-accent-50 px-4 py-2 text-center text-accent-950 text-sm dark:border-accent-900 dark:bg-accent-950 dark:text-accent-100"
+      className="sticky top-0 z-30 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-ink px-4 py-1 text-center text-page text-xs"
     >
       <span>{t('demo.notice')}</span>
       <a

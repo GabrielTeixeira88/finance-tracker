@@ -35,8 +35,7 @@ const FOOTER: NavItem[] = [{ to: '/settings', label: 'nav.settings', icon: Setti
 
 const ITEM =
   'group relative flex h-10 items-center gap-3 whitespace-nowrap rounded-[10px] px-2.5 text-[13px] transition-colors';
-const IDLE =
-  'text-paper-600 hover:bg-paper-200/60 hover:text-paper-900 dark:text-paper-400 dark:hover:bg-paper-800/60 dark:hover:text-paper-100';
+const IDLE = 'text-muted hover:bg-line/70 hover:text-ink';
 
 /**
  * A page's name beside its icon when the wide-screen menu is folded. Screen readers
@@ -46,7 +45,7 @@ function Tooltip({ text }: { text: string }) {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute top-1/2 left-full z-20 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-paper-900 px-2 py-1 text-paper-50 text-xs shadow-md md:group-hover:block md:group-focus-visible:block dark:bg-paper-100 dark:text-paper-950"
+      className="pointer-events-none absolute top-1/2 left-full z-20 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-page text-xs shadow-md md:group-hover:block md:group-focus-visible:block"
     >
       {text}
     </span>
@@ -100,11 +99,7 @@ export function MainNav({ id, folded, onToggleFolded, onNavigate }: MainNavProps
           to={to}
           end={to === '/'}
           onClick={onNavigate}
-          className={({ isActive }) =>
-            `${ITEM} ${
-              isActive ? 'bg-paper-200 text-paper-950 dark:bg-paper-800 dark:text-paper-50' : IDLE
-            }`
-          }
+          className={({ isActive }) => `${ITEM} ${isActive ? 'bg-line text-ink' : IDLE}`}
         >
           <Icon aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
           <span className={name}>{t(label)}</span>
@@ -128,7 +123,7 @@ export function MainNav({ id, folded, onToggleFolded, onNavigate }: MainNavProps
           />
         </li>
         {links(FOOTER)}
-        <li className="hidden border-paper-200 border-t pt-2 md:mt-1 md:block dark:border-paper-800">
+        <li className="hidden border-line border-t pt-2 md:mt-1 md:block">
           <MenuButton
             icon={folded ? PanelLeftOpen : PanelLeft}
             label={t(folded ? 'layout.unfoldMenu' : 'layout.foldMenu')}

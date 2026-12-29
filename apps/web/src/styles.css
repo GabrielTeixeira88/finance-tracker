@@ -1,59 +1,56 @@
 @import "tailwindcss";
-@import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
-@import "@fontsource/ibm-plex-mono/600.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
 
 /*
- * The app's look (decision 20): warm paper neutrals, an olive accent and one monospace font
- * for all text, so that amounts line up. Light mode is cream paper; dark mode is warm black.
+ * The app's look (decision 23): JetBrains Mono for all text, so that amounts line up, on cream
+ * paper in light mode and warm black in dark mode. Each color has one name and two values, and
+ * the browser picks by `color-scheme`. Base tones come from the Flexoki palette by Steph Ango
+ * (MIT License, https://stephango.com/flexoki).
  *
- * - paper: backgrounds, borders and text. 50 is the light page, 100 a light card, 300 a
- *   light border; 950 is the dark page, 900 a dark card, 700 a dark border.
- * - accent (olive): links, buttons, the selected menu item and progress.
- * Green and red stay free for amounts going in and out.
+ * - page, card, sunk, line, line-strong: surfaces and borders, from the back to the front.
+ * - ink, muted, faint: text. Buttons and the badge are ink too. Faint is for decoration, never
+ *   for text someone needs to read.
+ * - gain and loss: amounts going in and out, or better and worse. Spend: what was spent.
  */
 @theme {
-  --font-sans: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-sans: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  --color-paper-50: #fffcef;
-  --color-paper-100: #faf8eb;
-  --color-paper-200: #ecead9;
-  --color-paper-300: #dbd8cb;
-  --color-paper-400: #a9a699;
-  --color-paper-500: #858275;
-  --color-paper-600: #64625a;
-  --color-paper-700: #3f3d38;
-  --color-paper-800: #2a2825;
-  --color-paper-900: #1e1c1a;
-  --color-paper-950: #0f0f0f;
+  --text-xs: 0.6875rem;
+  --text-xs--line-height: 1.5;
+  --text-sm: 0.78125rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 0.84375rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 0.9375rem;
+  --text-lg--line-height: 1.4;
+  --text-2xl: 1.25rem;
+  --text-2xl--line-height: 1.3;
+  --radius-lg: 0.625rem;
 
-  --color-accent-50: #f6f8e8;
-  --color-accent-100: #ebf0cc;
-  --color-accent-200: #d8e29f;
-  --color-accent-300: #bccb68;
-  --color-accent-400: #9fb23f;
-  --color-accent-500: #849a22;
-  --color-accent-600: #6a7e0e;
-  --color-accent-700: #556510;
-  --color-accent-800: #444f12;
-  --color-accent-900: #3a4314;
-  --color-accent-950: #1d2306;
-}
+  --color-page: light-dark(#fffcf0, #100f0f);
+  --color-card: light-dark(#f8f5e6, #1c1b1a);
+  --color-sunk: light-dark(#efebdd, #232220);
+  --color-line: light-dark(#e6e4d9, #282726);
+  --color-line-strong: light-dark(#dad8ce, #343331);
 
-/*
- * `dark:` styles follow the theme chosen in the app, which `data-theme` holds, or the computer
- * when none is chosen (see src/theme.ts).
- */
-@custom-variant dark {
-  &:where([data-theme="dark"], [data-theme="dark"] *) {
-    @slot;
-  }
-  @media (prefers-color-scheme: dark) {
-    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
-      @slot;
-    }
-  }
+  --color-ink: light-dark(#100f0f, #cecdc3);
+  --color-muted: light-dark(#6f6e69, #878580);
+  --color-faint: light-dark(#a8a69e, #5f5e5a);
+
+  --color-gain: light-dark(#66800b, #879a39);
+  --color-loss: light-dark(#af3029, #d14d41);
+  --color-warn: light-dark(#8a6801, #d0a215);
+  --color-warn-soft: light-dark(#f6ecc9, #2c2615);
+  --color-info: light-dark(#205ea6, #4385be);
+  --color-danger: #af3029;
+  --color-on-danger: #fffcf0;
+
+  --color-spend: light-dark(#046c46, #368d64);
+  --color-spend-top: light-dark(#2f5d47, #4f8a6c);
+  --color-spend-bottom: light-dark(#9cbdac, #1f3a2d);
 }
 
 @layer base {
@@ -63,7 +60,10 @@
      * sidebar fits below it. Nothing is there in the app itself.
      */
     --app-top-offset: 0px;
-    /* Lets the browser draw form controls and scrollbars to match light or dark mode. */
+    /*
+     * Light or dark: the one the person chose, which `data-theme` holds (see src/theme.ts), or
+     * the computer's. It decides every color above, and how the browser draws form controls.
+     */
     color-scheme: light dark;
     /*
      * Keeps room for the scrollbar even when a page is too short to scroll, so the layout
@@ -81,6 +81,6 @@
   }
 
   body {
-    @apply bg-paper-50 text-paper-900 antialiased dark:bg-paper-950 dark:text-paper-100;
+    @apply bg-page text-base text-ink tabular-nums tracking-[-0.01em] antialiased;
   }
 }
