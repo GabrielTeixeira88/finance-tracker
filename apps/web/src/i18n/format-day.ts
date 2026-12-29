@@ -1,5 +1,6 @@
 const STYLES = {
   day: { dateStyle: 'full' },
+  dayOfYear: { weekday: 'long', day: 'numeric', month: 'long' },
   shortDay: { dateStyle: 'medium' },
   month: { month: 'long', year: 'numeric' },
   dayAndMonth: { day: 'numeric', month: 'short' },
@@ -48,6 +49,14 @@ function formatBare(day: string, style: keyof typeof STYLES, language: string): 
  */
 export function formatDay(day: string, language: string): string {
   return format(day, 'day', language);
+}
+
+/**
+ * Formats a calendar day for the heading of a list: "segunda-feira, 7 de dezembro" in
+ * Portuguese, with the year only when it is not the year of `today`.
+ */
+export function formatHeadingDay(day: string, today: string, language: string): string {
+  return format(day, day.slice(0, 4) === today.slice(0, 4) ? 'dayOfYear' : 'day', language);
 }
 
 /** Formats a calendar day such as "2026-12-07" briefly: "7 de dez. de 2026" in Portuguese. */

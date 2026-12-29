@@ -96,8 +96,6 @@ export function TransactionForm({
 
   const isOpening = kind === 'opening_balance';
   const isTransfer = kind === 'transfer';
-  // A transfer is deleted with both of its legs.
-  const deleteTarget = transfer ? { transfer } : transaction ? { transaction } : null;
   const save = isTransfer ? saveTransfer : saveTransaction;
   // A transfer goes to another account: the one chosen, or else the first one.
   const toChoices = accountChoices.filter((account) => account.id !== accountId);
@@ -281,8 +279,13 @@ export function TransactionForm({
         </p>
       )}
 
-      {deleting && deleteTarget ? (
-        <DeleteConfirmation target={deleteTarget} onCancel={keep} onDeleted={onDone} />
+      {deleting && editing ? (
+        <DeleteConfirmation
+          id={editing.id}
+          isTransfer={transfer !== undefined}
+          onCancel={keep}
+          onDeleted={onDone}
+        />
       ) : (
         <div className="mt-2 flex gap-2">
           {editing && (

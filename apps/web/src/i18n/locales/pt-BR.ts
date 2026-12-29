@@ -1,5 +1,13 @@
 export const ptBR = {
   common: {
+    nothingFound: 'Nada encontrado.',
+    // Two dates to pick.
+    days: {
+      from: 'De',
+      to: 'Até',
+      apply: 'Aplicar',
+      unusable: 'Escolha duas datas em ordem, com até dez anos entre elas.',
+    },
     loading: 'Carregando…',
     retry: 'Tentar de novo',
     cancel: 'Cancelar',
@@ -77,10 +85,6 @@ export const ptBR = {
         '12_months': 'Últimos 12 meses',
       },
       pick: 'Escolher datas',
-      from: 'De',
-      to: 'Até',
-      apply: 'Aplicar',
-      unusable: 'Escolha duas datas em ordem, com até dez anos entre elas.',
     },
     spending: {
       title: 'Para onde foi',
@@ -128,6 +132,28 @@ export const ptBR = {
       description:
         'As receitas e despesas que você lançar aparecem aqui, das mais recentes para as mais antigas.',
     },
+    summary: {
+      count_one: '{{count}} lançamento',
+      count_other: '{{count}} lançamentos',
+    },
+    list: {
+      notSpending: 'não conta como gasto',
+      billPayment: 'Pagamento de fatura',
+      // A transfer's two accounts.
+      between: '{{from}} → {{to}}',
+      categorize: '+ Categorizar',
+      // Read by screen readers, so each row's buttons say which transaction they act on.
+      chooseCategory: 'Escolher a categoria de {{name}}',
+      categoryOf: 'Categoria de {{name}}: {{category}}',
+      removeCategory: 'Tirar a categoria',
+      actions: 'Ações',
+      actionsOf: 'Ações de {{name}}',
+      origins: {
+        manual: 'Lançado à mão',
+        file: 'Importado de {{name}}',
+        pluggy: 'Veio do banco: {{name}}',
+      },
+    },
     kinds: {
       income: 'Receita',
       expense: 'Despesa',
@@ -139,6 +165,8 @@ export const ptBR = {
       account: 'Conta',
       kind: 'Tipo',
       category: 'Categoria',
+      amount: 'Valor',
+      searchCategory: 'Buscar categoria…',
       allAccounts: 'Todas as contas',
       allKinds: 'Todos os tipos',
       allCategories: 'Todas as categorias',
@@ -190,6 +218,8 @@ export const ptBR = {
       create: 'Lançar',
       noAccounts: 'Todo lançamento pertence a uma conta. Crie uma conta primeiro.',
       goToAccounts: 'Ir para Contas',
+      deleteTitle: 'Excluir lançamento',
+      deleteTransferTitle: 'Excluir transferência',
       deleteConfirm: 'Excluir este lançamento? Não dá para desfazer.',
       editTransferTitle: 'Editar transferência',
       deleteTransferConfirm: 'Excluir esta transferência, das duas contas? Não dá para desfazer.',

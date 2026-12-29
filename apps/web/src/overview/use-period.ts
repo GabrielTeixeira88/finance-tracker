@@ -1,10 +1,9 @@
-import { countDays, isoDate, MAX_DAILY_CASH_FLOW_DAYS } from '@finance-tracker/core';
 import { useSearchParams } from 'react-router';
+import { type DateRange, isUsableRange } from '../components/days-form.tsx';
 import { localToday } from '../i18n/format-day.ts';
 import {
   chosenPeriod,
   customPeriod,
-  type DateRange,
   PERIOD_CHOICES,
   type Period,
   type PeriodChoice,
@@ -21,16 +20,6 @@ const PARAM_VALUES: Record<PeriodChoice, string> = {
   this_year: 'year',
   '12_months': '12m',
 };
-
-/** Whether `range` is made of two calendar days, in order and not too far apart to load. */
-export function isUsableRange(range: { from: string; to: string }): range is DateRange {
-  return (
-    isoDate.safeParse(range.from).success &&
-    isoDate.safeParse(range.to).success &&
-    range.from <= range.to &&
-    countDays(range.from, range.to) <= MAX_DAILY_CASH_FLOW_DAYS
-  );
-}
 
 export interface PeriodState {
   period: Period;

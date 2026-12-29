@@ -1,5 +1,5 @@
 import { type Currency, type DailyCashFlow, Money } from '@finance-tracker/core';
-import type { DateRange } from './period.ts';
+import type { DateRange } from '../components/days-form.tsx';
 
 export interface Flow {
   /** Positive, or zero. */
