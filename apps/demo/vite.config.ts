@@ -27,6 +27,8 @@ export default defineConfig({
   // same path locally so that links work alike. DEMO_BASE changes it.
   base: process.env.DEMO_BASE ?? '/finance-tracker/',
   plugins: [react(), tailwindcss(), pageForEveryPath()],
+  // The web app's own static files, such as theme.js.
+  publicDir: '../web/public',
   resolve: {
     // One copy of each, shared with the web app's package.
     dedupe: ['react', 'react-dom', 'react-i18next', 'i18next', '@tanstack/react-query'],

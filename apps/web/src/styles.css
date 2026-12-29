@@ -41,6 +41,21 @@
   --color-accent-950: #1d2306;
 }
 
+/*
+ * `dark:` styles follow the theme chosen in the app, which `data-theme` holds, or the computer
+ * when none is chosen (see src/theme.ts).
+ */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
 @layer base {
   :root {
     /*
@@ -55,6 +70,14 @@
      * does not shift sideways as a filtered list grows or shrinks.
      */
     scrollbar-gutter: stable;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
   }
 
   body {
