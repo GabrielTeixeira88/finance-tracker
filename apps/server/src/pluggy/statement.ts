@@ -1,4 +1,12 @@
-import { isCurrency, isoDate, Money } from '@finance-tracker/core';
+import {
+  CURRENCIES,
+  type Currency,
+  isCurrency,
+  isoDate,
+  MICROS_PER_UNIT,
+  Money,
+  MoneyError,
+} from '@finance-tracker/core';
 import {
   cleanDescription,
   MAX_EXTERNAL_ID_LENGTH,
@@ -35,16 +43,34 @@ export function transactionDay(timestamp: string): string | null {
 export interface SyncedRow extends StatementRow {
   externalId: string;
   pending: boolean;
+  billPayment: boolean;
 }
 
 export interface SyncedStatement extends Statement {
   rows: SyncedRow[];
+  /** Left out because they are in another currency and Pluggy has no amount in the account's. */
+  unconverted: number;
+}
+
+/**
+ * A converted amount, rounded to what the currency uses: a bill charges whole cents, while the
+ * conversion can come with more digits. Halves round away from zero, as banks do.
+ */
+function parseConverted(amount: string, currency: Currency): Money {
+  const [, sign, whole = '', fraction = ''] = /^(-?)(\d+)(?:\.(\d+))?$/.exec(amount) ?? [];
+  if (whole === '') throw new MoneyError('Amount must be a decimal string');
+  const { decimals } = CURRENCIES[currency];
+  // One digit more than the currency has decides the rounding.
+  const digits = BigInt(whole + fraction.slice(0, decimals + 1).padEnd(decimals + 1, '0'));
+  const micros = ((digits + 5n) / 10n) * (MICROS_PER_UNIT / 10n ** BigInt(decimals));
+  return Money.fromMicros(sign === '-' ? -micros : micros, currency);
 }
 
 /**
  * Turns an account's Pluggy transactions into statement rows, oldest first, signed like the
  * app's: card charges, which Pluggy sends as positive, become negative. Zero amounts are left
- * out and counted, as for files.
+ * out and counted, as for files. A purchase in another currency has its amount in the account's;
+ * while Pluggy doesn't have that, it is left out and counted too, since its amount is unknown.
  */
 export function pluggyStatement(
   account: PluggyAccount,
@@ -58,17 +84,22 @@ export function pluggyStatement(
   // Rows are chosen by their id, so each must name one transaction.
   const ids = new Set<string>();
   let skipped = 0;
+  let unconverted = 0;
   transactions.forEach((transaction, position) => {
     const row = position + 1;
     const date = transactionDay(transaction.date);
     if (!date) throw new StatementError('invalid_row', `Transaction ${row} has no valid date`, row);
-    let amount: Money;
+    const foreign = transaction.currency !== null && transaction.currency !== currency;
+    const exact = foreign ? transaction.amountInAccountCurrency : transaction.amount;
+    let amount: Money | null = null;
     try {
-      amount = Money.parse(transaction.amount, currency);
+      if (exact !== null) {
+        amount = foreign ? parseConverted(exact, currency) : Money.parse(exact, currency);
+      }
     } catch {
       throw new StatementError('invalid_row', `Transaction ${row} has an invalid amount`, row);
     }
-    if (!amount.fitsCurrencyDecimals()) {
+    if (amount && !amount.fitsCurrencyDecimals()) {
       throw new StatementError('invalid_row', `Transaction ${row} has too many decimals`, row);
     }
     if (transaction.id.length > MAX_EXTERNAL_ID_LENGTH) {
@@ -78,6 +109,10 @@ export function pluggyStatement(
       throw new StatementError('invalid_row', `Transaction ${row} repeats an earlier id`, row);
     }
     ids.add(transaction.id);
+    if (!amount) {
+      unconverted += 1;
+      return;
+    }
     if (amount.isZero()) {
       skipped += 1;
       return;
@@ -88,9 +123,10 @@ export function pluggyStatement(
       description: cleanDescription(transaction.description),
       externalId: transaction.id,
       pending: transaction.pending,
+      billPayment: transaction.billPayment,
     });
   });
   // Oldest first, keeping Pluggy's order within a day.
   rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  return { currency, rows, skipped };
+  return { currency, rows, skipped, unconverted };
 }

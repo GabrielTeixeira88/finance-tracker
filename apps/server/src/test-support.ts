@@ -11,7 +11,7 @@ import { MIGRATIONS_DIR } from './db/setup.ts';
 import type { PluggyClient } from './pluggy/client.ts';
 
 export type { PluggyClient } from './pluggy/client.ts';
-export { fakeAccount, fakeItem, fakePluggyClient } from './pluggy/fake-client.ts';
+export { fakeAccount, fakeItem, fakePluggyClient, fakeTransaction } from './pluggy/fake-client.ts';
 
 /** A new folder under the system temp directory, deleted when the test ends. */
 export function makeTempDir(): string {

@@ -2,6 +2,7 @@ import {
   fakeAccount,
   fakeItem,
   fakePluggyClient,
+  fakeTransaction,
   type PluggyClient,
 } from '@finance-tracker/server/test-support';
 import { fireEvent, screen, within } from '@testing-library/react';
@@ -29,29 +30,27 @@ function fakePluggy() {
     ],
     transactions: {
       'pluggy-checking': [
-        {
+        fakeTransaction({
           id: 'tx-1',
           date: midnight('2026-11-05'),
           description: 'Salário',
           amount: '6500.00',
-          pending: false,
-        },
+        }),
       ],
       'pluggy-card': [
-        {
+        fakeTransaction({
           id: 'c-1',
           date: midnight('2026-11-12'),
           description: 'Livraria',
           amount: '89.90',
-          pending: false,
-        },
-        {
+        }),
+        fakeTransaction({
           id: 'c-2',
           date: midnight('2026-11-28'),
           description: 'Streaming',
           amount: '39.90',
           pending: true,
-        },
+        }),
       ],
     },
   });
@@ -128,6 +127,71 @@ describe('syncing with Pluggy on the Import page', () => {
     expect(items.map(({ date, kind, amount }) => [date, kind, amount.amount])).toEqual([
       ['2026-11-12', 'expense', '-89.90'],
     ]);
+  });
+
+  it('shows a foreign purchase in reais, and says when one has no amount in reais yet', async () => {
+    const { client, fake } = fakePluggy();
+    const abroad = { date: midnight('2026-11-15'), currency: 'USD', description: 'Assinatura' };
+    fake.data.transactions['pluggy-card'] = [
+      fakeTransaction({ ...abroad, id: 'u-1', amount: '20', amountInAccountCurrency: '108.46' }),
+      fakeTransaction({ ...abroad, id: 'u-2', amount: '35' }),
+    ];
+
+    await previewCardNovember(client);
+
+    expect(rows()).toEqual([['Assinatura15 de nov. de 2026-R$ 108,46', true]]);
+    expect(
+      screen.getByText(
+        '1 compra em outra moeda ficou de fora: o Pluggy ainda não tem o valor em reais.',
+      ),
+    ).toBeDefined();
+  });
+
+  it('offers the new amount of a purchase imported while pending', async () => {
+    const { client, fake } = fakePluggy();
+    const { api, user } = await previewCardNovember(client);
+    await user.click(screen.getByRole('checkbox', { name: /^Streaming/ }));
+    await user.click(screen.getByRole('button', { name: 'Importar 2 transações' }));
+    await user.click(await screen.findByRole('button', { name: 'Sincronizar outros dias' }));
+    fake.data.transactions['pluggy-card'] = (fake.data.transactions['pluggy-card'] ?? []).map(
+      (item) => (item.id === 'c-2' ? { ...item, amount: '52.30', pending: false } : item),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Ver prévia' }));
+    await screen.findByRole('region', { name: 'Prévia' });
+
+    // It starts unmarked, since the amount may have been changed in the app on purpose.
+    expect(rows()[1]).toEqual([
+      'Streaming28 de nov. de 2026Valor mudouna conta: -R$ 39,90-R$ 52,30',
+      false,
+    ]);
+    expect(
+      screen.getByText('2 transações nesses dias: 1 com outro valor e 1 já importada.'),
+    ).toBeDefined();
+    await user.click(screen.getByRole('checkbox', { name: /^Streaming/ }));
+    // It stays what it is, so there is nothing else to choose.
+    expect(screen.queryByRole('combobox')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Atualizar 1 valor' }));
+
+    expect(await screen.findByRole('heading', { name: '1 valor atualizado' })).toBeDefined();
+    const { items } = await api.transactions.list();
+    expect(items.map((item) => item.amount.amount)).toEqual(['-52.30', '-89.90']);
+  });
+
+  it('says how many it imports and how many it updates', async () => {
+    const { client, fake } = fakePluggy();
+    const { user } = await previewCardNovember(client);
+    await user.click(screen.getByRole('button', { name: 'Importar 1 transação' }));
+    await user.click(await screen.findByRole('button', { name: 'Sincronizar outros dias' }));
+    fake.data.transactions['pluggy-card'] = (fake.data.transactions['pluggy-card'] ?? []).map(
+      (item) => (item.id === 'c-1' ? { ...item, amount: '80.00' } : item),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Ver prévia' }));
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Marcar todas' }));
+    await user.click(screen.getByRole('button', { name: 'Importar 1 transação e atualizar 1' }));
+
+    expect(await screen.findByRole('heading', { name: '1 transação importada' })).toBeDefined();
+    expect(screen.getByText('1 valor atualizado')).toBeDefined();
   });
 
   it('says when Pluggy no longer lists a marked transaction, importing nothing', async () => {

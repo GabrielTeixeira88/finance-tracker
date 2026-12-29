@@ -98,20 +98,30 @@ export function updateTransfer(
   now = new Date(),
 ): Transfer {
   return atomically(db, () => {
-    const before = splitLegs(id, readTransferLegs(db, id));
-    const after: NewTransfer = {
-      fromAccountId: changes.fromAccountId ?? before.from.accountId,
-      toAccountId: changes.toAccountId ?? before.to.accountId,
-      date: changes.date ?? before.from.date,
-      amount: changes.amount ?? Money.fromJSON(before.to.amount),
-      description: changes.description ?? before.from.description,
-    };
-    checkRules(after);
-    const legs = legsOf(after);
-    updateTransferLeg(db, before.from.id, legs.from, now);
-    updateTransferLeg(db, before.to.id, legs.to, now);
+    changeTransfer(db, id, changes, now);
     return getTransfer(db, id);
   });
+}
+
+/** Changes a transfer, as above, inside a database transaction the caller has begun. */
+export function changeTransfer(
+  db: DatabaseSync,
+  id: string,
+  changes: TransferChanges,
+  now = new Date(),
+): void {
+  const before = splitLegs(id, readTransferLegs(db, id));
+  const after: NewTransfer = {
+    fromAccountId: changes.fromAccountId ?? before.from.accountId,
+    toAccountId: changes.toAccountId ?? before.to.accountId,
+    date: changes.date ?? before.from.date,
+    amount: changes.amount ?? Money.fromJSON(before.to.amount),
+    description: changes.description ?? before.from.description,
+  };
+  checkRules(after);
+  const legs = legsOf(after);
+  updateTransferLeg(db, before.from.id, legs.from, now);
+  updateTransferLeg(db, before.to.id, legs.to, now);
 }
 
 export function deleteTransfer(db: DatabaseSync, id: string): void {

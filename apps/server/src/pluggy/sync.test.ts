@@ -1,21 +1,25 @@
-import type { Account, Import, ImportPreview, PluggyConnection } from '@finance-tracker/core';
+import type {
+  Account,
+  Import,
+  ImportPreview,
+  PluggyConnection,
+  Transaction,
+} from '@finance-tracker/core';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
 import type { ErrorBody } from '../errors.ts';
 import { openMigratedTestDatabase } from '../test-support.ts';
-import type { PluggyTransaction } from './client.ts';
-import { fakeAccount, fakeItem, fakePluggyClient } from './fake-client.ts';
+import {
+  fakeAccount,
+  fakeItem,
+  fakePluggyClient,
+  fakeTransaction as transaction,
+} from './fake-client.ts';
 
 const ITEM = 'item-1';
 const CHECKING = 'pluggy-checking';
 const CARD = 'pluggy-card';
 const NOVEMBER = { from: '2026-11-01', to: '2026-11-30' };
-
-function transaction(
-  fields: Partial<PluggyTransaction> & Pick<PluggyTransaction, 'id' | 'date' | 'amount'>,
-): PluggyTransaction {
-  return { description: 'Compra', pending: false, ...fields };
-}
 
 const checkingTransactions = () => [
   // 23:30 on October 31st in São Paulo: outside November, though its UTC date is in it.
@@ -169,6 +173,39 @@ describe('POST /api/pluggy/sync/preview', () => {
     ]);
   });
 
+  it('takes a foreign purchase at its amount in reais, leaving out one without it', async () => {
+    const { fake, preview, sync, card, saved } = await setup();
+    const abroad = { date: '2026-11-15T00:00:00.000Z', currency: 'USD' };
+    fake.data.transactions[CARD] = [
+      transaction({ ...abroad, id: 'usd', amount: '20', amountInAccountCurrency: '108.46' }),
+      transaction({ ...abroad, id: 'usd-pending', amount: '35', pending: true }),
+    ];
+
+    const { body } = await preview(card.id);
+
+    expect(body.rows.map((row) => [row.externalId, row.amount])).toEqual([
+      ['usd', { amount: '-108.46', currency: 'BRL' }],
+    ]);
+    expect([body.skipped, body.unconverted]).toEqual([0, 1]);
+    await sync(card.id, [{ externalId: 'usd' }]);
+    expect(saved(card.id)).toEqual([['2026-11-15', -108_460_000n, 'expense', 'usd']]);
+  });
+
+  it('marks what Pluggy calls a bill payment, whatever its description', async () => {
+    const { fake, preview, card } = await setup();
+    fake.data.transactions[CARD] = cardTransactions().map((item) =>
+      item.id === 'card-payment' ? { ...item, description: 'Crédito', billPayment: true } : item,
+    );
+
+    const { body } = await preview(card.id);
+
+    expect(body.rows.map((row) => [row.externalId, row.billPayment])).toEqual([
+      ['card-buy', false],
+      ['card-payment', true],
+      ['card-pending', false],
+    ]);
+  });
+
   it('says which transactions are already in the account', async () => {
     const { preview, sync, nubank } = await setup();
     await sync(nubank.id, [{ externalId: 'tx-salary' }]);
@@ -279,6 +316,122 @@ describe('POST /api/pluggy/sync', () => {
       false,
       'duplicate',
     ]);
+  });
+
+  it('finds the other side of a transfer that the card dates a day later', async () => {
+    const { fake, sync, preview, nubank, card } = await setup();
+    await sync(nubank.id, [{ externalId: 'tx-bill', transferAccountId: card.id }]);
+    fake.data.transactions[CARD] = cardTransactions().map((item) =>
+      item.id === 'card-payment' ? { ...item, date: '2026-11-21T00:00:00.000Z' } : item,
+    );
+
+    const payment = (await preview(card.id)).body.rows[1];
+
+    expect([payment?.date, payment?.status, payment?.match?.date]).toEqual([
+      '2026-11-21',
+      'possible_duplicate',
+      '2026-11-20',
+    ]);
+  });
+
+  it('does not take what a bank file already brought in as new', async () => {
+    const { call, preview, nubank } = await setup();
+    const file = {
+      accountId: nubank.id,
+      fileName: 'extrato.ofx',
+      // The bank dates the bakery a day before Pluggy does.
+      content: `<OFX><STMTRS><CURDEF>BRL<BANKTRANLIST>
+        <STMTTRN><DTPOSTED>20261105<TRNAMT>5000.00<FITID>fit-1<MEMO>Salário</STMTTRN>
+        <STMTTRN><DTPOSTED>20261109<TRNAMT>-12.50<FITID>fit-2<MEMO>Padaria</STMTTRN>
+        </BANKTRANLIST></STMTRS></OFX>`,
+    };
+    const rows = [{ index: 0 }, { index: 1 }];
+    expect((await call('POST', '/imports', { ...file, rows })).status).toBe(201);
+
+    const { body } = await preview(nubank.id);
+
+    expect(body.rows.map((row) => [row.externalId, row.status])).toEqual([
+      ['tx-salary', 'possible_duplicate'],
+      ['tx-bakery', 'possible_duplicate'],
+      ['tx-bill', 'new'],
+      ['tx-late', 'new'],
+    ]);
+  });
+
+  it('notices a transaction Pluggy lists again under a new id', async () => {
+    const { fake, sync, preview, nubank } = await setup();
+    await sync(nubank.id, [{ externalId: 'tx-bakery' }]);
+    fake.data.transactions[CHECKING] = checkingTransactions().map((item) =>
+      item.id === 'tx-bakery' ? { ...item, id: 'tx-bakery-again' } : item,
+    );
+
+    const bakery = (await preview(nubank.id)).body.rows[1];
+
+    expect([bakery?.externalId, bakery?.status]).toEqual(['tx-bakery-again', 'possible_duplicate']);
+  });
+
+  it('offers the new amount of a purchase that changed at the bank, and updates it', async () => {
+    const { fake, call, sync, preview, card, saved } = await setup();
+    await sync(card.id, [{ externalId: 'card-pending' }, { externalId: 'card-buy' }]);
+    fake.data.transactions[CARD] = cardTransactions().map((item) =>
+      item.id === 'card-pending' ? { ...item, amount: '52.30', pending: false } : item,
+    );
+
+    const row = (await preview(card.id)).body.rows[2];
+    expect(row).toMatchObject({
+      externalId: 'card-pending',
+      amount: { amount: '-52.30' },
+      status: 'changed',
+      match: { date: '2026-11-28', amount: { amount: '-39.90' } },
+    });
+
+    // Its category stays: only the amount is the bank's to change.
+    const category = await call<{ id: string }>('POST', '/categories', {
+      name: 'Assinaturas',
+      kind: 'expense',
+    });
+    await call('PATCH', `/transactions/${row?.match?.id}`, { categoryId: category.body.id });
+    const response = await sync(card.id, [{ externalId: 'card-pending' }]);
+
+    expect(response.body).toMatchObject({ rowCount: 0, updatedCount: 1 });
+    expect(saved(card.id)).toEqual([
+      ['2026-11-12', -89_900_000n, 'expense', 'card-buy'],
+      ['2026-11-28', -52_300_000n, 'expense', 'card-pending'],
+    ]);
+    expect(
+      (await call<Transaction>('GET', `/transactions/${row?.match?.id}`)).body.categoryId,
+    ).toBe(category.body.id);
+    expect((await preview(card.id)).body.rows[2]?.status).toBe('duplicate');
+  });
+
+  it('updates both sides of a transfer whose amount changed', async () => {
+    const { fake, sync, preview, nubank, card, saved } = await setup();
+    await sync(nubank.id, [{ externalId: 'tx-bill', transferAccountId: card.id }]);
+    fake.data.transactions[CHECKING] = checkingTransactions().map((item) =>
+      item.id === 'tx-bill' ? { ...item, amount: '-310.00' } : item,
+    );
+    expect((await preview(nubank.id)).body.rows[2]?.status).toBe('changed');
+
+    await sync(nubank.id, [{ externalId: 'tx-bill' }, { externalId: 'tx-bakery' }]);
+
+    expect(saved(nubank.id)).toEqual([
+      ['2026-11-10', -12_500_000n, 'expense', 'tx-bakery'],
+      ['2026-11-20', -310_000_000n, 'transfer', 'tx-bill'],
+    ]);
+    expect(saved(card.id)).toEqual([['2026-11-20', 310_000_000n, 'transfer', null]]);
+  });
+
+  it('refuses to make a transfer of a transaction it already imported', async () => {
+    const { fake, sync, nubank, card, saved } = await setup();
+    await sync(nubank.id, [{ externalId: 'tx-bill' }]);
+    fake.data.transactions[CHECKING] = checkingTransactions().map((item) =>
+      item.id === 'tx-bill' ? { ...item, amount: '-310.00' } : item,
+    );
+
+    const response = await sync(nubank.id, [{ externalId: 'tx-bill', transferAccountId: card.id }]);
+
+    expect(errorOf(response).code).toBe('already_imported');
+    expect(saved(nubank.id)).toEqual([['2026-11-20', -300_000_000n, 'expense', 'tx-bill']]);
   });
 
   it('refuses a transaction Pluggy no longer lists, saving nothing', async () => {

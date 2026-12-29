@@ -37,9 +37,21 @@ export const createImportInput = importFileInput
  * What importing a row would do:
  * - `new`: it is not in the account yet.
  * - `duplicate`: a transaction already has its bank id, so it cannot be imported again.
- * - `possible_duplicate`: a transaction has the same day and amount; the person decides.
+ * - `changed`: a transaction already has its bank id, but another amount, such as a purchase
+ *   imported while it was pending. Importing the row updates that transaction's amount.
+ * - `possible_duplicate`: a transaction has the same amount on the same day, or a few days apart
+ *   when it came from elsewhere; the person decides.
  */
-export const IMPORT_ROW_STATUSES = ['new', 'duplicate', 'possible_duplicate'] as const;
+export const IMPORT_ROW_STATUSES = ['new', 'changed', 'duplicate', 'possible_duplicate'] as const;
+
+/** The transaction of the account that a row matches. */
+export interface ImportMatch {
+  id: string;
+  /** Its day, which can differ from the row's: each source can date it differently. */
+  date: string;
+  /** Its amount now, which differs from the row's when that one is `changed`. */
+  amount: MoneyJSON;
+}
 
 export interface ImportPreviewRow {
   /** The row's position among the rows read, from 0. Importing refers to rows by it. */
@@ -53,9 +65,14 @@ export interface ImportPreviewRow {
   externalId: string | null;
   /** Still pending at the bank, so its amount may change. Rows from a file never are. */
   pending: boolean;
+  /**
+   * It looks like a credit card's bill being paid, which is a transfer between two accounts: as
+   * income or an expense it would be counted on top of the card's purchases.
+   */
+  billPayment: boolean;
   status: ImportRowStatus;
   /** The existing transaction it matches, for a duplicate or a possible duplicate. */
-  matchId: string | null;
+  match: ImportMatch | null;
 }
 
 export interface ImportPreview {
@@ -63,6 +80,8 @@ export interface ImportPreview {
   rows: ImportPreviewRow[];
   /** Rows left out because their amount was zero. */
   skipped: number;
+  /** Rows left out because they are in another currency and the source didn't convert them. */
+  unconverted: number;
 }
 
 /** A bank file, or a sync with Pluggy, imported into an account. */
@@ -75,6 +94,8 @@ export interface Import {
   createdAt: string;
   /** How many rows it imported. A row made a transfer counts once, though it has two legs. */
   rowCount: number;
+  /** How many transactions already in the account it gave the bank's new amount. */
+  updatedCount: number;
 }
 
 export type ImportFormat = (typeof IMPORT_FORMATS)[number];

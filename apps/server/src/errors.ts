@@ -43,8 +43,7 @@ export function invalidInput(issues: SchemaIssues): AppError {
 }
 
 type ParseResult<T> =
-  | { success: true; data: T }
-  | { success: false; error: { issues: SchemaIssues } };
+  { success: true; data: T } | { success: false; error: { issues: SchemaIssues } };
 
 /** The parts of a Zod schema this module uses, so it takes any schema of that shape. */
 interface Schema<T> {

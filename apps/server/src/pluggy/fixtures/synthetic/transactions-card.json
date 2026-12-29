@@ -19,7 +19,8 @@
       "amount": -150.0,
       "currencyCode": "BRL",
       "type": "CREDIT",
-      "status": "POSTED"
+      "status": "POSTED",
+      "operationType": "PAGAMENTO_FATURA"
     },
     {
       "id": "00000000-0000-4000-8000-00000000d003",
@@ -30,6 +31,17 @@
       "currencyCode": "BRL",
       "type": "DEBIT",
       "status": "PENDING"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000d004",
+      "accountId": "00000000-0000-4000-8000-00000000b002",
+      "date": "2026-12-03T00:00:00.000Z",
+      "description": "Assinatura Fictícia",
+      "amount": 20.0,
+      "currencyCode": "USD",
+      "amountInAccountCurrency": 108.46,
+      "type": "DEBIT",
+      "status": "POSTED"
     }
   ],
   "next": null
