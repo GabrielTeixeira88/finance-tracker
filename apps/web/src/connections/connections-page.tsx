@@ -39,7 +39,10 @@ export function ConnectionsPage() {
 
   return (
     <>
-      <PageHeader title={t('connections.title')} description={t('connections.description')} />
+      <PageHeader
+        title={t('settings.sections.connections.title')}
+        description={t('connections.description')}
+      />
       <ConnectionsContent />
     </>
   );

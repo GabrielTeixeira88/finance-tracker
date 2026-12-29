@@ -59,7 +59,7 @@ export function OverviewPage() {
             title={t('overview.noAccounts.title')}
             description={t('overview.noAccounts.description')}
           >
-            <Link to="/accounts" className={buttonClass('primary')}>
+            <Link to="/settings/accounts" className={buttonClass('primary')}>
               {t('overview.noAccounts.action')}
             </Link>
           </EmptyState>
@@ -180,7 +180,7 @@ function Overview({ accounts, currency }: { accounts: Account[]; currency: Curre
         <div className="flex min-w-0 flex-col gap-7">
           <Section
             title={t('overview.accounts.title')}
-            action={<MoreLink to="/accounts">{t('overview.accounts.more')}</MoreLink>}
+            action={<MoreLink to="/settings/accounts">{t('overview.accounts.more')}</MoreLink>}
           >
             <Loaded queries={[balances]}>
               <AccountsCard

@@ -30,8 +30,7 @@ export function AccountsPage() {
   return (
     <>
       <PageHeader
-        title={t('accounts.title')}
-        description={t('accounts.description')}
+        title={t('settings.sections.accounts.title')}
         actions={
           <Button variant="primary" onClick={() => setEditing('new')}>
             <Plus aria-hidden className="size-4" />

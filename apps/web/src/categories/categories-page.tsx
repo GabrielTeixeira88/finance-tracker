@@ -24,7 +24,7 @@ export function CategoriesPage() {
 
   return (
     <>
-      <PageHeader title={t('categories.title')} description={t('categories.description')} />
+      <PageHeader title={t('settings.sections.categories.title')} />
 
       {categories.isPending ? (
         <p className="text-sm text-muted">{t('common.loading')}</p>

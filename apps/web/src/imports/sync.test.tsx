@@ -251,7 +251,7 @@ describe('syncing with Pluggy on the Import page', () => {
 
     expect(await screen.findByText('Nenhuma conta sincroniza com o Pluggy')).toBeDefined();
     expect(screen.getByRole('link', { name: 'Ir para Conexões' }).getAttribute('href')).toBe(
-      '/connections',
+      '/settings/connections',
     );
   });
 });

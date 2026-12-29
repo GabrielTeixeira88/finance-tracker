@@ -103,7 +103,7 @@ describe('OverviewPage', () => {
     expect(await screen.findByText('Nenhuma conta ainda')).toBeDefined();
     await user.click(screen.getByRole('link', { name: 'Ir para Contas' }));
 
-    expect(router.state.location.pathname).toBe('/accounts');
+    expect(router.state.location.pathname).toBe('/settings/accounts');
   });
 
   it('opens on what was spent this month up to today', async () => {

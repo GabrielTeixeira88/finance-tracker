@@ -135,7 +135,7 @@ describe('TransactionForm', () => {
     const dialog = within(await screen.findByRole('dialog'));
     await user.click(await dialog.findByRole('link', { name: 'Ir para Contas' }));
 
-    expect(router.state.location.pathname).toBe('/accounts');
+    expect(router.state.location.pathname).toBe('/settings/accounts');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

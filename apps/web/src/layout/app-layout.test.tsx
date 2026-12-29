@@ -21,9 +21,17 @@ describe('AppLayout', () => {
     await user.click(mainMenu().getByRole('link', { name: 'Configurações' }));
 
     expect(router.state.location.pathname).toBe('/settings');
-    expect(screen.getByRole('heading', { level: 1, name: 'Configurações' })).toBeDefined();
-    expect(document.title).toBe('Configurações · Finance Tracker');
+    expect(screen.getByRole('heading', { level: 1, name: 'Preferências' })).toBeDefined();
+    expect(document.title).toBe('Preferências · Finance Tracker');
     expect(mainMenu().getByRole('link', { current: 'page', name: 'Configurações' })).toBeDefined();
+  });
+
+  it('keeps old links to the pages that moved into the settings working', async () => {
+    for (const page of ['accounts', 'categories', 'connections']) {
+      const { router, unmount } = await renderApp(`/${page}`);
+      expect(router.state.location.pathname).toBe(`/settings/${page}`);
+      unmount();
+    }
   });
 
   it('folds the menu to icons on request, and remembers the choice', async () => {

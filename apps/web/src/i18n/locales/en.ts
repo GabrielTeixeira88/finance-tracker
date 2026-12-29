@@ -37,10 +37,6 @@ export const en: Messages = {
   nav: {
     overview: 'Dashboard',
     transactions: 'Transactions',
-    import: 'Import',
-    connections: 'Connections',
-    accounts: 'Accounts',
-    categories: 'Categories',
     settings: 'Settings',
   },
   overview: {
@@ -251,8 +247,6 @@ export const en: Messages = {
     },
   },
   accounts: {
-    title: 'Accounts',
-    description: 'Bank accounts, credit cards and wallets.',
     new: 'New account',
     noActive: 'No active accounts.',
     empty: {
@@ -288,8 +282,6 @@ export const en: Messages = {
     },
   },
   categories: {
-    title: 'Categories',
-    description: 'Group income and expenses to see where money comes from and where it goes.',
     add: 'New',
     kinds: { expense: 'Expenses', income: 'Income' },
     kind: { expense: 'Expense', income: 'Income' },
@@ -434,7 +426,6 @@ export const en: Messages = {
     },
   },
   connections: {
-    title: 'Connections',
     description: 'Bring in your banks’ transactions through Pluggy, without downloading files.',
     off: {
       title: 'Pluggy sync is off',
@@ -479,10 +470,12 @@ export const en: Messages = {
   },
   settings: {
     title: 'Settings',
-    description: 'App preferences and backups of your data.',
-    preferences: {
-      title: 'Preferences',
-      description: 'Saved in this browser.',
+    sections: {
+      preferences: { title: 'Preferences', detail: 'Language and theme' },
+      accounts: { title: 'Accounts', detail: 'Banks, cards and wallets' },
+      categories: { title: 'Categories', detail: 'Expenses and income' },
+      connections: { title: 'Connections', detail: 'Banks through Pluggy' },
+      backups: { title: 'Backups', detail: 'Kept on this computer' },
     },
     theme: {
       label: 'Theme',
@@ -496,7 +489,6 @@ export const en: Messages = {
       description: 'The language of the app’s text.',
     },
     backups: {
-      title: 'Backups',
       description:
         'The app copies your data every day and before each update, and keeps the newest {{days}} daily copies.',
       folder: 'Backups folder',

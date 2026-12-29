@@ -33,7 +33,8 @@ handles it.
 5. **Give them to the server.** In the repository's root folder, copy `.env.example` to `.env`
    and fill in `PLUGGY_CLIENT_ID` and `PLUGGY_CLIENT_SECRET`. Git ignores `.env`. Restart the
    server: it says `Pluggy sync: on` when it starts.
-6. **Add the connection in the app.** Open **Conexões** (**Connections** in English), paste the
+6. **Add the connection in the app.** In **Configurações** (**Settings**), open
+   **Conexões** (**Connections**), paste the
    item id and choose **Adicionar** (**Add**). The app lists the connection's accounts: for each
    one you want to sync, choose the account its transactions go into under **Lançar em**
    (**Record in**).

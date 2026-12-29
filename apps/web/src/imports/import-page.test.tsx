@@ -68,8 +68,8 @@ function rows() {
 }
 
 describe('ImportPage', () => {
-  it('is reachable from the menu', async () => {
-    const { router, user } = await renderApp();
+  it('is reachable from the transactions', async () => {
+    const { router, user } = await renderApp('/transactions');
 
     await user.click(screen.getByRole('link', { name: 'Importar' }));
 
@@ -90,7 +90,7 @@ describe('ImportPage', () => {
     // An archived account doesn't count.
     expect(await screen.findByText('Nenhuma conta ativa')).toBeDefined();
     await user.click(screen.getByRole('link', { name: 'Ir para Contas' }));
-    expect(router.state.location.pathname).toBe('/accounts');
+    expect(router.state.location.pathname).toBe('/settings/accounts');
   });
 
   it('previews what importing a file would do', async () => {
