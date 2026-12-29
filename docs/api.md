@@ -188,13 +188,14 @@ A transaction is money coming into or going out of one account.
 - After a change, the whole transaction is checked again. Turning an expense into income
   means sending the new `kind`, a positive `amount` and a matching `categoryId` (or `null`).
 
-| Method   | Path                    | Body                                                           | Answer                                           |
-| -------- | ----------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
-| `GET`    | `/api/transactions`     |                                                                | A page of transactions, newest first; see below  |
-| `POST`   | `/api/transactions`     | `{ accountId, kind, date, amount, categoryId?, description? }` | `201` with the new transaction; not a `transfer` |
-| `GET`    | `/api/transactions/:id` |                                                                | The transaction                                  |
-| `PATCH`  | `/api/transactions/:id` | Any of the fields above; `kind` only as `income` or `expense`  | The updated transaction                          |
-| `DELETE` | `/api/transactions/:id` |                                                                | `204`, no body                                   |
+| Method   | Path                        | Body                                                           | Answer                                           |
+| -------- | --------------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
+| `GET`    | `/api/transactions`         |                                                                | A page of transactions, newest first; see below  |
+| `GET`    | `/api/transactions/summary` |                                                                | What a list adds up to; see below                |
+| `POST`   | `/api/transactions`         | `{ accountId, kind, date, amount, categoryId?, description? }` | `201` with the new transaction; not a `transfer` |
+| `GET`    | `/api/transactions/:id`     |                                                                | The transaction                                  |
+| `PATCH`  | `/api/transactions/:id`     | Any of the fields above; `kind` only as `income` or `expense`  | The updated transaction                          |
+| `DELETE` | `/api/transactions/:id`     |                                                                | `204`, no body                                   |
 
 ### Listing
 
@@ -226,6 +227,31 @@ deleting transactions between requests never repeats one, or skips one that is s
 | `transfers=once`         | Each transfer once: `accountId`'s own leg, or else the one leaving           |
 | `limit`                  | Page size, 1 to 200; 50 when left out                                        |
 | `cursor`                 | The previous page's `nextCursor`                                             |
+
+### Summary
+
+`GET /api/transactions/summary` takes the list's filters, without `limit` and `cursor`, and
+answers what every match adds up to:
+
+```json
+{
+  "count": 66,
+  "totals": [
+    {
+      "currency": "BRL",
+      "income": { "amount": "6862.73", "currency": "BRL" },
+      "expenses": { "amount": "-4971.65", "currency": "BRL" },
+      "transfers": { "amount": "2300.00", "currency": "BRL" }
+    }
+  ],
+  "overall": { "firstDay": "2026-07-01", "lastDay": "2026-12-29", "uncategorizedExpenses": 3 }
+}
+```
+
+- `count` includes opening balances, which none of the totals do.
+- `transfers` adds up the size of the legs listed. Send `transfers=once`, or both legs of a
+  transfer count.
+- `overall` is about every transaction, whatever the filters. Its days are `null` without any.
 
 ## Transfers
 

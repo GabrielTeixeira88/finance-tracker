@@ -9,7 +9,9 @@ import {
   type TransactionChanges,
   type TransactionFilters,
   type TransactionKind,
+  type TransactionListing,
   type TransactionPage,
+  type TransactionSummary,
   type TransferLeg,
   transactionRuleIssues,
 } from '@finance-tracker/core';
@@ -193,7 +195,7 @@ function decodeCursor(cursor: string): { date: string; id: string } {
 }
 
 /** The conditions a transaction must meet to match `filters`, and the values they compare with. */
-function matching(filters: Omit<TransactionFilters, 'limit' | 'cursor'>) {
+function matching(filters: TransactionFilters) {
   const conditions = ['TRUE'];
   const params: SQLInputValue[] = [];
   const where = (condition: string, ...values: SQLInputValue[]) => {
@@ -221,7 +223,7 @@ function matching(filters: Omit<TransactionFilters, 'limit' | 'cursor'>) {
  * sort that way (see db/ids.ts). Each page starts after the previous page's last transaction
  * (keyset pagination), so adding or deleting transactions never repeats or skips one.
  */
-export function listTransactions(db: DatabaseSync, filters: TransactionFilters): TransactionPage {
+export function listTransactions(db: DatabaseSync, filters: TransactionListing): TransactionPage {
   const { conditions, params } = matching(filters);
   if (filters.cursor) {
     const after = decodeCursor(filters.cursor);
@@ -241,6 +243,54 @@ export function listTransactions(db: DatabaseSync, filters: TransactionFilters):
   return {
     items: items.map(toTransaction),
     nextCursor: rows.length > filters.limit && last ? encodeCursor(last) : null,
+  };
+}
+
+/** What the transactions matching `filters` add up to, and how much there is in all. */
+export function summarizeTransactions(
+  db: DatabaseSync,
+  filters: TransactionFilters,
+): TransactionSummary {
+  const { conditions, params } = matching(filters);
+  const rows = db
+    .prepare(
+      `SELECT t.currency, COUNT(*) AS count,
+              SUM(CASE WHEN t.kind = 'income' THEN t.amount_micros ELSE 0 END) AS income,
+              SUM(CASE WHEN t.kind = 'expense' THEN t.amount_micros ELSE 0 END) AS expenses,
+              SUM(CASE WHEN t.kind = 'transfer' THEN ABS(t.amount_micros) ELSE 0 END) AS transfers
+       FROM "transaction" AS t
+       WHERE ${conditions.join(' AND ')}
+       GROUP BY t.currency
+       ORDER BY t.currency`,
+    )
+    .all(...params) as unknown as {
+    currency: Currency;
+    count: bigint;
+    income: bigint;
+    expenses: bigint;
+    transfers: bigint;
+  }[];
+  const overall = db
+    .prepare(
+      `SELECT MIN(date) AS first, MAX(date) AS last,
+              COUNT(*) FILTER (WHERE kind = 'expense' AND category_id IS NULL) AS uncategorized
+       FROM "transaction"`,
+    )
+    .get() as { first: string | null; last: string | null; uncategorized: bigint };
+
+  return {
+    count: rows.reduce((count, row) => count + Number(row.count), 0),
+    totals: rows.map(({ currency, income, expenses, transfers }) => ({
+      currency,
+      income: Money.fromMicros(income, currency).toJSON(),
+      expenses: Money.fromMicros(expenses, currency).toJSON(),
+      transfers: Money.fromMicros(transfers, currency).toJSON(),
+    })),
+    overall: {
+      firstDay: overall.first,
+      lastDay: overall.last,
+      uncategorizedExpenses: Number(overall.uncategorized),
+    },
   };
 }
 

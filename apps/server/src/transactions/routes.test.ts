@@ -4,6 +4,7 @@ import type {
   Category,
   Transaction,
   TransactionPage,
+  TransactionSummary,
 } from '@finance-tracker/core';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
@@ -399,6 +400,57 @@ describe('GET /api/transactions', () => {
       const response = await call('GET', `/transactions?${query}`);
       expect([response.status, issuePaths(response)]).toEqual([400, [path]]);
     }
+  });
+});
+
+describe('GET /api/transactions/summary', () => {
+  it('adds up what the filters match, however many there are', async () => {
+    const { call, post, expense, opening, nubank, wallet, salary } = await setup();
+    const summary = async (query = '') =>
+      (await call<TransactionSummary>('GET', `/transactions/summary?transfers=once${query}`)).body;
+    const none = { firstDay: null, lastDay: null, uncategorizedExpenses: 0 };
+    expect(await summary()).toEqual({ count: 0, totals: [], overall: none });
+
+    await post('/transactions', opening);
+    await post('/transactions', expense);
+    await post('/transactions', { ...expense, categoryId: null, amount: brl('-0.50') });
+    const income = { kind: 'income', categoryId: salary.id, amount: brl('5000') };
+    await post('/transactions', { ...expense, ...income, date: '2026-12-10' });
+    await post('/transfers', {
+      fromAccountId: nubank.id,
+      toAccountId: wallet.id,
+      date: '2026-12-08',
+      amount: brl('200'),
+    });
+
+    const overall = { firstDay: '2026-12-01', lastDay: '2026-12-10', uncategorizedExpenses: 1 };
+    const totals = (income: string, expenses: string, transfers: string) => [
+      { currency: 'BRL', income: brl(income), expenses: brl(expenses), transfers: brl(transfers) },
+    ];
+    // The opening balance is one of the five, but is neither income nor an expense.
+    expect(await summary()).toEqual({
+      count: 5,
+      totals: totals('5000.00', '-43.00', '200.00'),
+      overall,
+    });
+    expect(await summary('&to=2026-12-07&kind=expense')).toEqual({
+      count: 2,
+      totals: totals('0.00', '-43.00', '0.00'),
+      overall,
+    });
+    expect(await summary(`&accountId=${wallet.id}`)).toEqual({
+      count: 1,
+      totals: totals('0.00', '0.00', '200.00'),
+      overall,
+    });
+  });
+
+  it('refuses the filters the list refuses', async () => {
+    const { call } = await setup();
+
+    const response = await call('GET', '/transactions/summary?from=2026-12-02&to=2026-12-01');
+
+    expect([response.status, issuePaths(response)]).toEqual([400, ['to']]);
   });
 });
 
