@@ -8,6 +8,7 @@ import {
   monthDays,
   monthOf,
 } from '@finance-tracker/core';
+import type { DateRange } from '../components/days-form.tsx';
 
 /** The ready-made periods, in the order their buttons are shown. */
 export const PERIOD_CHOICES = [
@@ -19,12 +20,6 @@ export const PERIOD_CHOICES = [
   '12_months',
 ] as const;
 export type PeriodChoice = (typeof PERIOD_CHOICES)[number];
-
-/** Calendar days such as "2026-12-01", both included. */
-export interface DateRange {
-  from: string;
-  to: string;
-}
 
 /** How much time each bar of the chart covers. */
 export type Grain = 'day' | 'week' | 'month';

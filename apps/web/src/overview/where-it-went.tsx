@@ -9,11 +9,11 @@ import { ChevronDown, ChevronRight, CircleAlert } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import type { DateRange } from '../components/days-form.tsx';
 import { CARD_CLASS } from '../components/section.tsx';
 import { filterParams } from '../transactions/filters.ts';
 import { formatPercent } from './format-percent.ts';
 import { percentOf } from './percent-of.ts';
-import type { DateRange } from './period.ts';
 
 /** How many categories are listed before the rest fold into one row. */
 const TOP_CATEGORIES = 6;

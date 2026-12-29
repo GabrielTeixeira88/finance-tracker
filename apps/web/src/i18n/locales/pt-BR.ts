@@ -1,5 +1,12 @@
 export const ptBR = {
   common: {
+    // Two dates to pick.
+    days: {
+      from: 'De',
+      to: 'Até',
+      apply: 'Aplicar',
+      unusable: 'Escolha duas datas em ordem, com até dez anos entre elas.',
+    },
     loading: 'Carregando…',
     retry: 'Tentar de novo',
     cancel: 'Cancelar',
@@ -77,10 +84,6 @@ export const ptBR = {
         '12_months': 'Últimos 12 meses',
       },
       pick: 'Escolher datas',
-      from: 'De',
-      to: 'Até',
-      apply: 'Aplicar',
-      unusable: 'Escolha duas datas em ordem, com até dez anos entre elas.',
     },
     spending: {
       title: 'Para onde foi',

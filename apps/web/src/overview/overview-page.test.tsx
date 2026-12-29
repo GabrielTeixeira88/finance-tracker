@@ -178,7 +178,7 @@ describe('OverviewPage', () => {
     await user.click(screen.getByRole('button', { name: 'Aplicar' }));
 
     expect(router.state.location.search).toBe('?from=2026-10-20&to=2026-11-25');
-    expect(screen.queryByRole('form', { name: 'Escolher datas' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Escolher datas' })).toBeNull();
     const heading = await screen.findByRole('heading', { name: /^Gasto · 20 de out/ });
     expect(textOf(heading)).toBe('Gasto · 20 de out. – 25 de nov. de 2026');
   });
@@ -188,10 +188,10 @@ describe('OverviewPage', () => {
     const button = await screen.findByRole('button', { name: 'Escolher datas' });
 
     await user.click(button);
-    expect(screen.getByRole('form', { name: 'Escolher datas' })).toBeDefined();
+    expect(screen.getByRole('dialog', { name: 'Escolher datas' })).toBeDefined();
     await user.keyboard('{Escape}');
 
-    expect(screen.queryByRole('form', { name: 'Escolher datas' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Escolher datas' })).toBeNull();
     expect(document.activeElement).toBe(button);
   });
 

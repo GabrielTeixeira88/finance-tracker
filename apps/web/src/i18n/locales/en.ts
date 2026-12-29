@@ -2,6 +2,13 @@ import type { Messages } from './pt-BR.ts';
 
 export const en: Messages = {
   common: {
+    // Two dates to pick.
+    days: {
+      from: 'From',
+      to: 'To',
+      apply: 'Apply',
+      unusable: 'Pick two dates in order, at most ten years apart.',
+    },
     loading: 'Loading…',
     retry: 'Try again',
     cancel: 'Cancel',
@@ -76,10 +83,6 @@ export const en: Messages = {
         '12_months': 'Last 12 months',
       },
       pick: 'Pick dates',
-      from: 'From',
-      to: 'To',
-      apply: 'Apply',
-      unusable: 'Pick two dates in order, at most ten years apart.',
     },
     spending: {
       title: 'Where it went',
