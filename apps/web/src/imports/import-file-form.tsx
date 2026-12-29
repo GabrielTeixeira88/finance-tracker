@@ -4,13 +4,13 @@ import {
   type ImportPreview,
   MAX_IMPORT_FILE_BYTES,
 } from '@finance-tracker/core';
-import { FileUp } from 'lucide-react';
-import { type FormEvent, useId, useState } from 'react';
+import { FileUp, Folder } from 'lucide-react';
+import { type DragEvent, type FormEvent, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../api/client.ts';
 import { errorMessage } from '../api/error-message.ts';
 import { Button, buttonClass } from '../components/button.tsx';
-import { FIELD_ERROR_CLASS, LABEL_CLASS } from '../components/form-styles.ts';
+import { FIELD_ERROR_CLASS } from '../components/form-styles.ts';
 import { SelectField } from '../components/select-field.tsx';
 import { decodeFile } from './decode-file.ts';
 import { usePreviewImport } from './queries.ts';
@@ -46,6 +46,7 @@ export function ImportFileForm({ accounts, onPreview }: ImportFileFormProps) {
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<{ account?: string; file?: string }>({});
   const [reading, setReading] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const preview = usePreviewImport();
 
   const code = preview.error instanceof ApiError ? preview.error.code : '';
@@ -75,6 +76,14 @@ export function ImportFileForm({ accounts, onPreview }: ImportFileFormProps) {
     preview.reset();
   }
 
+  function drop(event: DragEvent) {
+    // Without this the browser would open the file in place of the app.
+    event.preventDefault();
+    setDragging(false);
+    const [dropped] = event.dataTransfer.files;
+    if (dropped) changeFile(dropped);
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     preview.reset();
@@ -101,52 +110,63 @@ export function ImportFileForm({ accounts, onPreview }: ImportFileFormProps) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-md flex-col gap-4">
-      <SelectField
-        label={t('imports.form.account')}
-        value={accountId}
-        onChange={setAccountId}
-        error={errors.account ?? accountError}
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      {/* The button does the same as dropping, so the area needs no role of its own. */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: dropping is only a shortcut */}
+      <div
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={drop}
+        className={`flex flex-col items-center rounded-[14px] border-[1.5px] border-dashed px-6 py-8 text-center transition-colors ${dragging ? 'border-ink bg-line/60' : 'border-line-strong bg-card'}`}
       >
-        {accounts.length > 1 && <option value="">{t('imports.form.chooseAccount')}</option>}
-        {accounts.map((account) => (
-          <option key={account.id} value={account.id}>
-            {account.name}
-          </option>
-        ))}
-      </SelectField>
-
-      <div>
-        <p id={`${id}-file-label`} className={LABEL_CLASS}>
+        <FileUp aria-hidden className="size-6 text-muted" />
+        <p id={`${id}-file-label`} className="sr-only">
           {t('imports.form.file')}
         </p>
-        <div className="flex min-w-0 items-center gap-3">
-          <label className={FILE_BUTTON_CLASS}>
-            <FileUp aria-hidden className="size-4" />
-            {t('imports.form.chooseFile')}
-            <input
-              type="file"
-              accept=".ofx"
-              onChange={(event) => changeFile(event.target.files?.[0] ?? null)}
-              // Named "Arquivo" like the other fields, and described by the file chosen.
-              aria-labelledby={`${id}-file-label`}
-              aria-invalid={Boolean(fileError)}
-              aria-describedby={`${id}-file-name ${id}-file-hint${fileError ? ` ${id}-file-error` : ''}`}
-              className="sr-only"
-            />
-          </label>
-          <span id={`${id}-file-name`} className="min-w-0 truncate text-sm">
-            {file?.name ?? <span className="text-muted">{t('imports.form.noFile')}</span>}
-          </span>
-        </div>
-        <p id={`${id}-file-hint`} className="mt-1 text-sm text-muted">
+        <p id={`${id}-file-name`} className="mt-2.5 max-w-full break-words font-semibold text-sm">
+          {file?.name ?? t('imports.form.dropHere')}
+        </p>
+        <p id={`${id}-file-hint`} className="mt-1 text-muted text-xs">
           {t('imports.form.fileHint')}
         </p>
+        <label className={`mt-3.5 ${FILE_BUTTON_CLASS}`}>
+          <Folder aria-hidden className="size-4" />
+          {t('imports.form.chooseFile')}
+          <input
+            type="file"
+            accept=".ofx"
+            onChange={(event) => changeFile(event.target.files?.[0] ?? null)}
+            // Named "Arquivo" like the other fields, and described by the file chosen.
+            aria-labelledby={`${id}-file-label`}
+            aria-invalid={Boolean(fileError)}
+            aria-describedby={`${id}-file-name ${id}-file-hint${fileError ? ` ${id}-file-error` : ''}`}
+            className="sr-only"
+          />
+        </label>
         {fileError && (
           <p id={`${id}-file-error`} role="alert" className={FIELD_ERROR_CLASS}>
             {fileError}
           </p>
         )}
+      </div>
+
+      <div className="max-w-md">
+        <SelectField
+          label={t('imports.form.account')}
+          value={accountId}
+          onChange={setAccountId}
+          error={errors.account ?? accountError}
+        >
+          {accounts.length > 1 && <option value="">{t('imports.form.chooseAccount')}</option>}
+          {accounts.map((account) => (
+            <option key={account.id} value={account.id}>
+              {account.name}
+            </option>
+          ))}
+        </SelectField>
       </div>
 
       {formError && (

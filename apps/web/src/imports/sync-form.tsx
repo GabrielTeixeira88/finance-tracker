@@ -16,6 +16,7 @@ import { Button, buttonClass } from '../components/button.tsx';
 import { FIELD_ERROR_CLASS } from '../components/form-styles.ts';
 import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
+import { CARD_CLASS } from '../components/section.tsx';
 import { SelectField } from '../components/select-field.tsx';
 import { TextField } from '../components/text-field.tsx';
 import { useConnections } from '../connections/queries.ts';
@@ -125,7 +126,7 @@ function SyncForm({ accounts, initial, onPreview }: SyncFormProps) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-md flex-col gap-4">
+    <form onSubmit={submit} noValidate className={`flex max-w-xl flex-col gap-4 p-4 ${CARD_CLASS}`}>
       <SelectField
         label={t('imports.form.account')}
         value={accountId}

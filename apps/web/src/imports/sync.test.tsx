@@ -109,8 +109,8 @@ describe('syncing with Pluggy on the Import page', () => {
     ).toBeDefined();
     expect(screen.getByText('2 lançamentos nesses dias: 2 novos.')).toBeDefined();
     expect(rows()).toEqual([
-      ['Livraria12 de nov. de 2026-R$ 89,90', true],
-      ['Streaming28 de nov. de 2026Pendente-R$ 39,90', false],
+      ['12 de nov. de 2026Livraria-R$ 89,90', true],
+      ['28 de nov. de 2026StreamingPendente-R$ 39,90', false],
     ]);
     expect(
       screen.getByText(
@@ -139,7 +139,7 @@ describe('syncing with Pluggy on the Import page', () => {
 
     await previewCardNovember(client);
 
-    expect(rows()).toEqual([['Assinatura15 de nov. de 2026-R$ 108,46', true]]);
+    expect(rows()).toEqual([['15 de nov. de 2026Assinatura-R$ 108,46', true]]);
     expect(
       screen.getByText(
         '1 compra em outra moeda ficou de fora: o Pluggy ainda não tem o valor em reais.',
@@ -150,7 +150,7 @@ describe('syncing with Pluggy on the Import page', () => {
   it('offers the new amount of a purchase imported while pending', async () => {
     const { client, fake } = fakePluggy();
     const { api, user } = await previewCardNovember(client);
-    await user.click(screen.getByRole('checkbox', { name: /^Streaming/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Streaming/ }));
     await user.click(screen.getByRole('button', { name: 'Importar 2 lançamentos' }));
     await user.click(await screen.findByRole('button', { name: 'Sincronizar outros dias' }));
     fake.data.transactions['pluggy-card'] = (fake.data.transactions['pluggy-card'] ?? []).map(
@@ -161,13 +161,13 @@ describe('syncing with Pluggy on the Import page', () => {
 
     // It starts unmarked, since the amount may have been changed in the app on purpose.
     expect(rows()[1]).toEqual([
-      'Streaming28 de nov. de 2026Valor mudouna conta: -R$ 39,90-R$ 52,30',
+      '28 de nov. de 2026StreamingValor mudouna conta: -R$ 39,90-R$ 52,30',
       false,
     ]);
     expect(
       screen.getByText('2 lançamentos nesses dias: 1 com outro valor e 1 já importado.'),
     ).toBeDefined();
-    await user.click(screen.getByRole('checkbox', { name: /^Streaming/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Streaming/ }));
     // It stays what it is, so there is nothing else to choose.
     expect(screen.queryByRole('combobox')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Atualizar 1 valor' }));

@@ -309,7 +309,9 @@ export const ptBR = {
   },
   imports: {
     title: 'Importar extrato',
-    description: 'Traga os lançamentos do seu banco. Nada é salvo antes de você confirmar.',
+    back: 'Voltar para Movimentações',
+    // The steps shown above every part of an import.
+    steps: { file: 'Arquivo', pluggy: 'Período', review: 'Revisão' },
     // Where the rows come from, chosen when Pluggy sync is on.
     source: {
       label: 'Origem',
@@ -327,7 +329,7 @@ export const ptBR = {
       accountMissing: 'Escolha a conta deste extrato.',
       file: 'Arquivo',
       chooseFile: 'Escolher arquivo',
-      noFile: 'Nenhum arquivo escolhido',
+      dropHere: 'Arraste o arquivo para cá',
       fileHint: 'Um arquivo OFX exportado pelo banco, de até 2 MB.',
       fileMissing: 'Escolha um arquivo.',
       fileEmpty: 'Esse arquivo está vazio.',
@@ -425,6 +427,7 @@ export const ptBR = {
       update_one: 'Atualizar {{count}} valor',
       update_other: 'Atualizar {{count}} valores',
       noneChosen: 'Marque os lançamentos que quer importar.',
+      chosen: '{{count}} de {{total}} marcados',
       importing: 'Importando…',
     },
     done: {
