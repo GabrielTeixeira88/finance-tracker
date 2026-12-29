@@ -377,3 +377,24 @@ way.
   privacy and translations.
 
 Decision 20 stands: the same colors and font, and nothing copied from Wealthfolio.
+
+## 22. Three ways to run the app
+
+_2026-12-29_
+
+This extends decision 3. The app is made for its author's own use, and is also a project other
+people should be able to run. Each way keeps the data with the person using it:
+
+- **Online demo** (decision 19), to try the app without installing anything.
+- **Windows program**, downloaded from GitHub Releases. Node.js can pack the server and the web
+  app into one `.exe`, so there is no Node.js or pnpm to install.
+- **Docker image**, for macOS, Linux and home servers, opened in a web browser.
+
+There is no hosted version: this project never keeps other people's financial data.
+
+To solve when these are built:
+
+- **Pluggy credentials** come from the environment (decision 16). Someone who downloads the
+  program needs a screen to enter them, and a safe place to keep them.
+- **The app has no login,** so the Docker instructions must publish its port only on `127.0.0.1`.
+- **The `.exe` is not signed,** so Windows warns before opening it the first time.
