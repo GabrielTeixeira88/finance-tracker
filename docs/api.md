@@ -208,14 +208,18 @@ To get the next page, send `nextCursor` back as `cursor` with the same filters. 
 on the last page. Each page starts after the previous page's last transaction, so adding or
 deleting transactions between requests never repeats one, or skips one that is still there.
 
-| Parameter    | Meaning                                                   |
-| ------------ | --------------------------------------------------------- |
-| `accountId`  | Only this account                                         |
-| `categoryId` | Only this category                                        |
-| `kind`       | Only `income`, `expense`, `opening_balance` or `transfer` |
-| `from`, `to` | Only these days, `YYYY-MM-DD`, both included              |
-| `limit`      | Page size, 1 to 200; 50 when left out                     |
-| `cursor`     | The previous page's `nextCursor`                          |
+| Parameter                | Meaning                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `search`                 | Only descriptions with this text, ignoring case and accents                  |
+| `accountId`              | Only this account                                                            |
+| `categoryId`             | Only this category                                                           |
+| `uncategorized=true`     | Only income and expenses without a category                                  |
+| `kind`                   | Only `income`, `expense`, `opening_balance` or `transfer`                    |
+| `from`, `to`             | Only these days, `YYYY-MM-DD`, both included                                 |
+| `minAmount`, `maxAmount` | Only amounts of this size, such as `42.50`, both included; signs don't count |
+| `transfers=once`         | Each transfer once: `accountId`'s own leg, or else the one leaving           |
+| `limit`                  | Page size, 1 to 200; 50 when left out                                        |
+| `cursor`                 | The previous page's `nextCursor`                                             |
 
 ## Transfers
 

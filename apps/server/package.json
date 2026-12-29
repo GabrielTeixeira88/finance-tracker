@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./api": "./src/api.ts",
+    "./functions": "./src/db/functions.ts",
     "./migrate": "./src/db/migrate.ts",
     "./test-support": "./src/test-support.ts"
   },

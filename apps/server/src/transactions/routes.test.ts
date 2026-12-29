@@ -310,6 +310,43 @@ describe('GET /api/transactions', () => {
     expect(await descriptions({ accountId: nubank.id, kind: 'expense' })).toEqual(['Padaria']);
   });
 
+  it('searches descriptions, ignoring case and accents', async () => {
+    const { add, descriptions } = await setupList();
+    await add('PADARIA PÃO QUENTE', '2026-12-05');
+    await add('Pao de Açúcar', '2026-12-06');
+    await add('100% Natural', '2026-12-07');
+
+    expect(await descriptions({ search: 'pão' })).toEqual(['Pao de Açúcar', 'PADARIA PÃO QUENTE']);
+    expect(await descriptions({ search: ' ACUCAR ' })).toEqual(['Pao de Açúcar']);
+    // Not a wildcard.
+    expect(await descriptions({ search: '%' })).toEqual(['100% Natural']);
+    expect(await descriptions({ search: '' })).toHaveLength(3);
+  });
+
+  it('filters by the size of the amount, whatever its sign', async () => {
+    const { add, descriptions, salary } = await setupList();
+    await add('small', '2026-12-05', { amount: brl('-9.99') });
+    await add('expense', '2026-12-06', { amount: brl('-10') });
+    const income = { kind: 'income', categoryId: salary.id };
+    await add('income', '2026-12-07', { ...income, amount: brl('20') });
+    await add('large', '2026-12-08', { ...income, amount: brl('20.01') });
+
+    expect(await descriptions({ minAmount: '10', maxAmount: '20' })).toEqual(['income', 'expense']);
+    expect(await descriptions({ maxAmount: '9.99' })).toEqual(['small']);
+    expect(await descriptions({ minAmount: '20.01' })).toEqual(['large']);
+  });
+
+  it('finds income and expenses without a category', async () => {
+    const { add, post, opening, descriptions } = await setupList();
+    await post('/transactions', opening);
+    await add('Padaria', '2026-12-05');
+    await add('Presente', '2026-12-06', { categoryId: null });
+    await add('Pix', '2026-12-07', { categoryId: null, kind: 'income', amount: brl('30') });
+
+    expect(await descriptions({ uncategorized: 'true' })).toEqual(['Pix', 'Presente']);
+    expect(await descriptions({ uncategorized: 'true', kind: 'expense' })).toEqual(['Presente']);
+  });
+
   it('pages through every transaction exactly once', async () => {
     const { add, list } = await setupList();
     for (const [description, date] of [
@@ -352,6 +389,10 @@ describe('GET /api/transactions', () => {
       ['limit=0', 'limit'],
       ['kind=gift', 'kind'],
       ['cursor=nonsense', 'cursor'],
+      ['minAmount=-1', 'minAmount'],
+      ['maxAmount=1,50', 'maxAmount'],
+      ['minAmount=20&maxAmount=10', 'maxAmount'],
+      ['uncategorized=true&categoryId=x', 'uncategorized'],
     ]) {
       const response = await call('GET', `/transactions?${query}`);
       expect([response.status, issuePaths(response)]).toEqual([400, [path]]);
@@ -417,6 +458,18 @@ describe('transfer legs', () => {
       { accountId: nubank.id, balance: brl('-100.00') },
       { accountId: wallet.id, balance: brl('100.00') },
     ]);
+  });
+
+  it('lists a transfer once when asked, by the leg that fits', async () => {
+    const { call, wallet, nubank } = await setupTransfer();
+    const ids = async (query: string) =>
+      (await call<TransactionPage>('GET', `/transactions?transfers=once${query}`)).body.items.map(
+        (item) => item.id,
+      );
+
+    expect(await ids('')).toEqual(['saque-out']);
+    expect(await ids(`&accountId=${nubank.id}`)).toEqual(['saque-out']);
+    expect(await ids(`&accountId=${wallet.id}`)).toEqual(['saque-in']);
   });
 
   it('refuses to create a leg on its own', async () => {

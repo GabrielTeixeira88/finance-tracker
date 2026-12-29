@@ -2,6 +2,7 @@ import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import {
   type AccountBalance,
   type Currency,
+  foldText,
   Money,
   type NewTransaction,
   type Transaction,
@@ -173,32 +174,48 @@ function decodeCursor(cursor: string): { date: string; id: string } {
   return { date, id };
 }
 
+/** The conditions a transaction must meet to match `filters`, and the values they compare with. */
+function matching(filters: Omit<TransactionFilters, 'limit' | 'cursor'>) {
+  const conditions = ['TRUE'];
+  const params: SQLInputValue[] = [];
+  const where = (condition: string, ...values: SQLInputValue[]) => {
+    conditions.push(condition);
+    params.push(...values);
+  };
+  if (filters.search) where('instr(fold_text(description), ?) > 0', foldText(filters.search));
+  if (filters.accountId) where('account_id = ?', filters.accountId);
+  if (filters.categoryId) where('category_id = ?', filters.categoryId);
+  if (filters.uncategorized) where("category_id IS NULL AND kind IN ('income', 'expense')");
+  if (filters.kind) where('kind = ?', filters.kind);
+  if (filters.from) where('date >= ?', filters.from);
+  if (filters.to) where('date <= ?', filters.to);
+  if (filters.minAmount !== undefined) where('ABS(amount_micros) >= ?', filters.minAmount);
+  if (filters.maxAmount !== undefined) where('ABS(amount_micros) <= ?', filters.maxAmount);
+  // An account is on one side of a transfer, so with one its own leg is the only match already.
+  if (filters.transfers === 'once' && !filters.accountId) {
+    where("(kind <> 'transfer' OR amount_micros < 0)");
+  }
+  return { conditions, params };
+}
+
 /**
  * Newest first. Transactions on the same day keep the order they were created in, since ids
  * sort that way (see db/ids.ts). Each page starts after the previous page's last transaction
  * (keyset pagination), so adding or deleting transactions never repeats or skips one.
  */
 export function listTransactions(db: DatabaseSync, filters: TransactionFilters): TransactionPage {
-  const conditions: string[] = [];
-  const params: SQLInputValue[] = [];
-  const where = (condition: string, ...values: SQLInputValue[]) => {
-    conditions.push(condition);
-    params.push(...values);
-  };
-  if (filters.accountId) where('account_id = ?', filters.accountId);
-  if (filters.categoryId) where('category_id = ?', filters.categoryId);
-  if (filters.kind) where('kind = ?', filters.kind);
-  if (filters.from) where('date >= ?', filters.from);
-  if (filters.to) where('date <= ?', filters.to);
+  const { conditions, params } = matching(filters);
   if (filters.cursor) {
     const after = decodeCursor(filters.cursor);
-    where('(date, id) < (?, ?)', after.date, after.id);
+    conditions.push('(date, id) < (?, ?)');
+    params.push(after.date, after.id);
   }
-  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
   // One extra row tells whether there is another page.
   const rows = db
     .prepare(
-      `SELECT ${COLUMNS} FROM "transaction" ${whereClause} ORDER BY date DESC, id DESC LIMIT ?`,
+      `SELECT ${COLUMNS} FROM "transaction"
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY date DESC, id DESC LIMIT ?`,
     )
     .all(...params, filters.limit + 1) as unknown as TransactionRow[];
   const items = rows.slice(0, filters.limit);

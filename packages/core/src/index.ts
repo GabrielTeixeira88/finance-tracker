@@ -27,6 +27,7 @@ export {
   updateCategoryInput,
 } from './categories.ts';
 export { addDays, countDays, listDays } from './days.ts';
+export { foldText } from './fold-text.ts';
 export { formatMoney, formatSignedAmount } from './format.ts';
 export {
   type CreateImportInput,
@@ -46,7 +47,7 @@ export {
   MAX_IMPORT_FILE_BYTES,
   type NewImport,
 } from './imports.ts';
-export { currencyCodes, isoDate, moneyInput } from './inputs.ts';
+export { amountSize, currencyCodes, isoDate, moneyInput } from './inputs.ts';
 export {
   CURRENCIES,
   type Currency,

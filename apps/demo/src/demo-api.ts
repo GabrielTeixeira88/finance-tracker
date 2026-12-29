@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { createApi } from '@finance-tracker/server/api';
+import { addFunctions } from '@finance-tracker/server/functions';
 import { migrate, parseMigrations } from '@finance-tracker/server/migrate';
 import { createApi as createClient, type Send } from '@finance-tracker/web/api-client';
 import { Hono } from 'hono';
@@ -28,6 +29,7 @@ const MIGRATIONS = parseMigrations(
 export async function startDemoApi(today: string): Promise<Send> {
   // WasmDatabase has every part of DatabaseSync that migrations and the API use.
   const db = (await openWasmDatabase()) as unknown as DatabaseSync;
+  addFunctions(db);
   migrate(db, MIGRATIONS);
   const app = new Hono().route('/api', createApi({ db }));
   const send: Send = async (path, init) => app.request(path, init);

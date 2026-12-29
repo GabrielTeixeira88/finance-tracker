@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isoDate, moneyInput } from './inputs.ts';
+import { amountSize, isoDate, moneyInput } from './inputs.ts';
 import { CURRENCIES, type Money, type MoneyJSON } from './money.ts';
 
 /**
@@ -123,17 +123,55 @@ export const updateTransactionInput = z
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 200;
 
-/**
- * Filters for the transaction list, read from the query string. `from` and `to` include
- * their days. Pages go newest first; `cursor` is the previous page's `nextCursor`.
- */
+/** What the transaction list can be narrowed to, read from the query string. */
+const transactionFilterFields = {
+  /** Part of the description, ignoring case and accents. */
+  search: z.string().trim().max(200).optional(),
+  accountId: id.optional(),
+  categoryId: id.optional(),
+  /** Only income and expenses still without a category. */
+  uncategorized: z.literal('true').optional(),
+  kind: z.enum(TRANSACTION_KINDS).optional(),
+  /** Both include their days. */
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  /** Both include their amounts, which are compared without the sign. */
+  minAmount: amountSize.optional(),
+  maxAmount: amountSize.optional(),
+  /**
+   * `once` lists a transfer by one of its legs: the one of `accountId`, or else the one leaving
+   * its account.
+   */
+  transfers: z.literal('once').optional(),
+};
+
+/** Filters that contradict each other, which would silently list nothing. */
+function filterIssues(filters: {
+  categoryId?: string | undefined;
+  uncategorized?: string | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+  minAmount?: bigint | undefined;
+  maxAmount?: bigint | undefined;
+}): RuleIssue[] {
+  const issues: RuleIssue[] = [];
+  const { from, to, minAmount, maxAmount } = filters;
+  if (from && to && from > to) {
+    issues.push({ path: ['to'], message: 'Expected a day on or after "from"' });
+  }
+  if (minAmount !== undefined && maxAmount !== undefined && minAmount > maxAmount) {
+    issues.push({ path: ['maxAmount'], message: 'Expected an amount no smaller than "minAmount"' });
+  }
+  if (filters.categoryId && filters.uncategorized) {
+    issues.push({ path: ['uncategorized'], message: 'Choose this or a category, not both' });
+  }
+  return issues;
+}
+
+/** Pages go newest first; `cursor` is the previous page's `nextCursor`. */
 export const listTransactionsQuery = z
   .strictObject({
-    accountId: id.optional(),
-    categoryId: id.optional(),
-    kind: z.enum(TRANSACTION_KINDS).optional(),
-    from: isoDate.optional(),
-    to: isoDate.optional(),
+    ...transactionFilterFields,
     limit: z.coerce
       .number<number | string>()
       .int()
@@ -142,9 +180,8 @@ export const listTransactionsQuery = z
       .default(DEFAULT_PAGE_SIZE),
     cursor: z.string().min(1).optional(),
   })
-  .refine((query) => !(query.from && query.to && query.from > query.to), {
-    path: ['to'],
-    message: 'Expected a day on or after "from"',
+  .superRefine((query, ctx) => {
+    for (const issue of filterIssues(query)) ctx.addIssue({ code: 'custom', ...issue });
   });
 
 /** One page of the transaction list. `nextCursor` is null on the last page. */

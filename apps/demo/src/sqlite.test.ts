@@ -43,6 +43,13 @@ describe('WasmDatabase', () => {
     expect(() => db.prepare('SELECT :id').get({ other: 'a' })).toThrow('Unknown named parameter');
   });
 
+  it('adds functions that queries can call', async () => {
+    const db = await open();
+    db.function('shout', { deterministic: true }, (text) => String(text).toUpperCase());
+
+    expect(db.prepare("SELECT shout('pão') AS text").get()).toEqual({ text: 'PÃO' });
+  });
+
   it('answers no row, and how many rows a write changed', async () => {
     const db = await open();
     db.prepare("INSERT INTO account VALUES ('a', 'Nubank')").run();
