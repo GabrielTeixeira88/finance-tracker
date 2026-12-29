@@ -33,10 +33,10 @@ export async function renderApp(path = '/', { send, seed, pluggy }: RenderAppOpt
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   const user = userEvent.setup();
 
-  render(
+  const { unmount } = render(
     <ApiProvider api={api} queryClient={queryClient}>
       <RouterProvider router={router} />
     </ApiProvider>,
   );
-  return { api, router, user };
+  return { api, router, user, unmount };
 }

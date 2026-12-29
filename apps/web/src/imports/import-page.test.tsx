@@ -290,7 +290,7 @@ describe('ImportPage: importing', () => {
     expect(document.activeElement).toBe(done);
     expect(
       screen.getByText(
-        'Estão em Nubank, sem categoria. Dá para escolher as categorias em Transações.',
+        'Estão em Nubank, sem categoria. Dá para escolher as categorias em Movimentações.',
       ),
     ).toBeDefined();
     expect(await nubankAmounts(api)).toEqual([

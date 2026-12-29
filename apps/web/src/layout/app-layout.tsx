@@ -1,17 +1,20 @@
-import { Menu, Wallet, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet } from 'react-router';
 import { APP_NAME } from '../components/page-header.tsx';
+import { BrandMark } from './brand-mark.tsx';
 import { MainNav } from './main-nav.tsx';
+import { useSidebarFolded } from './sidebar-preference.ts';
 
 const MENU_ID = 'main-menu';
 
-function AppName() {
+/** The app's badge and name, linking to the overview. With `iconOnly`, wide screens show the badge alone. */
+function AppName({ iconOnly = false }: { iconOnly?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2 font-semibold">
-      <Wallet aria-hidden className="size-5 text-accent-600 dark:text-accent-400" />
-      {APP_NAME}
+    <Link to="/" className="flex items-center gap-2.5 whitespace-nowrap font-semibold text-[13px]">
+      <BrandMark />
+      <span className={iconOnly ? 'md:sr-only' : ''}>{APP_NAME}</span>
     </Link>
   );
 }
@@ -23,6 +26,7 @@ function AppName() {
 export function AppLayout() {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [folded, toggleFolded] = useSidebarFolded();
   const MenuIcon = menuOpen ? X : Menu;
 
   return (
@@ -49,12 +53,17 @@ export function AppLayout() {
       </header>
 
       <aside
-        className={`${menuOpen ? 'flex' : 'hidden'} flex-col border-paper-200 border-b bg-paper-50 md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:border-r md:border-b-0 dark:border-paper-800 dark:bg-paper-900/50`}
+        className={`${menuOpen ? 'flex' : 'hidden'} flex-col border-paper-200 border-b bg-paper-50 md:sticky md:top-(--app-top-offset) md:flex md:h-[calc(100dvh-var(--app-top-offset))] md:min-h-fit md:shrink-0 md:border-r md:border-b-0 md:transition-[width] md:duration-200 motion-reduce:transition-none dark:border-paper-800 dark:bg-paper-950 ${folded ? 'md:w-16' : 'md:w-52'}`}
       >
-        <div className="hidden h-14 items-center px-6 md:flex">
-          <AppName />
+        <div className="hidden h-16 items-center px-3.5 md:flex">
+          <AppName iconOnly={folded} />
         </div>
-        <MainNav id={MENU_ID} onNavigate={() => setMenuOpen(false)} />
+        <MainNav
+          id={MENU_ID}
+          folded={folded}
+          onToggleFolded={toggleFolded}
+          onNavigate={() => setMenuOpen(false)}
+        />
       </aside>
 
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">

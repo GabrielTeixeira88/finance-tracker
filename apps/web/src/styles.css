@@ -43,6 +43,11 @@
 
 @layer base {
   :root {
+    /*
+     * Height of anything pinned above the app, such as the online demo's notice, so the
+     * sidebar fits below it. Nothing is there in the app itself.
+     */
+    --app-top-offset: 0px;
     /* Lets the browser draw form controls and scrollbars to match light or dark mode. */
     color-scheme: light dark;
     /*

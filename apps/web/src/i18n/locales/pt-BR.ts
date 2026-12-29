@@ -17,10 +17,12 @@ export const ptBR = {
     mainMenu: 'Menu principal',
     menu: 'Menu',
     skipToContent: 'Pular para o conteúdo',
+    foldMenu: 'Recolher menu',
+    unfoldMenu: 'Expandir menu',
   },
   nav: {
-    overview: 'Visão geral',
-    transactions: 'Transações',
+    overview: 'Painel',
+    transactions: 'Movimentações',
     import: 'Importar',
     connections: 'Conexões',
     accounts: 'Contas',
@@ -28,7 +30,7 @@ export const ptBR = {
     settings: 'Configurações',
   },
   overview: {
-    title: 'Visão geral',
+    title: 'Painel',
     balances: {
       total: 'Saldo total',
       totalNote: 'Somando todas as contas, até hoje.',
@@ -62,7 +64,7 @@ export const ptBR = {
     },
   },
   transactions: {
-    title: 'Transações',
+    title: 'Movimentações',
     description: 'Tudo o que entrou e saiu das suas contas.',
     new: 'Nova transação',
     loadMore: 'Carregar mais',
@@ -323,7 +325,7 @@ export const ptBR = {
       updated_one: '{{count}} valor atualizado',
       updated_other: '{{count}} valores atualizados',
       description:
-        'Estão em {{account}}, sem categoria. Dá para escolher as categorias em Transações.',
+        'Estão em {{account}}, sem categoria. Dá para escolher as categorias em Movimentações.',
       seeTransactions: 'Ver transações',
       another: 'Importar outro arquivo',
       otherDays: 'Sincronizar outros dias',
@@ -457,7 +459,7 @@ export const ptBR = {
   notFound: {
     title: 'Página não encontrada',
     description: 'Este endereço não existe no app.',
-    back: 'Voltar para a visão geral',
+    back: 'Voltar para o Painel',
   },
 };
 

@@ -10,8 +10,8 @@ describe('AppLayout', () => {
   it('opens on the overview, in Brazilian Portuguese', async () => {
     await renderApp();
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Visão geral' })).toBeDefined();
-    expect(document.title).toBe('Visão geral · Finance Tracker');
+    expect(screen.getByRole('heading', { level: 1, name: 'Painel' })).toBeDefined();
+    expect(document.title).toBe('Painel · Finance Tracker');
     expect(document.documentElement.lang).toBe('pt-BR');
   });
 
@@ -23,7 +23,23 @@ describe('AppLayout', () => {
     expect(router.state.location.pathname).toBe('/settings');
     expect(screen.getByRole('heading', { level: 1, name: 'Configurações' })).toBeDefined();
     expect(document.title).toBe('Configurações · Finance Tracker');
-    expect(mainMenu().getByRole('link', { current: 'page' }).textContent).toBe('Configurações');
+    expect(mainMenu().getByRole('link', { current: 'page', name: 'Configurações' })).toBeDefined();
+  });
+
+  it('folds the menu to icons on request, and remembers the choice', async () => {
+    const first = await renderApp();
+
+    await first.user.click(mainMenu().getByRole('button', { name: 'Recolher menu' }));
+    // Icons only: each page's name is still the link's name, kept for screen readers.
+    expect(mainMenu().getByRole('link', { name: 'Movimentações' })).toBeDefined();
+    first.unmount();
+
+    const second = await renderApp();
+    await second.user.click(mainMenu().getByRole('button', { name: 'Expandir menu' }));
+    second.unmount();
+
+    await renderApp();
+    expect(mainMenu().getByRole('button', { name: 'Recolher menu' })).toBeDefined();
   });
 
   it('opens and closes the phone menu', async () => {
@@ -43,7 +59,7 @@ describe('AppLayout', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeDefined();
 
-    await user.click(screen.getByRole('link', { name: 'Voltar para a visão geral' }));
+    await user.click(screen.getByRole('link', { name: 'Voltar para o Painel' }));
     expect(router.state.location.pathname).toBe('/');
   });
 });
