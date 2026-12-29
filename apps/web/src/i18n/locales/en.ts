@@ -20,6 +20,10 @@ export const en: Messages = {
     skipToContent: 'Skip to content',
     foldMenu: 'Fold menu',
     unfoldMenu: 'Unfold menu',
+    lightMode: 'Light mode',
+    darkMode: 'Dark mode',
+    useLightMode: 'Switch to light mode',
+    useDarkMode: 'Switch to dark mode',
   },
   nav: {
     overview: 'Dashboard',
@@ -369,6 +373,13 @@ export const en: Messages = {
     preferences: {
       title: 'Preferences',
       description: 'Saved in this browser.',
+    },
+    theme: {
+      label: 'Theme',
+      description: 'The colors of the app.',
+      system: 'Same as the computer',
+      light: 'Light',
+      dark: 'Dark',
     },
     language: {
       label: 'Language',

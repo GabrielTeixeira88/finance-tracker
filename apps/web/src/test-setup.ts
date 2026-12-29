@@ -14,8 +14,19 @@ dialogMethods.close ??= function close(this: HTMLDialogElement) {
   this.dispatchEvent(new Event('close'));
 };
 
+// jsdom has no media queries. The computer counts as light unless a test says otherwise.
+window.matchMedia ??= (media) =>
+  Object.assign(new EventTarget(), {
+    matches: false,
+    media,
+    onchange: null,
+    addListener() {},
+    removeListener() {},
+  });
+
 afterEach(async () => {
   cleanup();
   await changeLanguage(DEFAULT_LANGUAGE);
   localStorage.clear();
+  delete document.documentElement.dataset.theme;
 });
