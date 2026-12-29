@@ -3,22 +3,44 @@ const STYLES = {
   shortDay: { dateStyle: 'medium' },
   month: { month: 'long', year: 'numeric' },
   shortMonth: { month: 'short', year: 'numeric' },
+  dayAndMonth: { day: 'numeric', month: 'short' },
+  weekday: { weekday: 'short', day: 'numeric', month: 'short' },
+  monthName: { month: 'long' },
+  shortMonthName: { month: 'short' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
-/**
- * Formats the start of `day` in UTC, which is how days are read, so no time zone can move it
- * a day back. Formatters are kept, since making one is slow.
- */
-function format(day: string, style: keyof typeof STYLES, language: string): string {
+/** Formatters are kept, since making one is slow. */
+function formatterFor(style: keyof typeof STYLES, language: string): Intl.DateTimeFormat {
   const key = `${style} ${language}`;
   let formatter = formatters.get(key);
   if (!formatter) {
     formatter = new Intl.DateTimeFormat(language, { ...STYLES[style], timeZone: 'UTC' });
     formatters.set(key, formatter);
   }
-  return formatter.format(new Date(`${day}T00:00:00Z`));
+  return formatter;
+}
+
+/**
+ * The start of `day` in UTC, which is also how formatters read it, so no time zone can move it
+ * a day back.
+ */
+function startOf(day: string): Date {
+  return new Date(`${day}T00:00:00Z`);
+}
+
+function format(day: string, style: keyof typeof STYLES, language: string): string {
+  return formatterFor(style, language).format(startOf(day));
+}
+
+/** Only the words and numbers, in the language's order, without the marks between them. */
+function formatBare(day: string, style: keyof typeof STYLES, language: string): string {
+  return formatterFor(style, language)
+    .formatToParts(startOf(day))
+    .filter((part) => part.type !== 'literal')
+    .map((part) => part.value.replace(/\.$/, ''))
+    .join(' ');
 }
 
 /**
@@ -42,6 +64,31 @@ export function formatMonth(month: string, language: string): string {
 /** Formats a month such as "2026-12" briefly: "dez. de 2026" in Portuguese. */
 export function formatShortMonth(month: string, language: string): string {
   return format(`${month}-01`, 'shortMonth', language);
+}
+
+/** Formats a calendar day without its year, for charts: "7 de dez." in Portuguese. */
+export function formatDayAndMonth(day: string, language: string): string {
+  return format(day, 'dayAndMonth', language);
+}
+
+/** Formats a calendar day for a heading: "seg 7 dez" in Portuguese. */
+export function formatWeekday(day: string, language: string): string {
+  return formatBare(day, 'weekday', language);
+}
+
+/** Formats two calendar days and what is between them: "5 de out. – 12 de nov. de 2026". */
+export function formatDays(from: string, to: string, language: string): string {
+  return formatterFor('shortDay', language).formatRange(startOf(from), startOf(to));
+}
+
+/** The month's name alone: "dezembro" in Portuguese. */
+export function formatMonthName(month: string, language: string): string {
+  return format(`${month}-01`, 'monthName', language);
+}
+
+/** The month's name alone, briefly: "dez" in Portuguese. */
+export function formatShortMonthName(month: string, language: string): string {
+  return formatBare(`${month}-01`, 'shortMonthName', language);
 }
 
 /**

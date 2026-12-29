@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatDay,
+  formatDayAndMonth,
+  formatDays,
   formatMoment,
   formatMonth,
+  formatMonthName,
   formatShortDay,
-  formatShortMonth,
+  formatShortMonthName,
+  formatWeekday,
   localToday,
 } from './format-day.ts';
 
@@ -50,9 +54,39 @@ describe('formatMonth', () => {
     expect(formatMonth('2026-01', 'pt-BR')).toBe('janeiro de 2026');
   });
 
-  it('has a short form', () => {
-    expect(formatShortMonth('2026-12', 'pt-BR')).toBe('dez. de 2026');
-    expect(formatShortMonth('2026-12', 'en')).toBe('Dec 2026');
+  it('can give the name alone, in full or briefly', () => {
+    expect(formatMonthName('2026-12', 'pt-BR')).toBe('dezembro');
+    expect(formatMonthName('2026-01', 'en')).toBe('January');
+    expect(formatShortMonthName('2026-12', 'pt-BR')).toBe('dez');
+    expect(formatShortMonthName('2026-01', 'en')).toBe('Jan');
+  });
+});
+
+describe('days without their year', () => {
+  it('writes a day and its month', () => {
+    expect(formatDayAndMonth('2026-12-07', 'pt-BR')).toBe('7 de dez.');
+    expect(formatDayAndMonth('2026-12-07', 'en')).toBe('Dec 7');
+  });
+
+  it('adds the weekday for a heading, without marks', () => {
+    expect(formatWeekday('2026-12-07', 'pt-BR')).toBe('seg 7 dez');
+    expect(formatWeekday('2026-12-07', 'en')).toBe('Mon Dec 7');
+  });
+});
+
+describe('formatDays', () => {
+  // Intl puts thin spaces around the dash.
+  const plain = (text: string) => text.replaceAll(/\s/g, ' ');
+
+  it('says what two days have in common once', () => {
+    expect(plain(formatDays('2026-10-05', '2026-11-12', 'pt-BR'))).toBe(
+      '5 de out. – 12 de nov. de 2026',
+    );
+    expect(plain(formatDays('2026-10-05', '2026-11-12', 'en'))).toBe('Oct 5 – Nov 12, 2026');
+  });
+
+  it('writes a single day once', () => {
+    expect(formatDays('2026-10-05', '2026-10-05', 'pt-BR')).toBe('5 de out. de 2026');
   });
 });
 
