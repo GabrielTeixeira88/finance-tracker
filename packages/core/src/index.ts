@@ -27,7 +27,7 @@ export {
   updateCategoryInput,
 } from './categories.ts';
 export { addDays, countDays, listDays } from './days.ts';
-export { formatMoney } from './format.ts';
+export { formatMoney, formatSignedAmount } from './format.ts';
 export {
   type CreateImportInput,
   createImportInput,
