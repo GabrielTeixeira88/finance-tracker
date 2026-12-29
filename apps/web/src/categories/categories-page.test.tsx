@@ -97,6 +97,7 @@ describe('CategoriesPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Arquivar Mercado' }));
 
+    await user.click(await screen.findByRole('button', { name: 'Arquivadas (1)' }));
     const archived = await section('Arquivadas');
     expect(archived.getByText('Despesa')).toBeDefined();
     expect((await section('Despesas')).getByText('Nenhuma categoria de despesa.')).toBeDefined();

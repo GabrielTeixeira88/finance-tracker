@@ -31,8 +31,8 @@ export function CategoriesPage() {
       ) : categories.isError ? (
         <LoadError error={categories.error} onRetry={() => void categories.refetch()} />
       ) : (
-        <div className="flex flex-col gap-10">
-          <div className="grid gap-8 lg:grid-cols-2">
+        <div className="flex flex-col gap-6">
+          <div className="grid gap-6 xl:grid-cols-2">
             {CATEGORY_KINDS.map((kind) => (
               <KindSection
                 key={kind}
@@ -47,6 +47,7 @@ export function CategoriesPage() {
           {archived.length > 0 && (
             <ArchivedSection
               title={t('categories.archived.title')}
+              count={archived.length}
               description={t('categories.archived.description')}
             >
               <CategoryList

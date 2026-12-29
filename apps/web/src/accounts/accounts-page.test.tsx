@@ -103,7 +103,8 @@ describe('AccountsPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Arquivar Nubank' }));
 
-    const archived = await screen.findByRole('region', { name: 'Arquivadas' });
+    await user.click(await screen.findByRole('button', { name: 'Arquivadas (1)' }));
+    const archived = screen.getByRole('region', { name: 'Arquivadas' });
     expect(within(archived).getByRole('button', { name: 'Editar Nubank' })).toBeDefined();
     expect(screen.getByText('Nenhuma conta ativa.')).toBeDefined();
 
@@ -167,7 +168,7 @@ describe('AccountsPage, balances', () => {
   });
 
   it('shows the balance of an archived account too', async () => {
-    await renderApp('/settings/accounts', {
+    const { user } = await renderApp('/settings/accounts', {
       seed: async (api) => {
         await seedBalances(api);
         const [card] = (await api.accounts.list()).filter((item) => item.name === 'Cartão');
@@ -175,6 +176,7 @@ describe('AccountsPage, balances', () => {
       },
     });
 
+    await user.click(await screen.findByRole('button', { name: 'Arquivadas (1)' }));
     expect(await (await row('Cartão')).findByText('-R$ 350,00')).toBeDefined();
   });
 

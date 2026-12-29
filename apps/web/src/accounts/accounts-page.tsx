@@ -17,6 +17,7 @@ import { localToday } from '../i18n/format-day.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
 import { useBalances } from '../transactions/queries.ts';
 import { AccountForm } from './account-form.tsx';
+import { ACCOUNT_ICONS } from './account-icons.ts';
 import { useAccounts, useSetAccountArchived } from './queries.ts';
 
 export function AccountsPage() {
@@ -94,7 +95,7 @@ function AccountLists({ accounts, balances, onEdit }: AccountListsProps) {
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-4">
       {active.length > 0 ? (
         <AccountList accounts={active} balanceOf={balanceOf} onEdit={onEdit} />
       ) : (
@@ -104,6 +105,7 @@ function AccountLists({ accounts, balances, onEdit }: AccountListsProps) {
       {archived.length > 0 && (
         <ArchivedSection
           title={t('accounts.archived.title')}
+          count={archived.length}
           description={t('accounts.archived.description')}
         >
           <AccountList accounts={archived} balanceOf={balanceOf} onEdit={onEdit} />
@@ -146,6 +148,7 @@ function AccountRow({ account, balance, onEdit }: AccountRowProps) {
 
   return (
     <ItemRow
+      icon={ACCOUNT_ICONS[account.type]}
       name={account.name}
       detail={t(`accounts.types.${account.type}`)}
       value={balance && formatMoney(Money.fromJSON(balance), i18n.language)}
