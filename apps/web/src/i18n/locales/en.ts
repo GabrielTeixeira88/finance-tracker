@@ -62,6 +62,27 @@ export const en: Messages = {
       title: 'Last {{count}} months',
       month: 'Month',
     },
+    summary: {
+      month: 'Spent in {{month}}',
+      period: 'Spent · {{period}}',
+      versusDay: 'compared with {{month}} up to day {{day}}',
+      versusMonth: 'compared with {{month}}',
+      versusPeriod: 'compared with the period before',
+    },
+    balance: {
+      income: 'Income',
+      spent: 'Spending',
+      left: 'Left over',
+      savingsRate: 'Savings rate',
+    },
+    chart: {
+      titles: { day: 'Spending by day', week: 'Spending by week', month: 'Spending by month' },
+      bars: { day: 'Spent that day', week: 'Spent that week', month: 'Spent that month' },
+      averages: { day: 'Daily average', week: 'Weekly average', month: 'Monthly average' },
+      range: '{{from}} to {{to}}',
+      summary: '{{title}}. The most was {{highest}}, on {{when}}.',
+      empty: 'Nothing spent in this period.',
+    },
     noAccounts: {
       title: 'No accounts yet',
       description: 'Create your accounts to follow here how much each one holds.',

@@ -62,6 +62,28 @@ export const ptBR = {
       title: 'Últimos {{count}} meses',
       month: 'Mês',
     },
+    summary: {
+      month: 'Gasto em {{month}}',
+      period: 'Gasto · {{period}}',
+      versusDay: 'em relação a {{month}} até o dia {{day}}',
+      versusMonth: 'em relação a {{month}}',
+      versusPeriod: 'em relação ao período anterior',
+    },
+    balance: {
+      income: 'Entradas',
+      spent: 'Gastos',
+      left: 'Sobra',
+      savingsRate: 'Taxa de poupança',
+    },
+    chart: {
+      titles: { day: 'Gastos por dia', week: 'Gastos por semana', month: 'Gastos por mês' },
+      bars: { day: 'Gasto do dia', week: 'Gasto da semana', month: 'Gasto do mês' },
+      averages: { day: 'Média por dia', week: 'Média por semana', month: 'Média por mês' },
+      range: '{{from}} a {{to}}',
+      // Read by screen readers in place of the chart.
+      summary: '{{title}}. O maior foi {{highest}}, em {{when}}.',
+      empty: 'Nenhum gasto no período.',
+    },
     noAccounts: {
       title: 'Nenhuma conta ainda',
       description: 'Crie suas contas para acompanhar aqui quanto há em cada uma.',
