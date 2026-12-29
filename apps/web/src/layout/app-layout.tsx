@@ -1,8 +1,9 @@
-import { Menu, Wallet, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet } from 'react-router';
 import { APP_NAME } from '../components/page-header.tsx';
+import { BrandMark } from './brand-mark.tsx';
 import { MainNav } from './main-nav.tsx';
 import { useSidebarFolded } from './sidebar-preference.ts';
 
@@ -11,10 +12,8 @@ const MENU_ID = 'main-menu';
 /** The app's badge and name, linking to the overview. With `iconOnly`, wide screens show the badge alone. */
 function AppName({ iconOnly = false }: { iconOnly?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2.5 font-semibold">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-600 text-white dark:bg-accent-400 dark:text-paper-950">
-        <Wallet aria-hidden className="size-5" strokeWidth={1.75} />
-      </span>
+    <Link to="/" className="flex items-center gap-2.5 whitespace-nowrap font-semibold text-[13px]">
+      <BrandMark />
       <span className={iconOnly ? 'md:sr-only' : ''}>{APP_NAME}</span>
     </Link>
   );
@@ -54,9 +53,9 @@ export function AppLayout() {
       </header>
 
       <aside
-        className={`${menuOpen ? 'flex' : 'hidden'} flex-col border-paper-200 border-b bg-paper-50 md:sticky md:top-(--app-top-offset) md:flex md:h-[calc(100dvh-var(--app-top-offset))] md:shrink-0 md:border-r md:border-b-0 dark:border-paper-800 dark:bg-paper-950 ${folded ? 'md:w-16' : 'md:w-60'}`}
+        className={`${menuOpen ? 'flex' : 'hidden'} flex-col border-paper-200 border-b bg-paper-50 md:sticky md:top-(--app-top-offset) md:flex md:h-[calc(100dvh-var(--app-top-offset))] md:shrink-0 md:border-r md:border-b-0 md:transition-[width] md:duration-200 motion-reduce:transition-none dark:border-paper-800 dark:bg-paper-950 ${folded ? 'md:w-16' : 'md:w-52'}`}
       >
-        <div className={`hidden h-16 items-center md:flex ${folded ? 'justify-center' : 'px-5'}`}>
+        <div className="hidden h-16 items-center px-3.5 md:flex">
           <AppName iconOnly={folded} />
         </div>
         <MainNav
