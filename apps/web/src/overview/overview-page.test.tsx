@@ -246,13 +246,22 @@ describe('OverviewPage, where it went', () => {
     const groceries = (await api.categories.list()).find((item) => item.name === 'Mercado');
     const section = await region('Para onde foi');
 
-    // The transaction list cannot show only the ones without a category.
-    expect(within(section).queryByRole('link', { name: /^Sem categoria/ })).toBeNull();
     await user.click(await within(section).findByRole('link', { name: /^Mercado/ }));
 
     expect(router.state.location.pathname).toBe('/transactions');
     expect(router.state.location.search).toBe(
       `?category=${groceries?.id}&from=2026-12-01&to=2026-12-07`,
+    );
+  });
+
+  it('opens the expenses that have no category', async () => {
+    const { router, user } = await renderApp('/', { seed });
+    const section = within(await region('Para onde foi'));
+
+    await user.click(await section.findByRole('link', { name: /^Sem categoria/ }));
+
+    expect(router.state.location.search).toBe(
+      '?category=none&kind=expense&from=2026-12-01&to=2026-12-07',
     );
   });
 
@@ -358,7 +367,7 @@ describe('OverviewPage, accounts', () => {
     await user.click(await screen.findByRole('link', { name: /^Nubank/ }));
 
     expect(router.state.location.pathname).toBe('/transactions');
-    expect(router.state.location.search).toBe(`?account=${nubank?.id}`);
+    expect(router.state.location.search).toBe(`?account=${nubank?.id}&period=all`);
   });
 
   it('offers to try again when the balances cannot be loaded', async () => {

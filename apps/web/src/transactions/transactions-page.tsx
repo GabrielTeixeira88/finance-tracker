@@ -1,41 +1,64 @@
 import type { Account, Category, Transaction } from '@finance-tracker/core';
-import { ArrowLeftRight, Plus, SearchX } from 'lucide-react';
+import { ArrowLeftRight, FileUp, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useAccounts } from '../accounts/queries.ts';
 import { errorMessage } from '../api/error-message.ts';
 import { useCategories } from '../categories/queries.ts';
-import { Button } from '../components/button.tsx';
+import { Button, buttonClass } from '../components/button.tsx';
 import { Dialog } from '../components/dialog.tsx';
 import { FIELD_ERROR_CLASS } from '../components/form-styles.ts';
 import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
-import { PageHeader } from '../components/page-header.tsx';
-import { type FiltersChange, filterParams, hasFilters, readFilters } from './filters.ts';
-import { useTransactions, useTransfer } from './queries.ts';
-import { TransactionFilters } from './transaction-filters.tsx';
+import { localToday } from '../i18n/format-day.ts';
+import { TopBar } from '../layout/top-bar.tsx';
+import { DeleteConfirmation } from './delete-confirmation.tsx';
+import {
+  type FiltersChange,
+  filterParams,
+  hasFilters,
+  readFilters,
+  type TransactionListFilters,
+  toQuery,
+  withDays,
+  withoutFilters,
+} from './filters.ts';
+import { ListToolbar } from './list-toolbar.tsx';
+import { useTransactionSummary, useTransactions, useTransfer } from './queries.ts';
 import { TransactionForm } from './transaction-form.tsx';
-import { TransactionList } from './transaction-list.tsx';
+import { TransactionTable } from './transaction-table.tsx';
 
+/** How many transactions load at a time: more than most months have. */
+const PAGE_SIZE = 100;
+
+/** Movimentações: every transaction, a month at a time unless asked otherwise. */
 export function TransactionsPage() {
   const { t } = useTranslation();
   // 'new' while adding a transaction, the transaction while editing one, null when closed.
   const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
+  const [deleting, setDeleting] = useState<Transaction | null>(null);
 
   return (
     <>
-      <PageHeader
+      <TopBar
         title={t('transactions.title')}
-        description={t('transactions.description')}
         actions={
-          <Button variant="primary" onClick={() => setEditing('new')}>
-            <Plus aria-hidden className="size-4" />
-            {t('transactions.new')}
-          </Button>
+          <>
+            <Link to="/import" className={buttonClass('secondary')}>
+              <FileUp aria-hidden className="size-4" />
+              {t('transactions.import')}
+            </Link>
+            <Button variant="primary" onClick={() => setEditing('new')}>
+              <Plus aria-hidden className="size-4" />
+              {t('transactions.new')}
+            </Button>
+          </>
         }
       />
-      <TransactionsContent onEdit={setEditing} />
+      <div className="px-4 pt-1.5 pb-12 md:px-7">
+        <TransactionsContent onEdit={setEditing} onDelete={setDeleting} />
+      </div>
 
       <Dialog
         open={editing !== null}
@@ -52,6 +75,24 @@ export function TransactionsPage() {
           transaction={editing === 'new' || editing === null ? undefined : editing}
           onDone={() => setEditing(null)}
         />
+      </Dialog>
+      <Dialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title={
+          deleting?.kind === 'transfer'
+            ? t('transactions.form.deleteTransferTitle')
+            : t('transactions.form.deleteTitle')
+        }
+      >
+        {deleting && (
+          <DeleteConfirmation
+            id={deleting.kind === 'transfer' ? deleting.transferId : deleting.id}
+            isTransfer={deleting.kind === 'transfer'}
+            onCancel={() => setDeleting(null)}
+            onDeleted={() => setDeleting(null)}
+          />
+        )}
       </Dialog>
     </>
   );
@@ -96,10 +137,13 @@ function FormWithChoices({ transaction, onDone }: FormWithChoicesProps) {
   );
 }
 
-type EditHandler = (transaction: Transaction) => void;
+interface RowHandlers {
+  onEdit: (transaction: Transaction) => void;
+  onDelete: (transaction: Transaction) => void;
+}
 
 /** Loads the accounts and categories that the filters and each row's names come from. */
-function TransactionsContent({ onEdit }: { onEdit: EditHandler }) {
+function TransactionsContent(handlers: RowHandlers) {
   const { t } = useTranslation();
   // Both lists include archived items, which old transactions may use.
   const accounts = useAccounts();
@@ -116,36 +160,39 @@ function TransactionsContent({ onEdit }: { onEdit: EditHandler }) {
     return <p className="text-sm text-muted">{t('common.loading')}</p>;
   }
   return (
-    <FilteredTransactions accounts={accounts.data} categories={categories.data} onEdit={onEdit} />
+    <FilteredTransactions accounts={accounts.data} categories={categories.data} {...handlers} />
   );
 }
 
-interface FilteredTransactionsProps {
+interface FilteredTransactionsProps extends RowHandlers {
   accounts: Account[];
   categories: Category[];
-  onEdit: EditHandler;
 }
 
 /** The filters, kept in the page address so a filtered list can be bookmarked, and the list. */
-function FilteredTransactions({ accounts, categories, onEdit }: FilteredTransactionsProps) {
+function FilteredTransactions({ accounts, categories, ...handlers }: FilteredTransactionsProps) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const filters = readFilters(params, accounts, categories);
-  const filtered = hasFilters(filters);
-  const transactions = useTransactions(filters);
+  const query = toQuery(filters, localToday());
+  const summary = useTransactionSummary(query);
+  const transactions = useTransactions({ ...query, limit: PAGE_SIZE });
   const setFilters: FiltersChange = (next, options) => setParams(filterParams(next), options);
 
-  if (!transactions.data) {
-    return transactions.isError ? (
-      <LoadError error={transactions.error} onRetry={() => void transactions.refetch()} />
+  if (!summary.data || !transactions.data) {
+    const failed = [summary, transactions].filter((one) => one.isError);
+    const retry = () => {
+      for (const one of failed) void one.refetch();
+    };
+    return failed.length > 0 ? (
+      <LoadError error={failed[0]?.error} onRetry={retry} />
     ) : (
       <p className="text-sm text-muted">{t('common.loading')}</p>
     );
   }
 
-  const items = transactions.data.pages.flatMap((page) => page.items);
   // Nothing recorded yet: there is nothing to filter, so the filters stay out of the way.
-  if (items.length === 0 && !filtered) {
+  if (summary.data.overall.firstDay === null) {
     return (
       <EmptyState
         icon={ArrowLeftRight}
@@ -155,34 +202,32 @@ function FilteredTransactions({ accounts, categories, onEdit }: FilteredTransact
     );
   }
 
+  const items = transactions.data.pages.flatMap((page) => page.items);
+  // Another filter's figures and list stay until the new ones load, dimmed.
+  const stale = summary.isPlaceholderData || transactions.isPlaceholderData;
+
   return (
     <>
-      <TransactionFilters
+      <ListToolbar
         filters={filters}
         onChange={setFilters}
         accounts={accounts}
         categories={categories}
+        summary={summary.data}
       />
-      {items.length === 0 ? (
-        <EmptyState
-          icon={SearchX}
-          title={t('transactions.filters.noMatches.title')}
-          description={t('transactions.filters.noMatches.description')}
-        />
-      ) : (
-        // While another filter's list loads, the previous one stays, dimmed.
-        <div
-          aria-busy={transactions.isPlaceholderData}
-          className={transactions.isPlaceholderData ? 'opacity-60 transition-opacity' : ''}
-        >
-          <TransactionList
+      <div aria-busy={stale} className={stale ? 'opacity-60 transition-opacity' : ''}>
+        {items.length === 0 ? (
+          <NothingShown filters={filters} onChange={setFilters} />
+        ) : (
+          <TransactionTable
             transactions={items}
+            hasMore={transactions.hasNextPage}
             accounts={accounts}
             categories={categories}
-            onEdit={onEdit}
+            {...handlers}
           />
-        </div>
-      )}
+        )}
+      </div>
       {transactions.isFetchNextPageError && (
         <p role="alert" className={`${FIELD_ERROR_CLASS} mt-4 text-center`}>
           {errorMessage(transactions.error, t)}
@@ -199,5 +244,34 @@ function FilteredTransactions({ accounts, categories, onEdit }: FilteredTransact
         </div>
       )}
     </>
+  );
+}
+
+interface NothingShownProps {
+  filters: TransactionListFilters;
+  onChange: FiltersChange;
+}
+
+/** In place of the table when nothing matches, with the ways out of it. */
+function NothingShown({ filters, onChange }: NothingShownProps) {
+  const { t } = useTranslation();
+  const filtered = hasFilters(filters);
+
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-lg border border-line border-dashed px-6 py-12 text-muted text-sm">
+      <p>{filtered ? t('transactions.empty.filtered') : t('transactions.empty.month')}</p>
+      {filtered && (
+        <div className="flex flex-wrap justify-center gap-2">
+          {!filters.everything && (
+            <Button onClick={() => onChange(withDays(filters, { everything: true }))}>
+              {t('transactions.empty.searchEverything')}
+            </Button>
+          )}
+          <Button variant="ghost" onClick={() => onChange(withoutFilters(filters))}>
+            {t('transactions.filters.clear')}
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }

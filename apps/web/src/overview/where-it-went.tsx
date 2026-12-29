@@ -126,11 +126,14 @@ export function WhereItWent({ spending, categories, currency, range }: WhereItWe
       {open && rest.map((row) => categoryRow(row, <span aria-hidden />))}
       {!uncategorized.isZero() && (
         <li>
-          <div className={ROW_CLASS}>
+          <Link
+            to={`/transactions?${filterParams({ uncategorized: true, kind: 'expense', ...range })}`}
+            className={`${ROW_CLASS} ${PRESSABLE_CLASS}`}
+          >
             <CircleAlert aria-hidden className="size-4 text-warn" />
             <span className="truncate">{t('overview.spending.uncategorized')}</span>
             {cells(uncategorized)}
-          </div>
+          </Link>
         </li>
       )}
     </ul>

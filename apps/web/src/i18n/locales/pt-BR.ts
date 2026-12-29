@@ -124,17 +124,29 @@ export const ptBR = {
   },
   transactions: {
     title: 'Movimentações',
-    description: 'Tudo o que entrou e saiu das suas contas.',
     new: 'Novo lançamento',
+    import: 'Importar',
     loadMore: 'Carregar mais',
     empty: {
       title: 'Nenhum lançamento ainda',
-      description:
-        'As receitas e despesas que você lançar aparecem aqui, das mais recentes para as mais antigas.',
+      description: 'Importe um extrato do banco ou lance o primeiro à mão.',
+      month: 'Nenhum lançamento neste mês.',
+      filtered: 'Nenhum lançamento com esses filtros.',
+      searchEverything: 'Procurar em todo o período',
     },
     summary: {
       count_one: '{{count}} lançamento',
       count_other: '{{count}} lançamentos',
+      // Each comes before its amount, as in "gastos R$ 120,00".
+      expenses: 'gastos',
+      income: 'entradas',
+      transfers: 'transferências',
+      uncategorized: '{{count}} para categorizar',
+      allCategorized: 'Tudo categorizado',
+    },
+    month: {
+      previous: 'Mês anterior',
+      next: 'Próximo mês',
     },
     list: {
       notSpending: 'não conta como gasto',
@@ -161,11 +173,13 @@ export const ptBR = {
       transfer: 'Transferência',
     },
     filters: {
-      // Read by screen readers; each select's first option shows what it filters by.
+      search: 'Buscar descrição…',
       account: 'Conta',
       kind: 'Tipo',
       category: 'Categoria',
+      date: 'Data',
       amount: 'Valor',
+      searchAccount: 'Buscar conta…',
       searchCategory: 'Buscar categoria…',
       allAccounts: 'Todas as contas',
       allKinds: 'Todos os tipos',
@@ -176,24 +190,17 @@ export const ptBR = {
         opening_balance: 'Saldos iniciais',
         transfer: 'Transferências',
       },
-      period: 'Período',
-      allTime: 'Todo o período',
-      periods: {
-        this_month: 'Este mês',
-        last_month: 'Mês passado',
-        this_year: 'Este ano',
-        last_year: 'Ano passado',
-        custom: 'Personalizado',
-      },
-      // The first and last days of a custom period.
-      from: 'De',
-      to: 'Até',
+      thisYear: 'Este ano',
+      everything: 'Todo o período',
+      since: 'desde {{day}}',
+      until: 'até {{day}}',
+      between: '{{min}} a {{max}}',
+      atLeast: 'a partir de {{min}}',
+      atMost: 'até {{max}}',
+      minAmount: 'Mínimo (R$)',
+      maxAmount: 'Máximo (R$)',
+      amountsCrossed: 'O mínimo é maior que o máximo.',
       clear: 'Limpar filtros',
-      noMatches: {
-        title: 'Nada encontrado',
-        description:
-          'Nenhum lançamento combina com esses filtros. Tente outros, ou limpe os filtros.',
-      },
     },
     form: {
       createTitle: 'Novo lançamento',
