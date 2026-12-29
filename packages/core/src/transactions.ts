@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ImportSource } from './imports.ts';
 import { amountSize, isoDate, moneyInput } from './inputs.ts';
 import { CURRENCIES, type Money, type MoneyJSON } from './money.ts';
 
@@ -23,14 +24,24 @@ interface TransactionFields {
   categoryId: string | null;
   /** What the bank or the person called it, such as "Padaria Pão Quente". May be empty. */
   description: string;
+  /** The import that brought it in, or null when it was typed by hand. */
+  importedFrom: ImportOrigin | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Where an imported transaction came from. */
+export interface ImportOrigin {
+  format: ImportSource;
+  /** The bank file's name, or the Pluggy account's. */
+  fileName: string;
 }
 
 /** Income, an expense or an opening balance: a transaction that changes on its own. */
 export interface SingleTransaction extends TransactionFields {
   kind: Exclude<TransactionKind, 'transfer'>;
   transferId: null;
+  otherAccountId: null;
 }
 
 /** One leg of a transfer. It has no category, and changes only with its transfer. */
@@ -38,6 +49,8 @@ export interface TransferLeg extends TransactionFields {
   kind: 'transfer';
   /** The transfer, shared by both legs. */
   transferId: string;
+  /** The account on the other side, which has the other leg. */
+  otherAccountId: string;
 }
 
 /** A transaction as the API returns it. */

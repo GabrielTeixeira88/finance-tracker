@@ -30,11 +30,26 @@ interface TransactionRow {
   transfer_id: string | null;
   created_at: string;
   updated_at: string;
+  import_format: string | null;
+  import_file_name: string | null;
+  other_account_id: string | null;
 }
 
+/** The columns a transaction is saved with, whatever brought it in. */
 const COLUMNS =
   'id, account_id, currency, kind, date, amount_micros, category_id, description, transfer_id, ' +
   'created_at, updated_at';
+
+/** Reads transactions, as `t`, with what the API answers from other rows. */
+const SELECT = `
+  SELECT ${COLUMNS.split(', ')
+    .map((column) => `t.${column}`)
+    .join(', ')},
+         import.format AS import_format, import.file_name AS import_file_name,
+         other.account_id AS other_account_id
+  FROM "transaction" AS t
+  LEFT JOIN import ON import.id = t.import_id
+  LEFT JOIN "transaction" AS other ON other.transfer_id = t.transfer_id AND other.id <> t.id`;
 
 /** The fields a client can set, as the rules and the database check them. */
 interface Fields {
@@ -66,15 +81,18 @@ function toTransaction(row: TransactionRow): Transaction {
     ...fields,
     amount: fields.amount.toJSON(),
     transferId: row.transfer_id,
+    otherAccountId: row.other_account_id,
+    importedFrom: row.import_format && {
+      format: row.import_format,
+      fileName: row.import_file_name,
+    },
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   } as Transaction;
 }
 
 function readRow(db: DatabaseSync, id: string): TransactionRow {
-  const row = db.prepare(`SELECT ${COLUMNS} FROM "transaction" WHERE id = ?`).get(id) as
-    | TransactionRow
-    | undefined;
+  const row = db.prepare(`${SELECT} WHERE t.id = ?`).get(id) as TransactionRow | undefined;
   if (!row) throw notFound('Transaction');
   return row;
 }
@@ -182,18 +200,18 @@ function matching(filters: Omit<TransactionFilters, 'limit' | 'cursor'>) {
     conditions.push(condition);
     params.push(...values);
   };
-  if (filters.search) where('instr(fold_text(description), ?) > 0', foldText(filters.search));
-  if (filters.accountId) where('account_id = ?', filters.accountId);
-  if (filters.categoryId) where('category_id = ?', filters.categoryId);
-  if (filters.uncategorized) where("category_id IS NULL AND kind IN ('income', 'expense')");
-  if (filters.kind) where('kind = ?', filters.kind);
-  if (filters.from) where('date >= ?', filters.from);
-  if (filters.to) where('date <= ?', filters.to);
-  if (filters.minAmount !== undefined) where('ABS(amount_micros) >= ?', filters.minAmount);
-  if (filters.maxAmount !== undefined) where('ABS(amount_micros) <= ?', filters.maxAmount);
+  if (filters.search) where('instr(fold_text(t.description), ?) > 0', foldText(filters.search));
+  if (filters.accountId) where('t.account_id = ?', filters.accountId);
+  if (filters.categoryId) where('t.category_id = ?', filters.categoryId);
+  if (filters.uncategorized) where("t.category_id IS NULL AND t.kind IN ('income', 'expense')");
+  if (filters.kind) where('t.kind = ?', filters.kind);
+  if (filters.from) where('t.date >= ?', filters.from);
+  if (filters.to) where('t.date <= ?', filters.to);
+  if (filters.minAmount !== undefined) where('ABS(t.amount_micros) >= ?', filters.minAmount);
+  if (filters.maxAmount !== undefined) where('ABS(t.amount_micros) <= ?', filters.maxAmount);
   // An account is on one side of a transfer, so with one its own leg is the only match already.
   if (filters.transfers === 'once' && !filters.accountId) {
-    where("(kind <> 'transfer' OR amount_micros < 0)");
+    where("(t.kind <> 'transfer' OR t.amount_micros < 0)");
   }
   return { conditions, params };
 }
@@ -207,15 +225,15 @@ export function listTransactions(db: DatabaseSync, filters: TransactionFilters):
   const { conditions, params } = matching(filters);
   if (filters.cursor) {
     const after = decodeCursor(filters.cursor);
-    conditions.push('(date, id) < (?, ?)');
+    conditions.push('(t.date, t.id) < (?, ?)');
     params.push(after.date, after.id);
   }
   // One extra row tells whether there is another page.
   const rows = db
     .prepare(
-      `SELECT ${COLUMNS} FROM "transaction"
+      `${SELECT}
        WHERE ${conditions.join(' AND ')}
-       ORDER BY date DESC, id DESC LIMIT ?`,
+       ORDER BY t.date DESC, t.id DESC LIMIT ?`,
     )
     .all(...params, filters.limit + 1) as unknown as TransactionRow[];
   const items = rows.slice(0, filters.limit);
@@ -412,7 +430,7 @@ export function insertTransferLeg(
 /** A transfer's legs, in the order they were created; none when there is no such transfer. */
 export function readTransferLegs(db: DatabaseSync, transferId: string): TransferLeg[] {
   const rows = db
-    .prepare(`SELECT ${COLUMNS} FROM "transaction" WHERE transfer_id = ? ORDER BY id`)
+    .prepare(`${SELECT} WHERE t.transfer_id = ? ORDER BY t.id`)
     .all(transferId) as unknown as TransactionRow[];
   return rows.map(toTransaction) as TransferLeg[];
 }

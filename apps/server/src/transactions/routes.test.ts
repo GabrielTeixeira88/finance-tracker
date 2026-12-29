@@ -76,6 +76,8 @@ describe('POST /api/transactions', () => {
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       amount: { amount: '-42.50', currency: 'BRL' },
       transferId: null,
+      otherAccountId: null,
+      importedFrom: null,
       createdAt: expect.any(String),
       updatedAt: body.createdAt,
     });
@@ -445,14 +447,18 @@ describe('transfer legs', () => {
 
   it('lists both legs, sharing their transfer, and counts them in balances', async () => {
     const { call, nubank, wallet } = await setupTransfer();
+    const [out, into] = [
+      { id: 'saque-out', amount: brl('-100.00'), otherAccountId: wallet.id },
+      { id: 'saque-in', amount: brl('100.00'), otherAccountId: nubank.id },
+    ];
 
     const { body } = await call<TransactionPage>('GET', '/transactions?kind=transfer');
     const balances = await call<AccountBalance[]>('GET', '/balances');
 
     // Both on the same day, so ordered by id.
     expect(body.items).toEqual([
-      expect.objectContaining({ id: 'saque-out', amount: brl('-100.00'), transferId: 'saque' }),
-      expect.objectContaining({ id: 'saque-in', kind: 'transfer', transferId: 'saque' }),
+      expect.objectContaining({ ...out, kind: 'transfer', transferId: 'saque' }),
+      expect.objectContaining({ ...into, kind: 'transfer', transferId: 'saque' }),
     ]);
     expect(balances.body).toEqual([
       { accountId: nubank.id, balance: brl('-100.00') },

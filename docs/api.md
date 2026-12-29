@@ -157,6 +157,8 @@ A transaction is money coming into or going out of one account.
   "categoryId": "01a25140-2b6e-7d1c-9f3a-0c5e8b7d4a21",
   "description": "Padaria",
   "transferId": null,
+  "otherAccountId": null,
+  "importedFrom": null,
   "createdAt": "2026-12-07T16:20:11.402Z",
   "updatedAt": "2026-12-07T16:20:11.402Z"
 }
@@ -177,6 +179,10 @@ A transaction is money coming into or going out of one account.
 - `date` is a calendar day, `YYYY-MM-DD`, between 1900 and 2999.
 - `categoryId` is optional; when set, the category must have the transaction's kind.
 - `description` is up to 200 characters, trimmed, and may be empty.
+- `otherAccountId`, on a transfer's leg, is the account on the other side; it is `null` on every
+  other kind.
+- `importedFrom` says which import brought the transaction in, `{ "format": "ofx", "fileName":
+  "extrato.ofx" }`, or is `null` when it was typed by hand.
 - New transactions cannot use an archived account or category. Existing ones keep theirs, so
   old history stays editable.
 - After a change, the whole transaction is checked again. Turning an expense into income
