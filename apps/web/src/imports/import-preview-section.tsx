@@ -287,7 +287,7 @@ export function ImportPreviewSection({
 const asksForAccount = (row: ImportPreviewRow) =>
   row.billPayment && (row.status === 'new' || row.status === 'possible_duplicate');
 
-/** "6 transações no arquivo: 4 novas, 1 já importada e 1 possível duplicata." */
+/** "6 lançamentos no arquivo: 4 novos, 1 já importado e 1 possível duplicata." */
 function Summary({ rows, fromFile }: { rows: ImportPreviewRow[]; fromFile: boolean }) {
   const { t, i18n } = useTranslation();
 

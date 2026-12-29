@@ -107,20 +107,20 @@ describe('syncing with Pluggy on the Import page', () => {
     expect(
       screen.getByText('Pluggy, de 1 de nov. de 2026 a 30 de nov. de 2026, para Cartão Nubank'),
     ).toBeDefined();
-    expect(screen.getByText('2 transações nesses dias: 2 novas.')).toBeDefined();
+    expect(screen.getByText('2 lançamentos nesses dias: 2 novos.')).toBeDefined();
     expect(rows()).toEqual([
       ['Livraria12 de nov. de 2026-R$ 89,90', true],
       ['Streaming28 de nov. de 2026Pendente-R$ 39,90', false],
     ]);
     expect(
       screen.getByText(
-        'Pendentes ainda podem mudar de valor no banco, por isso começam desmarcadas.',
+        'Pendentes ainda podem mudar de valor no banco, por isso começam desmarcados.',
       ),
     ).toBeDefined();
 
-    await user.click(screen.getByRole('button', { name: 'Importar 1 transação' }));
+    await user.click(screen.getByRole('button', { name: 'Importar 1 lançamento' }));
 
-    expect(await screen.findByRole('heading', { name: '1 transação importada' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: '1 lançamento importado' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Sincronizar outros dias' })).toBeDefined();
     const card = (await api.accounts.list()).find((account) => account.name === 'Cartão Nubank');
     const { items } = await api.transactions.list({ accountId: card?.id });
@@ -151,7 +151,7 @@ describe('syncing with Pluggy on the Import page', () => {
     const { client, fake } = fakePluggy();
     const { api, user } = await previewCardNovember(client);
     await user.click(screen.getByRole('checkbox', { name: /^Streaming/ }));
-    await user.click(screen.getByRole('button', { name: 'Importar 2 transações' }));
+    await user.click(screen.getByRole('button', { name: 'Importar 2 lançamentos' }));
     await user.click(await screen.findByRole('button', { name: 'Sincronizar outros dias' }));
     fake.data.transactions['pluggy-card'] = (fake.data.transactions['pluggy-card'] ?? []).map(
       (item) => (item.id === 'c-2' ? { ...item, amount: '52.30', pending: false } : item),
@@ -165,7 +165,7 @@ describe('syncing with Pluggy on the Import page', () => {
       false,
     ]);
     expect(
-      screen.getByText('2 transações nesses dias: 1 com outro valor e 1 já importada.'),
+      screen.getByText('2 lançamentos nesses dias: 1 com outro valor e 1 já importado.'),
     ).toBeDefined();
     await user.click(screen.getByRole('checkbox', { name: /^Streaming/ }));
     // It stays what it is, so there is nothing else to choose.
@@ -180,17 +180,17 @@ describe('syncing with Pluggy on the Import page', () => {
   it('says how many it imports and how many it updates', async () => {
     const { client, fake } = fakePluggy();
     const { user } = await previewCardNovember(client);
-    await user.click(screen.getByRole('button', { name: 'Importar 1 transação' }));
+    await user.click(screen.getByRole('button', { name: 'Importar 1 lançamento' }));
     await user.click(await screen.findByRole('button', { name: 'Sincronizar outros dias' }));
     fake.data.transactions['pluggy-card'] = (fake.data.transactions['pluggy-card'] ?? []).map(
       (item) => (item.id === 'c-1' ? { ...item, amount: '80.00' } : item),
     );
     await user.click(await screen.findByRole('button', { name: 'Ver prévia' }));
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Marcar todas' }));
-    await user.click(screen.getByRole('button', { name: 'Importar 1 transação e atualizar 1' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Marcar todos' }));
+    await user.click(screen.getByRole('button', { name: 'Importar 1 lançamento e atualizar 1' }));
 
-    expect(await screen.findByRole('heading', { name: '1 transação importada' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: '1 lançamento importado' })).toBeDefined();
     expect(screen.getByText('1 valor atualizado')).toBeDefined();
   });
 
@@ -199,11 +199,11 @@ describe('syncing with Pluggy on the Import page', () => {
     const { api, user } = await previewCardNovember(client);
     fake.data.transactions['pluggy-card'] = [];
 
-    await user.click(screen.getByRole('button', { name: 'Importar 1 transação' }));
+    await user.click(screen.getByRole('button', { name: 'Importar 1 lançamento' }));
 
     expect(
       await screen.findByText(
-        'O Pluggy não lista mais uma das transações marcadas. Veja a prévia de novo.',
+        'O Pluggy não lista mais um dos lançamentos marcados. Veja a prévia de novo.',
       ),
     ).toBeDefined();
     expect((await api.transactions.list()).items).toEqual([]);

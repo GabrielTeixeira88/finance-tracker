@@ -14,7 +14,7 @@ async function seedBasics(api: Api) {
 
 async function openForm(seed: (api: Api) => Promise<unknown> = seedBasics) {
   const app = await renderApp('/transactions', { seed });
-  await app.user.click(await screen.findByRole('button', { name: 'Nova transação' }));
+  await app.user.click(await screen.findByRole('button', { name: 'Novo lançamento' }));
   const form = within(await screen.findByRole('dialog'));
   // Wait for the accounts and categories the form offers.
   await form.findByRole('button', { name: 'Lançar' });
@@ -105,7 +105,7 @@ describe('TransactionForm', () => {
     await user.click(form.getByRole('button', { name: 'Lançar' }));
 
     expect(
-      await form.findByText('Essa conta está arquivada. Reative-a para lançar transações nela.'),
+      await form.findByText('Essa conta está arquivada. Reative-a para lançar nela.'),
     ).toBeDefined();
     expect(form.getByLabelText('Conta').getAttribute('aria-invalid')).toBe('true');
   });
@@ -113,7 +113,7 @@ describe('TransactionForm', () => {
   it('asks for an account first when there is none', async () => {
     const { router, user } = await renderApp('/transactions');
 
-    await user.click(await screen.findByRole('button', { name: 'Nova transação' }));
+    await user.click(await screen.findByRole('button', { name: 'Novo lançamento' }));
     const dialog = within(await screen.findByRole('dialog'));
     await user.click(await dialog.findByRole('link', { name: 'Ir para Contas' }));
 
@@ -192,7 +192,7 @@ describe('TransactionForm, transfers', () => {
     await user.click(form.getByRole('button', { name: 'Lançar' }));
 
     expect(
-      await form.findByText('Essa conta está arquivada. Reative-a para lançar transações nela.'),
+      await form.findByText('Essa conta está arquivada. Reative-a para lançar nela.'),
     ).toBeDefined();
     expect(form.getByLabelText('Da conta').getAttribute('aria-invalid')).toBe('false');
     expect(form.getByLabelText('Para a conta').getAttribute('aria-invalid')).toBe('false');
@@ -223,7 +223,7 @@ describe('TransactionForm, editing', () => {
   async function openEdit(rowName: RegExp, seed: (api: Api) => Promise<unknown> = seedExpense) {
     const app = await renderApp('/transactions', { seed });
     await app.user.click(await screen.findByRole('button', { name: rowName }));
-    const dialog = await screen.findByRole('dialog', { name: 'Editar transação' });
+    const dialog = await screen.findByRole('dialog', { name: 'Editar lançamento' });
     const form = within(dialog);
     await form.findByRole('button', { name: 'Salvar' });
     return { ...app, form };
@@ -381,7 +381,7 @@ describe('TransactionForm, editing a transfer', () => {
     await user.click(confirmation.getByRole('button', { name: 'Excluir' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(await screen.findByText('Nenhuma transação ainda')).toBeDefined();
+    expect(await screen.findByText('Nenhum lançamento ainda')).toBeDefined();
     expect(await legs(api)).toEqual([]);
   });
 
@@ -420,10 +420,10 @@ describe('TransactionForm, deleting', () => {
   async function askToDelete() {
     const app = await renderApp('/transactions', { seed: seedTwo });
     await app.user.click(await screen.findByRole('button', { name: /^Feira/ }));
-    const form = within(await screen.findByRole('dialog', { name: 'Editar transação' }));
+    const form = within(await screen.findByRole('dialog', { name: 'Editar lançamento' }));
     await app.user.click(await form.findByRole('button', { name: 'Excluir' }));
     const confirmation = within(
-      form.getByRole('group', { name: 'Excluir esta transação? Não dá para desfazer.' }),
+      form.getByRole('group', { name: 'Excluir este lançamento? Não dá para desfazer.' }),
     );
     return { ...app, form, confirmation };
   }
@@ -445,7 +445,7 @@ describe('TransactionForm, deleting', () => {
     expect(document.activeElement).toBe(cancel);
     await user.click(cancel);
 
-    expect(form.queryByText('Excluir esta transação? Não dá para desfazer.')).toBeNull();
+    expect(form.queryByText('Excluir este lançamento? Não dá para desfazer.')).toBeNull();
     expect(document.activeElement).toBe(form.getByRole('button', { name: 'Excluir' }));
     expect(form.getByRole('button', { name: 'Salvar' })).toBeDefined();
     expect((await api.transactions.list()).items).toHaveLength(2);

@@ -107,12 +107,12 @@ describe('ImportPage', () => {
     const preview = await screen.findByRole('region', { name: 'Prévia' });
     expect(within(preview).getByText('extrato.ofx para Nubank')).toBeDefined();
     expect(
-      within(preview).getByText('3 transações no arquivo: 2 novas e 1 possível duplicata.'),
+      within(preview).getByText('3 lançamentos no arquivo: 2 novos e 1 possível duplicata.'),
     ).toBeDefined();
-    expect(within(preview).getByText('1 transação com valor zero ficou de fora.')).toBeDefined();
+    expect(within(preview).getByText('1 lançamento com valor zero ficou de fora.')).toBeDefined();
     // Only the statuses the file has are explained.
     expect(within(preview).getByText(/^Possíveis duplicatas têm/)).toBeDefined();
-    expect(within(preview).queryByText(/^Já importadas estão/)).toBeNull();
+    expect(within(preview).queryByText(/^Já importados estão/)).toBeNull();
     expect(rows()).toEqual([
       'Padaria Pão Doce3 de nov. de 2026-R$ 45,90',
       'Salário5 de nov. de 2026+R$ 6.500,00',
@@ -126,7 +126,7 @@ describe('ImportPage', () => {
     await user.upload(screen.getByLabelText('Arquivo'), file(statement));
     await user.click(screen.getByRole('button', { name: 'Ver prévia' }));
     // Nothing in the wallet matches.
-    expect(await screen.findByText('3 transações no arquivo: 3 novas.')).toBeDefined();
+    expect(await screen.findByText('3 lançamentos no arquivo: 3 novos.')).toBeDefined();
 
     await user.click(screen.getByRole('button', { name: 'Escolher outro arquivo' }));
 
@@ -143,7 +143,7 @@ describe('ImportPage', () => {
     await user.click(screen.getByRole('button', { name: 'Ver prévia' }));
 
     expect(await screen.findByText('extrato.ofx para Nubank')).toBeDefined();
-    expect(screen.getByText('O arquivo não tem transações.')).toBeDefined();
+    expect(screen.getByText('O arquivo não tem lançamentos.')).toBeDefined();
   });
 
   it('reads a file written in Windows-1252', async () => {
@@ -223,7 +223,7 @@ describe('ImportPage', () => {
     await user.click(screen.getByRole('button', { name: 'Ver prévia' }));
     expect(
       await screen.findByText(
-        'A transação 2 do arquivo não pôde ser lida. Exporte o arquivo de novo.',
+        'O lançamento 2 do arquivo não pôde ser lido. Exporte o arquivo de novo.',
       ),
     ).toBeDefined();
   });
@@ -282,11 +282,11 @@ describe('ImportPage: importing', () => {
       { checked: true, disabled: false },
       { checked: false, disabled: false },
     ]);
-    const all = preview.getByRole('checkbox', { name: 'Marcar todas' }) as HTMLInputElement;
+    const all = preview.getByRole('checkbox', { name: 'Marcar todos' }) as HTMLInputElement;
     expect(all.indeterminate).toBe(true);
-    await user.click(preview.getByRole('button', { name: 'Importar 2 transações' }));
+    await user.click(preview.getByRole('button', { name: 'Importar 2 lançamentos' }));
 
-    const done = await screen.findByRole('heading', { name: '2 transações importadas' });
+    const done = await screen.findByRole('heading', { name: '2 lançamentos importados' });
     expect(document.activeElement).toBe(done);
     expect(
       screen.getByText(
@@ -299,7 +299,7 @@ describe('ImportPage: importing', () => {
       ['expense', '-45.90', 'Padaria Pão Doce'],
     ]);
 
-    await user.click(screen.getByRole('link', { name: 'Ver transações' }));
+    await user.click(screen.getByRole('link', { name: 'Ver lançamentos' }));
     expect(router.state.location.pathname).toBe('/transactions');
     expect(router.state.location.search).toMatch(/^\?account=/);
   });
@@ -309,17 +309,17 @@ describe('ImportPage: importing', () => {
     const preview = await previewStatement(user);
 
     await user.click(preview.getByRole('checkbox', { name: /^Mercado/ }));
-    expect(preview.getByRole('button', { name: 'Importar 3 transações' })).toBeDefined();
+    expect(preview.getByRole('button', { name: 'Importar 3 lançamentos' })).toBeDefined();
 
-    await user.click(preview.getByRole('checkbox', { name: 'Marcar todas' }));
+    await user.click(preview.getByRole('checkbox', { name: 'Marcar todos' }));
     expect(boxes().every((box) => !box.checked)).toBe(true);
     expect(preview.getByRole('button', { name: 'Importar' })).toHaveProperty('disabled', true);
-    expect(preview.getByText('Marque as transações que quer importar.')).toBeDefined();
+    expect(preview.getByText('Marque os lançamentos que quer importar.')).toBeDefined();
 
-    await user.click(preview.getByRole('checkbox', { name: 'Marcar todas' }));
-    await user.click(preview.getByRole('button', { name: 'Importar 3 transações' }));
+    await user.click(preview.getByRole('checkbox', { name: 'Marcar todos' }));
+    await user.click(preview.getByRole('button', { name: 'Importar 3 lançamentos' }));
 
-    expect(await screen.findByRole('heading', { name: '3 transações importadas' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: '3 lançamentos importados' })).toBeDefined();
     expect(await nubankAmounts(api)).toHaveLength(4);
   });
 
@@ -339,8 +339,8 @@ describe('ImportPage: importing', () => {
 
     await previewStatement(user);
 
-    expect(rows()?.map((text) => /igual à de .*?2026/.exec(text ?? '')?.[0])).toEqual([
-      'igual à de 1 de nov. de 2026',
+    expect(rows()?.map((text) => /igual ao de .*?2026/.exec(text ?? '')?.[0])).toEqual([
+      'igual ao de 1 de nov. de 2026',
       undefined,
       // The purchase of the same day needs no day.
       undefined,
@@ -351,15 +351,15 @@ describe('ImportPage: importing', () => {
   it('shows imported rows as already imported in a later preview', async () => {
     const { user } = await renderApp('/import', { seed: seedAccounts });
     let preview = await previewStatement(user);
-    await user.click(preview.getByRole('button', { name: 'Importar 2 transações' }));
+    await user.click(preview.getByRole('button', { name: 'Importar 2 lançamentos' }));
     await user.click(await screen.findByRole('button', { name: 'Importar outro arquivo' }));
 
     preview = await previewStatement(user);
 
     expect(
-      preview.getByText('3 transações no arquivo: 2 já importadas e 1 possível duplicata.'),
+      preview.getByText('3 lançamentos no arquivo: 2 já importados e 1 possível duplicata.'),
     ).toBeDefined();
-    expect(preview.getByText(/^Já importadas estão na conta/)).toBeDefined();
+    expect(preview.getByText(/^Já importados estão na conta/)).toBeDefined();
     expect(boxes()).toEqual([
       { checked: false, disabled: true },
       { checked: false, disabled: true },
@@ -371,13 +371,13 @@ describe('ImportPage: importing', () => {
     const { user } = await renderApp('/import', { seed: seedAccounts });
     let preview = await previewStatement(user);
     await user.click(preview.getByRole('checkbox', { name: /^Mercado/ }));
-    await user.click(preview.getByRole('button', { name: 'Importar 3 transações' }));
+    await user.click(preview.getByRole('button', { name: 'Importar 3 lançamentos' }));
     await user.click(await screen.findByRole('button', { name: 'Importar outro arquivo' }));
 
     preview = await previewStatement(user);
 
-    expect(preview.getByText('Todas as transações do arquivo já estão na conta.')).toBeDefined();
-    expect(preview.queryByRole('checkbox', { name: 'Marcar todas' })).toBeNull();
+    expect(preview.getByText('Todos os lançamentos do arquivo já estão na conta.')).toBeDefined();
+    expect(preview.queryByRole('checkbox', { name: 'Marcar todos' })).toBeNull();
     expect(preview.queryByRole('button', { name: /^Importar/ })).toBeNull();
   });
 
@@ -393,10 +393,10 @@ describe('ImportPage: importing', () => {
       rows: [{ index: 0 }],
     });
 
-    await user.click(preview.getByRole('button', { name: 'Importar 2 transações' }));
+    await user.click(preview.getByRole('button', { name: 'Importar 2 lançamentos' }));
 
     expect((await preview.findByRole('alert')).textContent).toBe(
-      'Uma das transações marcadas já foi importada. Escolha o arquivo de novo para ver a prévia atualizada.',
+      'Um dos lançamentos marcados já foi importado. Escolha o arquivo de novo para ver a prévia atualizada.',
     );
     // The existing purchase and the row imported meanwhile; the salary was not saved alone.
     expect(await nubankAmounts(api)).toHaveLength(2);
@@ -460,8 +460,8 @@ describe('ImportPage: transfers', () => {
       preview.getByRole('combobox', { name: 'Lançar Depósito como' }),
       'Transferência de Carteira',
     );
-    await user.click(preview.getByRole('button', { name: 'Importar 3 transações' }));
-    await screen.findByRole('heading', { name: '3 transações importadas' });
+    await user.click(preview.getByRole('button', { name: 'Importar 3 lançamentos' }));
+    await screen.findByRole('heading', { name: '3 lançamentos importados' });
 
     const accounts = await api.accounts.list();
     const names = new Map(accounts.map((account) => [account.id, account.name]));
@@ -504,7 +504,7 @@ describe('ImportPage: transfers', () => {
     ]);
     expect(select.value).toBe('');
 
-    await user.click(preview.getByRole('button', { name: 'Importar 2 transações' }));
+    await user.click(preview.getByRole('button', { name: 'Importar 2 lançamentos' }));
 
     expect(preview.getByRole('alert').textContent).toBe(
       'Escolha a outra conta do pagamento de fatura.',
@@ -515,8 +515,8 @@ describe('ImportPage: transfers', () => {
 
     await user.selectOptions(select, 'Transferência de Nubank');
     expect(preview.queryByRole('alert')).toBeNull();
-    await user.click(preview.getByRole('button', { name: 'Importar 2 transações' }));
-    await screen.findByRole('heading', { name: '2 transações importadas' });
+    await user.click(preview.getByRole('button', { name: 'Importar 2 lançamentos' }));
+    await screen.findByRole('heading', { name: '2 lançamentos importados' });
 
     // The card's purchase is the only spending, and the payment is not income.
     const [november] = await api.reports.cashFlow({ from: '2026-11', to: '2026-11' });
@@ -540,8 +540,8 @@ describe('ImportPage: transfers', () => {
     await user.click(screen.getByRole('button', { name: 'Ver prévia' }));
 
     await user.selectOptions(await screen.findByRole('combobox'), 'Despesa');
-    await user.click(screen.getByRole('button', { name: 'Importar 1 transação' }));
-    await screen.findByRole('heading', { name: '1 transação importada' });
+    await user.click(screen.getByRole('button', { name: 'Importar 1 lançamento' }));
+    await screen.findByRole('heading', { name: '1 lançamento importado' });
 
     expect((await api.transactions.list()).items.map((item) => item.kind)).toEqual(['expense']);
   });
@@ -554,7 +554,7 @@ describe('ImportPage: transfers', () => {
     await user.upload(await screen.findByLabelText('Arquivo'), file(cashStatement));
     await user.click(screen.getByRole('button', { name: 'Ver prévia' }));
 
-    expect(await screen.findByRole('button', { name: 'Importar 3 transações' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Importar 3 lançamentos' })).toBeDefined();
     expect(screen.queryByRole('combobox')).toBeNull();
   });
 });
