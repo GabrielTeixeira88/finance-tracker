@@ -10,8 +10,8 @@ describe('AppLayout', () => {
   it('opens on the overview, in Brazilian Portuguese', async () => {
     await renderApp();
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Visão geral' })).toBeDefined();
-    expect(document.title).toBe('Visão geral · Finance Tracker');
+    expect(screen.getByRole('heading', { level: 1, name: 'Painel' })).toBeDefined();
+    expect(document.title).toBe('Painel · Finance Tracker');
     expect(document.documentElement.lang).toBe('pt-BR');
   });
 
@@ -31,7 +31,7 @@ describe('AppLayout', () => {
 
     await first.user.click(mainMenu().getByRole('button', { name: 'Recolher menu' }));
     // Icons only: each page's name is still the link's name, kept for screen readers.
-    expect(mainMenu().getByRole('link', { name: 'Transações' })).toBeDefined();
+    expect(mainMenu().getByRole('link', { name: 'Movimentações' })).toBeDefined();
     first.unmount();
 
     const second = await renderApp();
@@ -59,7 +59,7 @@ describe('AppLayout', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeDefined();
 
-    await user.click(screen.getByRole('link', { name: 'Voltar para a visão geral' }));
+    await user.click(screen.getByRole('link', { name: 'Voltar para o Painel' }));
     expect(router.state.location.pathname).toBe('/');
   });
 });

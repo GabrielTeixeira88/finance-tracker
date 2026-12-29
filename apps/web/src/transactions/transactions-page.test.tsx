@@ -36,10 +36,10 @@ describe('TransactionsPage', () => {
   it('is reachable from the menu', async () => {
     const { router, user } = await renderApp();
 
-    await user.click(screen.getByRole('link', { name: 'Transações' }));
+    await user.click(screen.getByRole('link', { name: 'Movimentações' }));
 
     expect(router.state.location.pathname).toBe('/transactions');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Transações' })).toBeDefined();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Movimentações' })).toBeDefined();
   });
 
   it('says when there are no transactions yet', async () => {

@@ -22,7 +22,7 @@ export const en: Messages = {
     unfoldMenu: 'Unfold menu',
   },
   nav: {
-    overview: 'Overview',
+    overview: 'Dashboard',
     transactions: 'Transactions',
     import: 'Import',
     connections: 'Connections',
@@ -31,7 +31,7 @@ export const en: Messages = {
     settings: 'Settings',
   },
   overview: {
-    title: 'Overview',
+    title: 'Dashboard',
     balances: {
       total: 'Total balance',
       totalNote: 'All accounts added up, as of today.',
@@ -447,6 +447,6 @@ export const en: Messages = {
   notFound: {
     title: 'Page not found',
     description: 'This address doesn’t exist in the app.',
-    back: 'Back to the overview',
+    back: 'Back to the dashboard',
   },
 };
