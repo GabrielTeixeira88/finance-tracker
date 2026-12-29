@@ -15,17 +15,17 @@
     "@finance-tracker/web": "workspace:*",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "hono": "^4.13.23",
-    "lucide-react": "^1.91.0",
+    "lucide-react": "^1.95.0",
     "react": "^19.3.1",
-    "react-i18next": "^18.0.3"
+    "react-i18next": "^18.0.4"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@types/react": "^19.3.4",
+    "@vitejs/plugin-react": "^6.4.0",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.2",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   }
 }
