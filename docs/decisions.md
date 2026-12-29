@@ -359,3 +359,21 @@ decision 9 stands.
 
 Wealthfolio is a trademark of its owners. This project is independent and copies none of its
 code, names, logos or artwork.
+
+## 21. The interface follows the v5 mockup
+
+_2026-12-29_
+
+Five mockups of the whole app, filled with invented data, were compared before building more
+screens. The fifth, v5, is the base for the interface. Small details can still change along the
+way.
+
+- **Six areas.** Painel (spending, investments and net worth), Análises (allocation, returns and
+  income), Carteira, Movimentações, Metas and Configurações, in a sidebar that folds to icons.
+- **Numbers first.** A screen shows the figure and a short label. Longer explanations appear only
+  when a setting, off by default, asks for them.
+- **A reference, not a source.** The mockup is a static page kept outside this repository. Its
+  screens are rebuilt in React, with real data and tests, under the rules above for money,
+  privacy and translations.
+
+Decision 20 stands: the same colors and font, and nothing copied from Wealthfolio.
