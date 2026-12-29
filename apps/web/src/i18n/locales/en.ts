@@ -107,6 +107,24 @@ export const en: Messages = {
       apply: 'Apply',
       unusable: 'Pick two dates in order, at most ten years apart.',
     },
+    changes: {
+      title: 'What changed',
+      comparison: 'against the period before',
+      none: 'No category changed.',
+    },
+    recent: {
+      title: 'Recent activity',
+      more: 'See all',
+      none: 'No income or expenses yet.',
+      today: 'Today',
+      yesterday: 'Yesterday',
+    },
+    accounts: {
+      title: 'Accounts',
+      more: 'Manage',
+      total: 'Total balance today',
+      archived: '{{type}} · archived',
+    },
     noAccounts: {
       title: 'No accounts yet',
       description: 'Create your accounts to follow here how much each one holds.',

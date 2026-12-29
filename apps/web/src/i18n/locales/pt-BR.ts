@@ -108,6 +108,24 @@ export const ptBR = {
       apply: 'Aplicar',
       unusable: 'Escolha duas datas em ordem, com até dez anos entre elas.',
     },
+    changes: {
+      title: 'O que mudou',
+      comparison: 'contra o período anterior',
+      none: 'Nenhuma categoria mudou.',
+    },
+    recent: {
+      title: 'Atividade recente',
+      more: 'Ver tudo',
+      none: 'Nenhuma receita ou despesa ainda.',
+      today: 'Hoje',
+      yesterday: 'Ontem',
+    },
+    accounts: {
+      title: 'Contas',
+      more: 'Gerenciar',
+      total: 'Saldo total hoje',
+      archived: '{{type}} · arquivada',
+    },
     noAccounts: {
       title: 'Nenhuma conta ainda',
       description: 'Crie suas contas para acompanhar aqui quanto há em cada uma.',
