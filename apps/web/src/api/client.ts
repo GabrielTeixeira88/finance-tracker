@@ -7,6 +7,7 @@ import type {
   BalancesQuery,
   CashFlowMonth,
   CashFlowQuery,
+  CategorizeTransactionsInput,
   Category,
   CategoryChanges,
   CategoryKind,
@@ -20,6 +21,7 @@ import type {
   CreateTransferInput,
   DailyCashFlow,
   DailyCashFlowQuery,
+  DeleteTransactionsInput,
   Import,
   ImportFileInput,
   ImportPreview,
@@ -28,6 +30,7 @@ import type {
   PluggyConnection,
   PluggyConnectionDetails,
   PluggyStatus,
+  SelectionResult,
   SpendingQuery,
   SummarizeTransactionsQuery,
   SyncPreviewInput,
@@ -153,6 +156,12 @@ export function createApi(send: Send = browserFetch) {
         request<Transaction>('PATCH', `/transactions/${id(transactionId)}`, changes),
       delete: (transactionId: string) =>
         request<undefined>('DELETE', `/transactions/${id(transactionId)}`),
+      /** Gives several the same category, all of them or none. */
+      categorizeMany: (input: CategorizeTransactionsInput) =>
+        request<SelectionResult>('POST', '/transactions/categorize', input),
+      /** Deletes several, and the whole transfer for a transfer's leg. */
+      deleteMany: (input: DeleteTransactionsInput) =>
+        request<SelectionResult>('POST', '/transactions/delete', input),
     },
     /** A transfer is saved, changed and deleted with both of its legs at once. */
     transfers: {

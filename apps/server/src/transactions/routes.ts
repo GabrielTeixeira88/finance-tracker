@@ -1,7 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
 import {
   balancesQuery,
+  categorizeTransactionsInput,
   createTransactionInput,
+  deleteTransactionsInput,
   listTransactionsQuery,
   summarizeTransactionsQuery,
   updateTransactionInput,
@@ -9,8 +11,10 @@ import {
 import { Hono } from 'hono';
 import { parseBody, parseQuery } from '../errors.ts';
 import {
+  categorizeTransactions,
   createTransaction,
   deleteTransaction,
+  deleteTransactions,
   getTransaction,
   listBalances,
   listTransactions,
@@ -29,6 +33,13 @@ export function transactionRoutes(db: DatabaseSync) {
       const input = await parseBody(c, createTransactionInput);
       return c.json(createTransaction(db, input), 201);
     })
+    .post('/categorize', async (c) => {
+      const { ids, categoryId } = await parseBody(c, categorizeTransactionsInput);
+      return c.json(categorizeTransactions(db, ids, categoryId));
+    })
+    .post('/delete', async (c) =>
+      c.json(deleteTransactions(db, (await parseBody(c, deleteTransactionsInput)).ids)),
+    )
     .get('/summary', (c) =>
       c.json(summarizeTransactions(db, parseQuery(c, summarizeTransactionsQuery))),
     )
