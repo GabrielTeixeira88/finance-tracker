@@ -7,10 +7,20 @@ interface PageHeaderProps {
   description?: string;
   /** Buttons shown next to the title, such as "New account". */
   actions?: ReactNode;
+  /** Keeps the title for screen readers and the tab only, for a page that leads with figures. */
+  hideTitle?: boolean;
 }
 
 /** The title block at the top of every page. It also sets the browser tab's title. */
-export function PageHeader({ title, description, actions }: PageHeaderProps) {
+export function PageHeader({ title, description, actions, hideTitle = false }: PageHeaderProps) {
+  if (hideTitle) {
+    return (
+      <>
+        <title>{`${title} · ${APP_NAME}`}</title>
+        <h1 className="sr-only">{title}</h1>
+      </>
+    );
+  }
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <title>{`${title} · ${APP_NAME}`}</title>
