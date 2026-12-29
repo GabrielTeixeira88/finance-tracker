@@ -3,6 +3,7 @@ import {
   balancesQuery,
   createTransactionInput,
   listTransactionsQuery,
+  summarizeTransactionsQuery,
   updateTransactionInput,
 } from '@finance-tracker/core';
 import { Hono } from 'hono';
@@ -13,6 +14,7 @@ import {
   getTransaction,
   listBalances,
   listTransactions,
+  summarizeTransactions,
   updateTransaction,
 } from './repository.ts';
 
@@ -27,6 +29,9 @@ export function transactionRoutes(db: DatabaseSync) {
       const input = await parseBody(c, createTransactionInput);
       return c.json(createTransaction(db, input), 201);
     })
+    .get('/summary', (c) =>
+      c.json(summarizeTransactions(db, parseQuery(c, summarizeTransactionsQuery))),
+    )
     .get('/:id', (c) => c.json(getTransaction(db, c.req.param('id'))))
     .patch('/:id', async (c) => {
       const changes = await parseBody(c, updateTransactionInput);

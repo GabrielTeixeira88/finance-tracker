@@ -458,6 +458,11 @@ describe('POST /api/imports', () => {
       ['transfer', card.id, '1200.00', 'Pagamento de fatura'],
     ]);
     expect(legs[0]?.transferId).toBe(legs[1]?.transferId);
+    const { format, fileName } = response.body;
+    expect(legs.map((leg) => leg.importedFrom)).toEqual([
+      { format, fileName },
+      { format, fileName },
+    ]);
     // Both legs were made by the import; the bank id belongs to the file's account.
     expect(provenance()).toEqual([
       {

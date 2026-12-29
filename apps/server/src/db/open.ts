@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { addFunctions } from './functions.ts';
 
 /**
  * Opens or creates the SQLite database with the settings every connection needs.
@@ -17,5 +18,6 @@ export function openDatabase(file: string): DatabaseSync {
   // WAL lets reads continue during a write; FULL waits for the disk on every commit,
   // so a power cut cannot lose a transaction that was reported as saved.
   db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;');
+  addFunctions(db);
   return db;
 }

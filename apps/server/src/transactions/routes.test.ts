@@ -4,6 +4,7 @@ import type {
   Category,
   Transaction,
   TransactionPage,
+  TransactionSummary,
 } from '@finance-tracker/core';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app.ts';
@@ -76,6 +77,8 @@ describe('POST /api/transactions', () => {
       id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       amount: { amount: '-42.50', currency: 'BRL' },
       transferId: null,
+      otherAccountId: null,
+      importedFrom: null,
       createdAt: expect.any(String),
       updatedAt: body.createdAt,
     });
@@ -310,6 +313,43 @@ describe('GET /api/transactions', () => {
     expect(await descriptions({ accountId: nubank.id, kind: 'expense' })).toEqual(['Padaria']);
   });
 
+  it('searches descriptions, ignoring case and accents', async () => {
+    const { add, descriptions } = await setupList();
+    await add('PADARIA PÃO QUENTE', '2026-12-05');
+    await add('Pao de Açúcar', '2026-12-06');
+    await add('100% Natural', '2026-12-07');
+
+    expect(await descriptions({ search: 'pão' })).toEqual(['Pao de Açúcar', 'PADARIA PÃO QUENTE']);
+    expect(await descriptions({ search: ' ACUCAR ' })).toEqual(['Pao de Açúcar']);
+    // Not a wildcard.
+    expect(await descriptions({ search: '%' })).toEqual(['100% Natural']);
+    expect(await descriptions({ search: '' })).toHaveLength(3);
+  });
+
+  it('filters by the size of the amount, whatever its sign', async () => {
+    const { add, descriptions, salary } = await setupList();
+    await add('small', '2026-12-05', { amount: brl('-9.99') });
+    await add('expense', '2026-12-06', { amount: brl('-10') });
+    const income = { kind: 'income', categoryId: salary.id };
+    await add('income', '2026-12-07', { ...income, amount: brl('20') });
+    await add('large', '2026-12-08', { ...income, amount: brl('20.01') });
+
+    expect(await descriptions({ minAmount: '10', maxAmount: '20' })).toEqual(['income', 'expense']);
+    expect(await descriptions({ maxAmount: '9.99' })).toEqual(['small']);
+    expect(await descriptions({ minAmount: '20.01' })).toEqual(['large']);
+  });
+
+  it('finds income and expenses without a category', async () => {
+    const { add, post, opening, descriptions } = await setupList();
+    await post('/transactions', opening);
+    await add('Padaria', '2026-12-05');
+    await add('Presente', '2026-12-06', { categoryId: null });
+    await add('Pix', '2026-12-07', { categoryId: null, kind: 'income', amount: brl('30') });
+
+    expect(await descriptions({ uncategorized: 'true' })).toEqual(['Pix', 'Presente']);
+    expect(await descriptions({ uncategorized: 'true', kind: 'expense' })).toEqual(['Presente']);
+  });
+
   it('pages through every transaction exactly once', async () => {
     const { add, list } = await setupList();
     for (const [description, date] of [
@@ -352,10 +392,65 @@ describe('GET /api/transactions', () => {
       ['limit=0', 'limit'],
       ['kind=gift', 'kind'],
       ['cursor=nonsense', 'cursor'],
+      ['minAmount=-1', 'minAmount'],
+      ['maxAmount=1,50', 'maxAmount'],
+      ['minAmount=20&maxAmount=10', 'maxAmount'],
+      ['uncategorized=true&categoryId=x', 'uncategorized'],
     ]) {
       const response = await call('GET', `/transactions?${query}`);
       expect([response.status, issuePaths(response)]).toEqual([400, [path]]);
     }
+  });
+});
+
+describe('GET /api/transactions/summary', () => {
+  it('adds up what the filters match, however many there are', async () => {
+    const { call, post, expense, opening, nubank, wallet, salary } = await setup();
+    const summary = async (query = '') =>
+      (await call<TransactionSummary>('GET', `/transactions/summary?transfers=once${query}`)).body;
+    const none = { firstDay: null, lastDay: null, uncategorizedExpenses: 0 };
+    expect(await summary()).toEqual({ count: 0, totals: [], overall: none });
+
+    await post('/transactions', opening);
+    await post('/transactions', expense);
+    await post('/transactions', { ...expense, categoryId: null, amount: brl('-0.50') });
+    const income = { kind: 'income', categoryId: salary.id, amount: brl('5000') };
+    await post('/transactions', { ...expense, ...income, date: '2026-12-10' });
+    await post('/transfers', {
+      fromAccountId: nubank.id,
+      toAccountId: wallet.id,
+      date: '2026-12-08',
+      amount: brl('200'),
+    });
+
+    const overall = { firstDay: '2026-12-01', lastDay: '2026-12-10', uncategorizedExpenses: 1 };
+    const totals = (income: string, expenses: string, transfers: string) => [
+      { currency: 'BRL', income: brl(income), expenses: brl(expenses), transfers: brl(transfers) },
+    ];
+    // The opening balance is one of the five, but is neither income nor an expense.
+    expect(await summary()).toEqual({
+      count: 5,
+      totals: totals('5000.00', '-43.00', '200.00'),
+      overall,
+    });
+    expect(await summary('&to=2026-12-07&kind=expense')).toEqual({
+      count: 2,
+      totals: totals('0.00', '-43.00', '0.00'),
+      overall,
+    });
+    expect(await summary(`&accountId=${wallet.id}`)).toEqual({
+      count: 1,
+      totals: totals('0.00', '0.00', '200.00'),
+      overall,
+    });
+  });
+
+  it('refuses the filters the list refuses', async () => {
+    const { call } = await setup();
+
+    const response = await call('GET', '/transactions/summary?from=2026-12-02&to=2026-12-01');
+
+    expect([response.status, issuePaths(response)]).toEqual([400, ['to']]);
   });
 });
 
@@ -404,19 +499,35 @@ describe('transfer legs', () => {
 
   it('lists both legs, sharing their transfer, and counts them in balances', async () => {
     const { call, nubank, wallet } = await setupTransfer();
+    const [out, into] = [
+      { id: 'saque-out', amount: brl('-100.00'), otherAccountId: wallet.id },
+      { id: 'saque-in', amount: brl('100.00'), otherAccountId: nubank.id },
+    ];
 
     const { body } = await call<TransactionPage>('GET', '/transactions?kind=transfer');
     const balances = await call<AccountBalance[]>('GET', '/balances');
 
     // Both on the same day, so ordered by id.
     expect(body.items).toEqual([
-      expect.objectContaining({ id: 'saque-out', amount: brl('-100.00'), transferId: 'saque' }),
-      expect.objectContaining({ id: 'saque-in', kind: 'transfer', transferId: 'saque' }),
+      expect.objectContaining({ ...out, kind: 'transfer', transferId: 'saque' }),
+      expect.objectContaining({ ...into, kind: 'transfer', transferId: 'saque' }),
     ]);
     expect(balances.body).toEqual([
       { accountId: nubank.id, balance: brl('-100.00') },
       { accountId: wallet.id, balance: brl('100.00') },
     ]);
+  });
+
+  it('lists a transfer once when asked, by the leg that fits', async () => {
+    const { call, wallet, nubank } = await setupTransfer();
+    const ids = async (query: string) =>
+      (await call<TransactionPage>('GET', `/transactions?transfers=once${query}`)).body.items.map(
+        (item) => item.id,
+      );
+
+    expect(await ids('')).toEqual(['saque-out']);
+    expect(await ids(`&accountId=${nubank.id}`)).toEqual(['saque-out']);
+    expect(await ids(`&accountId=${wallet.id}`)).toEqual(['saque-in']);
   });
 
   it('refuses to create a leg on its own', async () => {

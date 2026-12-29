@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { isoDate, moneyInput } from './inputs.ts';
-import { CURRENCIES, type Money, type MoneyJSON } from './money.ts';
+import type { ImportSource } from './imports.ts';
+import { amountSize, isoDate, moneyInput } from './inputs.ts';
+import { CURRENCIES, type Currency, type Money, type MoneyJSON } from './money.ts';
 
 /**
  * - `income` and `expense` are money coming in and going out. Amounts are signed: income is
@@ -23,14 +24,24 @@ interface TransactionFields {
   categoryId: string | null;
   /** What the bank or the person called it, such as "Padaria Pão Quente". May be empty. */
   description: string;
+  /** The import that brought it in, or null when it was typed by hand. */
+  importedFrom: ImportOrigin | null;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Where an imported transaction came from. */
+export interface ImportOrigin {
+  format: ImportSource;
+  /** The bank file's name, or the Pluggy account's. */
+  fileName: string;
 }
 
 /** Income, an expense or an opening balance: a transaction that changes on its own. */
 export interface SingleTransaction extends TransactionFields {
   kind: Exclude<TransactionKind, 'transfer'>;
   transferId: null;
+  otherAccountId: null;
 }
 
 /** One leg of a transfer. It has no category, and changes only with its transfer. */
@@ -38,6 +49,8 @@ export interface TransferLeg extends TransactionFields {
   kind: 'transfer';
   /** The transfer, shared by both legs. */
   transferId: string;
+  /** The account on the other side, which has the other leg. */
+  otherAccountId: string;
 }
 
 /** A transaction as the API returns it. */
@@ -123,17 +136,48 @@ export const updateTransactionInput = z
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 200;
 
-/**
- * Filters for the transaction list, read from the query string. `from` and `to` include
- * their days. Pages go newest first; `cursor` is the previous page's `nextCursor`.
- */
+/** What the transaction list can be narrowed to, read from the query string. */
+const transactionFilterFields = {
+  /** Part of the description, ignoring case and accents. */
+  search: z.string().trim().max(200).optional(),
+  accountId: id.optional(),
+  categoryId: id.optional(),
+  /** Only income and expenses still without a category. */
+  uncategorized: z.literal('true').optional(),
+  kind: z.enum(TRANSACTION_KINDS).optional(),
+  /** Both include their days. */
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  /** Both include their amounts, which are compared without the sign. */
+  minAmount: amountSize.optional(),
+  maxAmount: amountSize.optional(),
+  /**
+   * `once` lists a transfer by one of its legs: the one of `accountId`, or else the one leaving
+   * its account.
+   */
+  transfers: z.literal('once').optional(),
+};
+
+type FilterValues = z.output<z.ZodObject<typeof transactionFilterFields>>;
+
+/** Refuses filters that contradict each other, which would silently list nothing. */
+function checkFilters(filters: FilterValues, ctx: z.RefinementCtx) {
+  const refuse = (field: string, message: string) =>
+    ctx.addIssue({ code: 'custom', path: [field], message });
+  const { from, to, minAmount, maxAmount } = filters;
+  if (from && to && from > to) refuse('to', 'Expected a day on or after "from"');
+  if (minAmount !== undefined && maxAmount !== undefined && minAmount > maxAmount) {
+    refuse('maxAmount', 'Expected an amount no smaller than "minAmount"');
+  }
+  if (filters.categoryId && filters.uncategorized) {
+    refuse('uncategorized', 'Choose this or a category, not both');
+  }
+}
+
+/** Pages go newest first; `cursor` is the previous page's `nextCursor`. */
 export const listTransactionsQuery = z
   .strictObject({
-    accountId: id.optional(),
-    categoryId: id.optional(),
-    kind: z.enum(TRANSACTION_KINDS).optional(),
-    from: isoDate.optional(),
-    to: isoDate.optional(),
+    ...transactionFilterFields,
     limit: z.coerce
       .number<number | string>()
       .int()
@@ -142,15 +186,38 @@ export const listTransactionsQuery = z
       .default(DEFAULT_PAGE_SIZE),
     cursor: z.string().min(1).optional(),
   })
-  .refine((query) => !(query.from && query.to && query.from > query.to), {
-    path: ['to'],
-    message: 'Expected a day on or after "from"',
-  });
+  .superRefine(checkFilters);
+
+/** The same filters, for the summary of everything they match. */
+export const summarizeTransactionsQuery = z
+  .strictObject(transactionFilterFields)
+  .superRefine(checkFilters);
 
 /** One page of the transaction list. `nextCursor` is null on the last page. */
 export interface TransactionPage {
   items: Transaction[];
   nextCursor: string | null;
+}
+
+/** What the transactions that match some filters add up to. */
+export interface TransactionSummary {
+  count: number;
+  /** One entry for each currency that has a match. */
+  totals: {
+    currency: Currency;
+    income: MoneyJSON;
+    /** Negative, or zero, like the expenses it adds up. */
+    expenses: MoneyJSON;
+    /** The size of the transfers listed, without a sign. Neither income nor an expense. */
+    transfers: MoneyJSON;
+  }[];
+  /** About every transaction there is, whatever the filters. */
+  overall: {
+    /** The first and last days with a transaction, or null without any. */
+    firstDay: string | null;
+    lastDay: string | null;
+    uncategorizedExpenses: number;
+  };
 }
 
 /** Balances up to and including `date`, or of every transaction when it is left out. */
@@ -160,8 +227,10 @@ export const balancesQuery = z.strictObject({ date: isoDate.optional() });
 export type CreateTransactionInput = z.input<typeof createTransactionInput>;
 export type UpdateTransactionInput = z.input<typeof updateTransactionInput>;
 export type ListTransactionsQuery = z.input<typeof listTransactionsQuery>;
+export type SummarizeTransactionsQuery = z.input<typeof summarizeTransactionsQuery>;
 export type BalancesQuery = z.input<typeof balancesQuery>;
 /** The validated values, with the amount read into Money. */
 export type NewTransaction = z.output<typeof createTransactionInput>;
 export type TransactionChanges = z.output<typeof updateTransactionInput>;
-export type TransactionFilters = z.output<typeof listTransactionsQuery>;
+export type TransactionListing = z.output<typeof listTransactionsQuery>;
+export type TransactionFilters = z.output<typeof summarizeTransactionsQuery>;

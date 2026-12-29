@@ -27,6 +27,7 @@ export {
   updateCategoryInput,
 } from './categories.ts';
 export { addDays, countDays, listDays } from './days.ts';
+export { foldText } from './fold-text.ts';
 export { formatMoney, formatSignedAmount } from './format.ts';
 export {
   type CreateImportInput,
@@ -46,7 +47,7 @@ export {
   MAX_IMPORT_FILE_BYTES,
   type NewImport,
 } from './imports.ts';
-export { currencyCodes, isoDate, moneyInput } from './inputs.ts';
+export { amountSize, currencyCodes, isoDate, moneyInput } from './inputs.ts';
 export {
   CURRENCIES,
   type Currency,
@@ -111,19 +112,24 @@ export {
   type CreateTransactionInput,
   createTransactionInput,
   DEFAULT_PAGE_SIZE,
+  type ImportOrigin,
   type ListTransactionsQuery,
   listTransactionsQuery,
   MAX_PAGE_SIZE,
   type NewTransaction,
   type RuleIssue,
   type SingleTransaction,
+  type SummarizeTransactionsQuery,
+  summarizeTransactionsQuery,
   TRANSACTION_KINDS,
   type Transaction,
   type TransactionChanges,
   type TransactionDraft,
   type TransactionFilters,
   type TransactionKind,
+  type TransactionListing,
   type TransactionPage,
+  type TransactionSummary,
   type TransferLeg,
   transactionRuleIssues,
   type UpdateTransactionInput,

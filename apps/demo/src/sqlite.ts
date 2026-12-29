@@ -88,6 +88,19 @@ export class WasmDatabase {
     };
   }
 
+  /** Adds a function that queries can call, as node:sqlite's `function` does. */
+  function(
+    name: string,
+    { deterministic = false }: { deterministic?: boolean },
+    work: (...values: SqlValue[]) => SqlValue,
+  ): void {
+    // As in node:sqlite, the function takes as many values as it names.
+    const options = { deterministic, arity: work.length };
+    this.#translate(() =>
+      this.#db.createFunction(name, (_context, ...values) => work(...values), options),
+    );
+  }
+
   close(): void {
     this.#db.close();
   }

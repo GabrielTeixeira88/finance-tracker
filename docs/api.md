@@ -157,6 +157,8 @@ A transaction is money coming into or going out of one account.
   "categoryId": "01a25140-2b6e-7d1c-9f3a-0c5e8b7d4a21",
   "description": "Padaria",
   "transferId": null,
+  "otherAccountId": null,
+  "importedFrom": null,
   "createdAt": "2026-12-07T16:20:11.402Z",
   "updatedAt": "2026-12-07T16:20:11.402Z"
 }
@@ -177,18 +179,23 @@ A transaction is money coming into or going out of one account.
 - `date` is a calendar day, `YYYY-MM-DD`, between 1900 and 2999.
 - `categoryId` is optional; when set, the category must have the transaction's kind.
 - `description` is up to 200 characters, trimmed, and may be empty.
+- `otherAccountId`, on a transfer's leg, is the account on the other side; it is `null` on every
+  other kind.
+- `importedFrom` says which import brought the transaction in, `{ "format": "ofx", "fileName":
+  "extrato.ofx" }`, or is `null` when it was typed by hand.
 - New transactions cannot use an archived account or category. Existing ones keep theirs, so
   old history stays editable.
 - After a change, the whole transaction is checked again. Turning an expense into income
   means sending the new `kind`, a positive `amount` and a matching `categoryId` (or `null`).
 
-| Method   | Path                    | Body                                                           | Answer                                           |
-| -------- | ----------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
-| `GET`    | `/api/transactions`     |                                                                | A page of transactions, newest first; see below  |
-| `POST`   | `/api/transactions`     | `{ accountId, kind, date, amount, categoryId?, description? }` | `201` with the new transaction; not a `transfer` |
-| `GET`    | `/api/transactions/:id` |                                                                | The transaction                                  |
-| `PATCH`  | `/api/transactions/:id` | Any of the fields above; `kind` only as `income` or `expense`  | The updated transaction                          |
-| `DELETE` | `/api/transactions/:id` |                                                                | `204`, no body                                   |
+| Method   | Path                        | Body                                                           | Answer                                           |
+| -------- | --------------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
+| `GET`    | `/api/transactions`         |                                                                | A page of transactions, newest first; see below  |
+| `GET`    | `/api/transactions/summary` |                                                                | What a list adds up to; see below                |
+| `POST`   | `/api/transactions`         | `{ accountId, kind, date, amount, categoryId?, description? }` | `201` with the new transaction; not a `transfer` |
+| `GET`    | `/api/transactions/:id`     |                                                                | The transaction                                  |
+| `PATCH`  | `/api/transactions/:id`     | Any of the fields above; `kind` only as `income` or `expense`  | The updated transaction                          |
+| `DELETE` | `/api/transactions/:id`     |                                                                | `204`, no body                                   |
 
 ### Listing
 
@@ -208,14 +215,43 @@ To get the next page, send `nextCursor` back as `cursor` with the same filters. 
 on the last page. Each page starts after the previous page's last transaction, so adding or
 deleting transactions between requests never repeats one, or skips one that is still there.
 
-| Parameter    | Meaning                                                   |
-| ------------ | --------------------------------------------------------- |
-| `accountId`  | Only this account                                         |
-| `categoryId` | Only this category                                        |
-| `kind`       | Only `income`, `expense`, `opening_balance` or `transfer` |
-| `from`, `to` | Only these days, `YYYY-MM-DD`, both included              |
-| `limit`      | Page size, 1 to 200; 50 when left out                     |
-| `cursor`     | The previous page's `nextCursor`                          |
+| Parameter                | Meaning                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `search`                 | Only descriptions with this text, ignoring case and accents                  |
+| `accountId`              | Only this account                                                            |
+| `categoryId`             | Only this category                                                           |
+| `uncategorized=true`     | Only income and expenses without a category                                  |
+| `kind`                   | Only `income`, `expense`, `opening_balance` or `transfer`                    |
+| `from`, `to`             | Only these days, `YYYY-MM-DD`, both included                                 |
+| `minAmount`, `maxAmount` | Only amounts of this size, such as `42.50`, both included; signs don't count |
+| `transfers=once`         | Each transfer once: `accountId`'s own leg, or else the one leaving           |
+| `limit`                  | Page size, 1 to 200; 50 when left out                                        |
+| `cursor`                 | The previous page's `nextCursor`                                             |
+
+### Summary
+
+`GET /api/transactions/summary` takes the list's filters, without `limit` and `cursor`, and
+answers what every match adds up to:
+
+```json
+{
+  "count": 66,
+  "totals": [
+    {
+      "currency": "BRL",
+      "income": { "amount": "6862.73", "currency": "BRL" },
+      "expenses": { "amount": "-4971.65", "currency": "BRL" },
+      "transfers": { "amount": "2300.00", "currency": "BRL" }
+    }
+  ],
+  "overall": { "firstDay": "2026-07-01", "lastDay": "2026-12-29", "uncategorizedExpenses": 3 }
+}
+```
+
+- `count` includes opening balances, which none of the totals do.
+- `transfers` adds up the size of the legs listed. Send `transfers=once`, or both legs of a
+  transfer count.
+- `overall` is about every transaction, whatever the filters. Its days are `null` without any.
 
 ## Transfers
 

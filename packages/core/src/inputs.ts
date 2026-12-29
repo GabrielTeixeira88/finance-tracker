@@ -20,6 +20,23 @@ export const moneyInput = z
   });
 
 /**
+ * How large an amount is, such as "42.50", whatever its currency or sign, read into exact
+ * micro-units.
+ */
+export const amountSize = z.string().transform((value, ctx) => {
+  try {
+    // Every currency has the same micro-units, so any of them reads the digits.
+    const { micros } = Money.parse(value, 'BRL');
+    if (micros >= 0n) return micros;
+    ctx.addIssue({ code: 'custom', message: 'Expected an amount without a sign' });
+  } catch (error) {
+    if (!(error instanceof MoneyError)) throw error;
+    ctx.addIssue({ code: 'custom', message: error.message });
+  }
+  return z.NEVER;
+});
+
+/**
  * A calendar day such as "2026-12-07", with no time or time zone. Impossible dates such as
  * "2026-02-30" are refused, and so are years outside 1900–2999, which are usually typos.
  */

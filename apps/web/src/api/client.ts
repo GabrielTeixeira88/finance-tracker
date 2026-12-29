@@ -29,9 +29,11 @@ import type {
   PluggyConnectionDetails,
   PluggyStatus,
   SpendingQuery,
+  SummarizeTransactionsQuery,
   SyncPreviewInput,
   Transaction,
   TransactionPage,
+  TransactionSummary,
   Transfer,
   UpdateTransactionInput,
   UpdateTransferInput,
@@ -140,6 +142,9 @@ export function createApi(send: Send = browserFetch) {
       /** One page, newest first. Pass the previous page's `nextCursor` as `cursor` for the next. */
       list: (query: ListTransactionsQuery = {}) =>
         request<TransactionPage>('GET', withQuery('/transactions', query)),
+      /** What every transaction that matches adds up to, however many pages it takes to list. */
+      summary: (query: SummarizeTransactionsQuery = {}) =>
+        request<TransactionSummary>('GET', withQuery('/transactions/summary', query)),
       get: (transactionId: string) =>
         request<Transaction>('GET', `/transactions/${id(transactionId)}`),
       create: (input: CreateTransactionInput) =>

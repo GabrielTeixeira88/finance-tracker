@@ -2,13 +2,16 @@ import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import {
   type AccountBalance,
   type Currency,
+  foldText,
   Money,
   type NewTransaction,
   type Transaction,
   type TransactionChanges,
   type TransactionFilters,
   type TransactionKind,
+  type TransactionListing,
   type TransactionPage,
+  type TransactionSummary,
   type TransferLeg,
   transactionRuleIssues,
 } from '@finance-tracker/core';
@@ -29,11 +32,26 @@ interface TransactionRow {
   transfer_id: string | null;
   created_at: string;
   updated_at: string;
+  import_format: string | null;
+  import_file_name: string | null;
+  other_account_id: string | null;
 }
 
+/** The columns a transaction is saved with, whatever brought it in. */
 const COLUMNS =
   'id, account_id, currency, kind, date, amount_micros, category_id, description, transfer_id, ' +
   'created_at, updated_at';
+
+/** Reads transactions, as `t`, with what the API answers from other rows. */
+const SELECT = `
+  SELECT ${COLUMNS.split(', ')
+    .map((column) => `t.${column}`)
+    .join(', ')},
+         import.format AS import_format, import.file_name AS import_file_name,
+         other.account_id AS other_account_id
+  FROM "transaction" AS t
+  LEFT JOIN import ON import.id = t.import_id
+  LEFT JOIN "transaction" AS other ON other.transfer_id = t.transfer_id AND other.id <> t.id`;
 
 /** The fields a client can set, as the rules and the database check them. */
 interface Fields {
@@ -65,15 +83,18 @@ function toTransaction(row: TransactionRow): Transaction {
     ...fields,
     amount: fields.amount.toJSON(),
     transferId: row.transfer_id,
+    otherAccountId: row.other_account_id,
+    importedFrom: row.import_format && {
+      format: row.import_format,
+      fileName: row.import_file_name,
+    },
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   } as Transaction;
 }
 
 function readRow(db: DatabaseSync, id: string): TransactionRow {
-  const row = db.prepare(`SELECT ${COLUMNS} FROM "transaction" WHERE id = ?`).get(id) as
-    | TransactionRow
-    | undefined;
+  const row = db.prepare(`${SELECT} WHERE t.id = ?`).get(id) as TransactionRow | undefined;
   if (!row) throw notFound('Transaction');
   return row;
 }
@@ -173,32 +194,48 @@ function decodeCursor(cursor: string): { date: string; id: string } {
   return { date, id };
 }
 
-/**
- * Newest first. Transactions on the same day keep the order they were created in, since ids
- * sort that way (see db/ids.ts). Each page starts after the previous page's last transaction
- * (keyset pagination), so adding or deleting transactions never repeats or skips one.
- */
-export function listTransactions(db: DatabaseSync, filters: TransactionFilters): TransactionPage {
-  const conditions: string[] = [];
+/** The conditions a transaction must meet to match `filters`, and the values they compare with. */
+function matching(filters: TransactionFilters) {
+  const conditions = ['TRUE'];
   const params: SQLInputValue[] = [];
   const where = (condition: string, ...values: SQLInputValue[]) => {
     conditions.push(condition);
     params.push(...values);
   };
-  if (filters.accountId) where('account_id = ?', filters.accountId);
-  if (filters.categoryId) where('category_id = ?', filters.categoryId);
-  if (filters.kind) where('kind = ?', filters.kind);
-  if (filters.from) where('date >= ?', filters.from);
-  if (filters.to) where('date <= ?', filters.to);
+  if (filters.search) where('instr(fold_text(t.description), ?) > 0', foldText(filters.search));
+  if (filters.accountId) where('t.account_id = ?', filters.accountId);
+  if (filters.categoryId) where('t.category_id = ?', filters.categoryId);
+  if (filters.uncategorized) where("t.category_id IS NULL AND t.kind IN ('income', 'expense')");
+  if (filters.kind) where('t.kind = ?', filters.kind);
+  if (filters.from) where('t.date >= ?', filters.from);
+  if (filters.to) where('t.date <= ?', filters.to);
+  if (filters.minAmount !== undefined) where('ABS(t.amount_micros) >= ?', filters.minAmount);
+  if (filters.maxAmount !== undefined) where('ABS(t.amount_micros) <= ?', filters.maxAmount);
+  // An account is on one side of a transfer, so with one its own leg is the only match already.
+  if (filters.transfers === 'once' && !filters.accountId) {
+    where("(t.kind <> 'transfer' OR t.amount_micros < 0)");
+  }
+  return { conditions, params };
+}
+
+/**
+ * Newest first. Transactions on the same day keep the order they were created in, since ids
+ * sort that way (see db/ids.ts). Each page starts after the previous page's last transaction
+ * (keyset pagination), so adding or deleting transactions never repeats or skips one.
+ */
+export function listTransactions(db: DatabaseSync, filters: TransactionListing): TransactionPage {
+  const { conditions, params } = matching(filters);
   if (filters.cursor) {
     const after = decodeCursor(filters.cursor);
-    where('(date, id) < (?, ?)', after.date, after.id);
+    conditions.push('(t.date, t.id) < (?, ?)');
+    params.push(after.date, after.id);
   }
-  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
   // One extra row tells whether there is another page.
   const rows = db
     .prepare(
-      `SELECT ${COLUMNS} FROM "transaction" ${whereClause} ORDER BY date DESC, id DESC LIMIT ?`,
+      `${SELECT}
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY t.date DESC, t.id DESC LIMIT ?`,
     )
     .all(...params, filters.limit + 1) as unknown as TransactionRow[];
   const items = rows.slice(0, filters.limit);
@@ -206,6 +243,54 @@ export function listTransactions(db: DatabaseSync, filters: TransactionFilters):
   return {
     items: items.map(toTransaction),
     nextCursor: rows.length > filters.limit && last ? encodeCursor(last) : null,
+  };
+}
+
+/** What the transactions matching `filters` add up to, and how much there is in all. */
+export function summarizeTransactions(
+  db: DatabaseSync,
+  filters: TransactionFilters,
+): TransactionSummary {
+  const { conditions, params } = matching(filters);
+  const rows = db
+    .prepare(
+      `SELECT t.currency, COUNT(*) AS count,
+              SUM(CASE WHEN t.kind = 'income' THEN t.amount_micros ELSE 0 END) AS income,
+              SUM(CASE WHEN t.kind = 'expense' THEN t.amount_micros ELSE 0 END) AS expenses,
+              SUM(CASE WHEN t.kind = 'transfer' THEN ABS(t.amount_micros) ELSE 0 END) AS transfers
+       FROM "transaction" AS t
+       WHERE ${conditions.join(' AND ')}
+       GROUP BY t.currency
+       ORDER BY t.currency`,
+    )
+    .all(...params) as unknown as {
+    currency: Currency;
+    count: bigint;
+    income: bigint;
+    expenses: bigint;
+    transfers: bigint;
+  }[];
+  const overall = db
+    .prepare(
+      `SELECT MIN(date) AS first, MAX(date) AS last,
+              COUNT(*) FILTER (WHERE kind = 'expense' AND category_id IS NULL) AS uncategorized
+       FROM "transaction"`,
+    )
+    .get() as { first: string | null; last: string | null; uncategorized: bigint };
+
+  return {
+    count: rows.reduce((count, row) => count + Number(row.count), 0),
+    totals: rows.map(({ currency, income, expenses, transfers }) => ({
+      currency,
+      income: Money.fromMicros(income, currency).toJSON(),
+      expenses: Money.fromMicros(expenses, currency).toJSON(),
+      transfers: Money.fromMicros(transfers, currency).toJSON(),
+    })),
+    overall: {
+      firstDay: overall.first,
+      lastDay: overall.last,
+      uncategorizedExpenses: Number(overall.uncategorized),
+    },
   };
 }
 
@@ -395,7 +480,7 @@ export function insertTransferLeg(
 /** A transfer's legs, in the order they were created; none when there is no such transfer. */
 export function readTransferLegs(db: DatabaseSync, transferId: string): TransferLeg[] {
   const rows = db
-    .prepare(`SELECT ${COLUMNS} FROM "transaction" WHERE transfer_id = ? ORDER BY id`)
+    .prepare(`${SELECT} WHERE t.transfer_id = ? ORDER BY t.id`)
     .all(transferId) as unknown as TransactionRow[];
   return rows.map(toTransaction) as TransferLeg[];
 }
