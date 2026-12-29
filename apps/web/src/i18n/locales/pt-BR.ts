@@ -167,6 +167,22 @@ export const ptBR = {
         pluggy: 'Veio do banco: {{name}}',
       },
     },
+    selection: {
+      label: 'Seleção',
+      count_one: '{{count}} selecionado',
+      count_other: '{{count}} selecionados',
+      select: 'Selecionar {{name}}',
+      clear: 'Limpar seleção',
+      chooseCategory: 'Categoria dos selecionados',
+      // Why the category button leaves some out, or cannot be pressed.
+      skipped: 'categoria só vale para despesas e receitas',
+      mixedKinds: 'para categorizar, escolha só despesas ou só receitas',
+      deleteTitle_one: 'Excluir {{count}} lançamento',
+      deleteTitle_other: 'Excluir {{count}} lançamentos',
+      deleteConfirm: 'Excluir todos os selecionados? Não dá para desfazer.',
+      deleteTransfersConfirm:
+        'Excluir todos os selecionados? As transferências saem das duas contas. Não dá para desfazer.',
+    },
     kinds: {
       income: 'Receita',
       expense: 'Despesa',

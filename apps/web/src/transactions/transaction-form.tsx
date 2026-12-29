@@ -5,6 +5,7 @@ import {
   Money,
   parseAmount,
   type SingleTransaction,
+  type Transaction,
   type Transfer,
 } from '@finance-tracker/core';
 import { ArrowLeftRight, Trash2 } from 'lucide-react';
@@ -49,10 +50,11 @@ const focusFirst = (field: HTMLInputElement | null) => field?.setAttribute('auto
 
 interface TransactionFormProps {
   /**
-   * The transaction or transfer to edit; leave both out to add a new one, which may be either.
-   * A transfer stays a transfer, and a transaction can't become one.
+   * The transaction to edit, or a leg of the transfer to edit; leave it out to add a new one,
+   * which may be either. A transfer stays a transfer, and a transaction can't become one.
    */
-  transaction?: SingleTransaction;
+  listed?: Transaction;
+  /** The whole transfer, when `listed` is one of its legs. */
   transfer?: Transfer;
   /** Every account and category, archived ones included. Only active ones are offered. */
   accounts: Account[];
@@ -61,7 +63,7 @@ interface TransactionFormProps {
 }
 
 export function TransactionForm({
-  transaction,
+  listed,
   transfer,
   accounts,
   categories,
@@ -69,6 +71,7 @@ export function TransactionForm({
 }: TransactionFormProps) {
   const { t, i18n } = useTranslation();
   const id = useId();
+  const transaction = listed?.kind === 'transfer' ? undefined : listed;
   const editing = transaction ?? transfer;
   // Active accounts, plus those the transaction or transfer has if they were archived since.
   const ownAccounts = [transaction?.accountId, transfer?.fromAccountId, transfer?.toAccountId];
@@ -295,10 +298,14 @@ export function TransactionForm({
             {formError}
           </p>
         )}
-        {deleting && editing && (
+        {deleting && listed && (
           <DeleteConfirmation
-            id={editing.id}
-            isTransfer={transfer !== undefined}
+            ids={[listed.id]}
+            question={
+              transfer
+                ? t('transactions.form.deleteTransferConfirm')
+                : t('transactions.form.deleteConfirm')
+            }
             onCancel={keep}
             onDeleted={onDone}
           />

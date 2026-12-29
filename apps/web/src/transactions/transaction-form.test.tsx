@@ -48,7 +48,7 @@ describe('TransactionForm', () => {
 
     // Intl puts a no-break space after R$, which "." stands for.
     expect(
-      await screen.findByRole('row', { name: /^Feira do mês .*Mercado.* -R\$.1\.042,50/ }),
+      await screen.findByRole('row', { name: /Feira do mês .*Mercado.* -R\$.1\.042,50/ }),
     ).toBeDefined();
     expect(screen.queryByRole('dialog')).toBeNull();
     const { items } = await api.transactions.list();

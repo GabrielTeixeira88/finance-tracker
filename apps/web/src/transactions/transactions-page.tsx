@@ -27,18 +27,22 @@ import {
 } from './filters.ts';
 import { ListToolbar } from './list-toolbar.tsx';
 import { useTransactionSummary, useTransactions, useTransfer } from './queries.ts';
+import { SelectionBar } from './selection-bar.tsx';
 import { TransactionForm } from './transaction-form.tsx';
 import { TransactionTable } from './transaction-table.tsx';
 
 /** How many transactions load at a time: more than most months have. */
 const PAGE_SIZE = 100;
 
+/** No transactions chosen. */
+const NOTHING: ReadonlySet<string> = new Set();
+
 /** Movimentações: every transaction, a month at a time unless asked otherwise. */
 export function TransactionsPage() {
   const { t } = useTranslation();
   // 'new' while adding a transaction, the transaction while editing one, null when closed.
   const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
-  const [deleting, setDeleting] = useState<Transaction | null>(null);
+  const [deleting, setDeleting] = useState<Transaction[] | null>(null);
 
   return (
     <>
@@ -77,25 +81,45 @@ export function TransactionsPage() {
           onDone={() => setEditing(null)}
         />
       </SidePanel>
-      <Dialog
-        open={deleting !== null}
-        onClose={() => setDeleting(null)}
-        title={
-          deleting?.kind === 'transfer'
-            ? t('transactions.form.deleteTransferTitle')
-            : t('transactions.form.deleteTitle')
-        }
-      >
-        {deleting && (
-          <DeleteConfirmation
-            id={deleting.kind === 'transfer' ? deleting.transferId : deleting.id}
-            isTransfer={deleting.kind === 'transfer'}
-            onCancel={() => setDeleting(null)}
-            onDeleted={() => setDeleting(null)}
-          />
-        )}
-      </Dialog>
+      <DeleteDialog transactions={deleting} onClose={() => setDeleting(null)} />
     </>
+  );
+}
+
+interface DeleteDialogProps {
+  /** What to delete, or null while there is nothing to ask. */
+  transactions: Transaction[] | null;
+  onClose: () => void;
+}
+
+/** Asks before deleting what was pressed in a row's menu, or everything chosen in the list. */
+function DeleteDialog({ transactions, onClose }: DeleteDialogProps) {
+  const { t } = useTranslation();
+  const count = transactions?.length ?? 0;
+  const transfers = transactions?.some(({ kind }) => kind === 'transfer') ?? false;
+  const [title, question] =
+    count > 1
+      ? [
+          t('transactions.selection.deleteTitle', { count }),
+          transfers
+            ? t('transactions.selection.deleteTransfersConfirm')
+            : t('transactions.selection.deleteConfirm'),
+        ]
+      : transfers
+        ? [t('transactions.form.deleteTransferTitle'), t('transactions.form.deleteTransferConfirm')]
+        : [t('transactions.form.deleteTitle'), t('transactions.form.deleteConfirm')];
+
+  return (
+    <Dialog open={transactions !== null} onClose={onClose} title={title}>
+      {transactions && (
+        <DeleteConfirmation
+          ids={transactions.map(({ id }) => id)}
+          question={question}
+          onCancel={onClose}
+          onDeleted={onClose}
+        />
+      )}
+    </Dialog>
   );
 }
 
@@ -137,7 +161,7 @@ function FormWithChoices({ transaction, onDone }: FormWithChoicesProps) {
   }
   return (
     <TransactionForm
-      transaction={transaction?.kind === 'transfer' ? undefined : transaction}
+      listed={transaction}
       transfer={transferId ? transfer.data : undefined}
       accounts={accounts.data}
       categories={categories.data}
@@ -148,7 +172,8 @@ function FormWithChoices({ transaction, onDone }: FormWithChoicesProps) {
 
 interface RowHandlers {
   onEdit: (transaction: Transaction) => void;
-  onDelete: (transaction: Transaction) => void;
+  /** Asks before deleting them. */
+  onDelete: (transactions: Transaction[]) => void;
 }
 
 /** Loads the accounts and categories that the filters and each row's names come from. */
@@ -179,13 +204,30 @@ interface FilteredTransactionsProps extends RowHandlers {
 }
 
 /** The filters, kept in the page address so a filtered list can be bookmarked, and the list. */
-function FilteredTransactions({ accounts, categories, ...handlers }: FilteredTransactionsProps) {
+function FilteredTransactions({
+  accounts,
+  categories,
+  onEdit,
+  onDelete,
+}: FilteredTransactionsProps) {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const filters = readFilters(params, accounts, categories);
   const query = toQuery(filters, localToday());
   const summary = useTransactionSummary(query);
   const transactions = useTransactions({ ...query, limit: PAGE_SIZE });
+  // What was chosen in the list belongs to these filters: others start with nothing chosen.
+  const view = filterParams(filters).toString();
+  const [selection, setSelection] = useState({ view, ids: NOTHING });
+  const chosen = selection.view === view ? selection.ids : NOTHING;
+  const select = (listed: Transaction[], add: boolean) => {
+    const ids = new Set(chosen);
+    for (const { id } of listed) {
+      if (add) ids.add(id);
+      else ids.delete(id);
+    }
+    setSelection({ view, ids });
+  };
   const setFilters: FiltersChange = (next, options) => setParams(filterParams(next), options);
 
   if (!summary.data || !transactions.data) {
@@ -212,6 +254,8 @@ function FilteredTransactions({ accounts, categories, ...handlers }: FilteredTra
   }
 
   const items = transactions.data.pages.flatMap((page) => page.items);
+  // One that was deleted since is no longer listed.
+  const selected = items.filter(({ id }) => chosen.has(id));
   // Another filter's figures and list stay until the new ones load, dimmed.
   const stale = summary.isPlaceholderData || transactions.isPlaceholderData;
 
@@ -233,7 +277,10 @@ function FilteredTransactions({ accounts, categories, ...handlers }: FilteredTra
             hasMore={transactions.hasNextPage}
             accounts={accounts}
             categories={categories}
-            {...handlers}
+            selected={chosen}
+            onSelect={select}
+            onEdit={onEdit}
+            onDelete={(transaction) => onDelete([transaction])}
           />
         )}
       </div>
@@ -251,6 +298,14 @@ function FilteredTransactions({ accounts, categories, ...handlers }: FilteredTra
             {transactions.isFetchingNextPage ? t('common.loading') : t('transactions.loadMore')}
           </Button>
         </div>
+      )}
+      {selected.length > 0 && (
+        <SelectionBar
+          selected={selected}
+          categories={categories}
+          onDelete={() => onDelete(selected)}
+          onClear={() => setSelection({ view, ids: NOTHING })}
+        />
       )}
     </>
   );

@@ -5,6 +5,7 @@ import {
   foldText,
   Money,
   type NewTransaction,
+  type SelectionResult,
   type Transaction,
   type TransactionChanges,
   type TransactionFilters,
@@ -449,6 +450,42 @@ export function deleteTransaction(db: DatabaseSync, id: string): void {
   atomically(db, () => {
     readChangeableRow(db, id);
     db.prepare('DELETE FROM "transaction" WHERE id = ?').run(id);
+  });
+}
+
+/**
+ * Gives every listed transaction the same category, or none with null, all of them or, when one
+ * cannot have it, none.
+ */
+export function categorizeTransactions(
+  db: DatabaseSync,
+  ids: string[],
+  categoryId: string | null,
+  now = new Date(),
+): SelectionResult {
+  return atomically(db, () => {
+    for (const id of ids) changeTransaction(db, id, { categoryId }, now);
+    return { count: ids.length };
+  });
+}
+
+/**
+ * Deletes every listed transaction, and the whole transfer for a transfer's leg. One that is
+ * already gone, say deleted in another tab, is as asked, so it is only left out of the count.
+ */
+export function deleteTransactions(db: DatabaseSync, ids: string[]): SelectionResult {
+  return atomically(db, () => {
+    const read = db.prepare('SELECT transfer_id FROM "transaction" WHERE id = ?');
+    const remove = db.prepare('DELETE FROM "transaction" WHERE id = ?');
+    let count = 0;
+    for (const id of ids) {
+      const row = read.get(id) as { transfer_id: string | null } | undefined;
+      if (!row) continue;
+      if (row.transfer_id === null) remove.run(id);
+      else deleteTransferLegs(db, row.transfer_id);
+      count += 1;
+    }
+    return { count };
   });
 }
 

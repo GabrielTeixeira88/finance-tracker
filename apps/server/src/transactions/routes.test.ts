@@ -269,6 +269,84 @@ describe('DELETE /api/transactions/:id', () => {
   });
 });
 
+/** Two expenses, an income and a transfer. */
+async function setupSeveral() {
+  const context = await setup();
+  const { post, expense, nubank, wallet, salary } = context;
+  const first = await post<Transaction>('/transactions', expense);
+  const second = await post<Transaction>('/transactions', { ...expense, categoryId: null });
+  const income = await post<Transaction>('/transactions', {
+    ...expense,
+    kind: 'income',
+    amount: brl('5000'),
+    categoryId: salary.id,
+  });
+  await post('/transfers', {
+    fromAccountId: nubank.id,
+    toAccountId: wallet.id,
+    date: '2026-12-08',
+    amount: brl('200'),
+  });
+  const list = async () => (await context.call<TransactionPage>('GET', '/transactions')).body.items;
+  const [leg] = (await list()).filter((item) => item.kind === 'transfer');
+  return { ...context, first, second, income, legId: leg?.id ?? '', list };
+}
+
+describe('POST /api/transactions/categorize', () => {
+  it('gives several transactions the same category, or takes it away', async () => {
+    const { call, post, first, second, list } = await setupSeveral();
+    const categoriesOf = async (wanted: string[]) =>
+      (await list()).filter((item) => wanted.includes(item.id)).map((item) => item.categoryId);
+    const fun = await post<Category>('/categories', { name: 'Lazer', kind: 'expense' });
+    const ids = [first.id, second.id];
+
+    const given = await call('POST', '/transactions/categorize', { ids, categoryId: fun.id });
+    expect(given).toEqual({ status: 200, body: { count: 2 } });
+    expect(await categoriesOf(ids)).toEqual([fun.id, fun.id]);
+
+    await call('POST', '/transactions/categorize', { ids, categoryId: null });
+    expect(await categoriesOf(ids)).toEqual([null, null]);
+  });
+
+  it('changes nothing when one of them cannot have the category', async () => {
+    const { call, first, second, income, legId, groceries, list } = await setupSeveral();
+    const before = await list();
+    const attempt = async (id: string) => {
+      const body = { ids: [second.id, first.id, id], categoryId: groceries.id };
+      const response = await call('POST', '/transactions/categorize', body);
+      return [response.status, errorCode(response)];
+    };
+
+    expect(await attempt(income.id)).toEqual([422, 'category_kind_mismatch']);
+    expect(await attempt(legId)).toEqual([409, 'part_of_transfer']);
+    expect(await attempt('gone')).toEqual([404, 'not_found']);
+    expect(await list()).toEqual(before);
+  });
+
+  it('refuses an empty selection, and one that repeats a transaction', async () => {
+    const { call, first } = await setupSeveral();
+
+    for (const ids of [[], [first.id, first.id]]) {
+      const response = await call('POST', '/transactions/categorize', { ids, categoryId: null });
+      expect([response.status, issuePaths(response)]).toEqual([400, ['ids']]);
+    }
+  });
+});
+
+describe('POST /api/transactions/delete', () => {
+  it('deletes several transactions, and a transfer from both accounts', async () => {
+    const { call, first, second, income, legId, list } = await setupSeveral();
+
+    // One was deleted in another tab.
+    await call('DELETE', `/transactions/${second.id}`);
+    const body = { ids: [first.id, second.id, legId] };
+    const deleted = await call('POST', '/transactions/delete', body);
+
+    expect(deleted).toEqual({ status: 200, body: { count: 2 } });
+    expect((await list()).map((item) => item.id)).toEqual([income.id]);
+  });
+});
+
 describe('GET /api/transactions', () => {
   async function setupList() {
     const context = await setup();

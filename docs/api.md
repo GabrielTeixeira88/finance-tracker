@@ -188,14 +188,16 @@ A transaction is money coming into or going out of one account.
 - After a change, the whole transaction is checked again. Turning an expense into income
   means sending the new `kind`, a positive `amount` and a matching `categoryId` (or `null`).
 
-| Method   | Path                        | Body                                                           | Answer                                           |
-| -------- | --------------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
-| `GET`    | `/api/transactions`         |                                                                | A page of transactions, newest first; see below  |
-| `GET`    | `/api/transactions/summary` |                                                                | What a list adds up to; see below                |
-| `POST`   | `/api/transactions`         | `{ accountId, kind, date, amount, categoryId?, description? }` | `201` with the new transaction; not a `transfer` |
-| `GET`    | `/api/transactions/:id`     |                                                                | The transaction                                  |
-| `PATCH`  | `/api/transactions/:id`     | Any of the fields above; `kind` only as `income` or `expense`  | The updated transaction                          |
-| `DELETE` | `/api/transactions/:id`     |                                                                | `204`, no body                                   |
+| Method   | Path                           | Body                                                           | Answer                                           |
+| -------- | ------------------------------ | -------------------------------------------------------------- | ------------------------------------------------ |
+| `GET`    | `/api/transactions`            |                                                                | A page of transactions, newest first; see below  |
+| `GET`    | `/api/transactions/summary`    |                                                                | What a list adds up to; see below                |
+| `POST`   | `/api/transactions`            | `{ accountId, kind, date, amount, categoryId?, description? }` | `201` with the new transaction; not a `transfer` |
+| `GET`    | `/api/transactions/:id`        |                                                                | The transaction                                  |
+| `PATCH`  | `/api/transactions/:id`        | Any of the fields above; `kind` only as `income` or `expense`  | The updated transaction                          |
+| `DELETE` | `/api/transactions/:id`        |                                                                | `204`, no body                                   |
+| `POST`   | `/api/transactions/categorize` | `{ ids, categoryId }`                                          | How many changed; see below                      |
+| `POST`   | `/api/transactions/delete`     | `{ ids }`                                                      | How many were deleted; see below                 |
 
 ### Listing
 
@@ -252,6 +254,16 @@ answers what every match adds up to:
 - `transfers` adds up the size of the legs listed. Send `transfers=once`, or both legs of a
   transfer count.
 - `overall` is about every transaction, whatever the filters. Its days are `null` without any.
+
+### Several at once
+
+Both requests take up to 1,000 different transaction `ids` and answer `{ "count": 3 }`.
+
+- `POST /api/transactions/categorize` gives them all the same category, or none with `null`.
+  When one of them cannot have it, such as income with an expense category or a transfer,
+  nothing changes and the answer is that one's error.
+- `POST /api/transactions/delete` deletes them together. A transfer's leg deletes the whole
+  transfer. Ids that no longer exist are only left out of `count`.
 
 ## Transfers
 

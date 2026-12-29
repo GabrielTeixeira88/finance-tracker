@@ -133,6 +133,28 @@ export const updateTransactionInput = z
     message: 'Provide at least one field to change',
   });
 
+/** The most transactions one request changes or deletes. */
+export const MAX_SELECTED_TRANSACTIONS = 1000;
+
+const ids = z
+  .array(id)
+  .min(1)
+  .max(MAX_SELECTED_TRANSACTIONS)
+  .refine((values) => new Set(values).size === values.length, {
+    message: 'Expected each transaction at most once',
+  });
+
+/** Gives several transactions the same category, or takes theirs away with null. */
+export const categorizeTransactionsInput = z.strictObject({ ids, categoryId: id.nullable() });
+
+/** Deletes several transactions. A transfer goes as a whole, whichever leg is listed. */
+export const deleteTransactionsInput = z.strictObject({ ids });
+
+/** How many transactions a request about several of them changed or deleted. */
+export interface SelectionResult {
+  count: number;
+}
+
 export const DEFAULT_PAGE_SIZE = 50;
 export const MAX_PAGE_SIZE = 200;
 
@@ -226,6 +248,8 @@ export const balancesQuery = z.strictObject({ date: isoDate.optional() });
 /** What a client sends. */
 export type CreateTransactionInput = z.input<typeof createTransactionInput>;
 export type UpdateTransactionInput = z.input<typeof updateTransactionInput>;
+export type CategorizeTransactionsInput = z.input<typeof categorizeTransactionsInput>;
+export type DeleteTransactionsInput = z.input<typeof deleteTransactionsInput>;
 export type ListTransactionsQuery = z.input<typeof listTransactionsQuery>;
 export type SummarizeTransactionsQuery = z.input<typeof summarizeTransactionsQuery>;
 export type BalancesQuery = z.input<typeof balancesQuery>;
