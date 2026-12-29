@@ -13,6 +13,7 @@ export const en: Messages = {
     loading: 'Loading…',
     retry: 'Try again',
     cancel: 'Cancel',
+    close: 'Close',
     save: 'Save',
     edit: 'Edit',
     delete: 'Delete',
@@ -217,6 +218,13 @@ export const en: Messages = {
       // An archived account or category the transaction already uses.
       archived: '{{name}} (archived)',
       description: 'Description',
+      examples: {
+        expense: 'Such as: groceries',
+        income: 'Such as: December salary',
+        transfer: 'Such as: credit card bill',
+      },
+      transferNote:
+        'Paying a credit card bill or moving money to savings is a transfer: it is neither spending nor income.',
       create: 'Add',
       noAccounts: 'Every transaction belongs to an account. Create an account first.',
       goToAccounts: 'Go to Accounts',

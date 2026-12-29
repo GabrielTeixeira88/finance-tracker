@@ -118,6 +118,16 @@ describe('TransactionForm', () => {
     expect(form.getByLabelText('Conta').getAttribute('aria-invalid')).toBe('true');
   });
 
+  it('closes with its X, saving nothing', async () => {
+    const { api, form, user } = await openForm();
+
+    await user.type(form.getByLabelText('Valor (R$)'), '10');
+    await user.click(form.getByRole('button', { name: 'Fechar' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect((await api.transactions.list()).items).toEqual([]);
+  });
+
   it('asks for an account first when there is none', async () => {
     const { router, user } = await renderApp('/transactions');
 
