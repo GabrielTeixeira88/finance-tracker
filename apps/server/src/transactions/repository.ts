@@ -177,6 +177,8 @@ export interface Provenance {
   importId: string;
   /** The bank's own id, kept only on the transaction from the file's account. */
   externalId: string | null;
+  /** The rule that chose its category, if one did (decision 26). */
+  categoryRuleId?: string | null;
 }
 
 /**
@@ -367,8 +369,8 @@ function insertRow(
     () =>
       db
         .prepare(
-          `INSERT INTO "transaction" (${COLUMNS}, import_id, external_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO "transaction" (${COLUMNS}, import_id, external_id, category_rule_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           id,
@@ -384,6 +386,7 @@ function insertRow(
           timestamp,
           provenance?.importId ?? null,
           provenance?.externalId ?? null,
+          provenance?.categoryRuleId ?? null,
         ),
     conflict,
   );
@@ -397,9 +400,12 @@ function rewriteRow(db: DatabaseSync, id: string, before: Fields, after: Fields,
   write(
     db,
     `UPDATE "transaction"
-     SET account_id = ?, currency = ?, kind = ?, date = ?, amount_micros = ?, category_id = ?,
+     SET category_rule_id = CASE WHEN category_id IS ? THEN category_rule_id END,
+         account_id = ?, currency = ?, kind = ?, date = ?, amount_micros = ?, category_id = ?,
          description = ?, updated_at = ?
      WHERE id = ?`,
+    // Another category is someone's choice, no longer the rule's.
+    after.categoryId,
     after.accountId,
     after.amount.currency,
     after.kind,

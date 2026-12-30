@@ -96,6 +96,10 @@ export interface Import {
   rowCount: number;
   /** How many transactions already in the account it gave the bank's new amount. */
   updatedCount: number;
+  /** How many of the transactions it created got their category from a rule. */
+  categorizedCount: number;
+  /** How many of them are income or expenses still without a category. */
+  uncategorizedCount: number;
 }
 
 export type ImportFormat = (typeof IMPORT_FORMATS)[number];

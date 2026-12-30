@@ -9,6 +9,7 @@ import type {
   Money,
   NewImport,
 } from '@finance-tracker/core';
+import { ruleFinder } from '../category-rules/repository.ts';
 import { newId } from '../db/ids.ts';
 import { transaction as atomically } from '../db/transaction.ts';
 import { AppError, invalidInput } from '../errors.ts';
@@ -200,7 +201,8 @@ interface ImportToSave {
 
 /**
  * Saves the import and a transaction for each chosen row. A positive row becomes income and a
- * negative one an expense, unless it is chosen as a transfer with another account. A row that
+ * negative one an expense, with the category of the rule it matches, if any, unless it is chosen
+ * as a transfer with another account. A row that
  * changed gives its transaction the new amount instead. Call it inside a database transaction,
  * once the choices are checked.
  */
@@ -217,7 +219,10 @@ export function saveImport(
 
   // In the rows' order, so transactions of one day keep the bank's order.
   const chosen = [...choices].sort((a, b) => a.index - b.index);
+  const findRule = ruleFinder(db);
   let updatedCount = 0;
+  let categorizedCount = 0;
+  let uncategorizedCount = 0;
   for (const { index, transferAccountId } of chosen) {
     const row = rows[index] as StatementRow;
     const existing = matches[index];
@@ -229,11 +234,15 @@ export function saveImport(
     const fromBank: Provenance = { importId: id, externalId: row.externalId };
     if (transferAccountId === undefined) {
       const kind = row.amount.isPositive() ? 'income' : 'expense';
+      const { description } = row;
+      const rule = findRule({ kind, description, accountId, amountMicros: row.amount.micros });
+      if (rule) categorizedCount++;
+      else uncategorizedCount++;
       insertTransaction(
         db,
-        { ...rowFields(row), accountId, kind, categoryId: null },
+        { ...rowFields(row), accountId, kind, categoryId: rule?.categoryId ?? null },
         now,
-        fromBank,
+        { ...fromBank, categoryRuleId: rule?.ruleId ?? null },
       );
       continue;
     }
@@ -254,7 +263,17 @@ export function saveImport(
   }
 
   const rowCount = chosen.length - updatedCount;
-  return { id, accountId, format, fileName, createdAt, rowCount, updatedCount };
+  return {
+    id,
+    accountId,
+    format,
+    fileName,
+    createdAt,
+    rowCount,
+    updatedCount,
+    categorizedCount,
+    uncategorizedCount,
+  };
 }
 
 /** Gives a transaction the bank's new amount; for a transfer's leg, both legs change. */

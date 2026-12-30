@@ -39,6 +39,26 @@ export {
   type NewCategory,
   updateCategoryInput,
 } from './categories.ts';
+export {
+  amountsInOrder,
+  type CategoryRule,
+  type CategoryRuleChanges,
+  type CreateCategoryRuleInput,
+  compareRules,
+  createCategoryRuleInput,
+  MAX_RULE_EXAMPLES,
+  type NewCategoryRule,
+  RULE_MATCHES,
+  type RuleConditions,
+  type RuleMatch,
+  type RuleMatches,
+  type RuleMatchesFilter,
+  type RuleMatchesQuery,
+  ruleMatches,
+  ruleMatchesQuery,
+  type UpdateCategoryRuleInput,
+  updateCategoryRuleInput,
+} from './category-rules.ts';
 export { addDays, countDays, listDays } from './days.ts';
 export {
   BILL_PAYMENT_METHODS,

@@ -371,6 +371,8 @@ describe('POST /api/imports', () => {
       fileName: 'extrato.ofx',
       rowCount: 3,
       updatedCount: 0,
+      categorizedCount: 0,
+      uncategorizedCount: 3,
     });
     expect(
       (await transactions()).map(({ kind, date, amount, description, categoryId }) => ({
@@ -412,6 +414,37 @@ describe('POST /api/imports', () => {
     expect(db.prepare('SELECT account_id, format, file_name FROM import').all()).toEqual([
       { account_id: nubank.id, format: 'ofx', file_name: 'extrato.ofx' },
     ]);
+  });
+
+  it('gives each row the category of the rule it matches', async () => {
+    const { call, importRows, transactions, wallet } = await setup();
+    const category = async (name: string, kind: string) =>
+      (await call<{ id: string }>('POST', '/categories', { name, kind })).body.id;
+    const [food, bakery] = [await category('Mercado', 'expense'), await category('Pão', 'expense')];
+    const salary = await category('Salário', 'income');
+    const rule = (text: string, categoryId: string, fields: object = {}) =>
+      call('POST', '/category-rules', { match: 'contains', text, categoryId, ...fields });
+    await rule('compra', food);
+    await rule('padaria pao doce', bakery);
+    await rule('empresa ficticia', salary, { active: false });
+
+    const response = await importRows([
+      { index: 0 },
+      { index: 1 },
+      { index: 3 },
+      { index: 2, transferAccountId: wallet.id },
+    ]);
+
+    // The more specific rule wins, one turned off is skipped, and transfers have no category.
+    expect(response.body).toMatchObject({
+      rowCount: 4,
+      categorizedCount: 2,
+      uncategorizedCount: 1,
+    });
+    const found = (await transactions()).filter(({ kind }) => kind !== 'transfer');
+    expect(found.map(({ categoryId }) => categoryId)).toEqual([bakery, null, food]);
+    const { body } = await call<{ appliedCount: number }[]>('GET', '/category-rules');
+    expect(body.map(({ appliedCount }) => appliedCount)).toEqual([1, 0, 1]);
   });
 
   it('knows imported rows afterwards, and refuses to import them again', async () => {
