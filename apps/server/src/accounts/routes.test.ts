@@ -49,6 +49,7 @@ describe('POST /api/accounts', () => {
       type: 'checking',
       currency: 'BRL',
       archived: false,
+      card: null,
       createdAt: expect.any(String),
       updatedAt: body.createdAt,
     });

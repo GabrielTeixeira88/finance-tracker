@@ -45,6 +45,8 @@ is for developers.
 | 422    | `category_archived`          | New transactions cannot use an archived category           |
 | 422    | `currency_mismatch`          | The amount is not in the account's currency                |
 | 422    | `category_kind_mismatch`     | An expense needs an expense category, income an income one |
+| 422    | `not_a_credit_card`          | Only a credit card has closing and due days                |
+| 422    | `card_paid_by_card`          | A card's bill is not paid by a credit card                 |
 | 413    | `file_too_large`             | An imported file is larger than 2 MB                       |
 | 422    | `unknown_format`             | An imported file is not in a format the import reads       |
 | 422    | `no_statement`               | An imported file has no bank or credit card statement      |
@@ -79,6 +81,7 @@ Balances are not stored; they are calculated from transactions (see [Balances](#
   "type": "checking",
   "currency": "BRL",
   "archived": false,
+  "card": null,
   "createdAt": "2026-12-07T15:55:46.825Z",
   "updatedAt": "2026-12-07T15:55:46.825Z"
 }
@@ -87,14 +90,15 @@ Balances are not stored; they are calculated from transactions (see [Balances](#
 - `type` is one of `checking`, `savings`, `credit_card`, `cash` or `other`.
 - `currency` is `BRL` (the only supported currency for now) and cannot change.
 - Names are 1 to 100 characters, trimmed, and unique regardless of letter case.
+- `card` is for credit cards; see [Cards](#cards).
 
-| Method  | Path                                 | Body                                         | Answer                      |
-| ------- | ------------------------------------ | -------------------------------------------- | --------------------------- |
-| `GET`   | `/api/accounts`                      |                                              | Active accounts, by name    |
-| `GET`   | `/api/accounts?includeArchived=true` |                                              | All accounts, archived last |
-| `POST`  | `/api/accounts`                      | `{ name, type, currency?, openingBalance? }` | `201` with the new account  |
-| `GET`   | `/api/accounts/:id`                  |                                              | The account                 |
-| `PATCH` | `/api/accounts/:id`                  | Any of `{ name, type, archived }`            | The updated account         |
+| Method  | Path                                 | Body                                                | Answer                      |
+| ------- | ------------------------------------ | --------------------------------------------------- | --------------------------- |
+| `GET`   | `/api/accounts`                      |                                                     | Active accounts, by name    |
+| `GET`   | `/api/accounts?includeArchived=true` |                                                     | All accounts, archived last |
+| `POST`  | `/api/accounts`                      | `{ name, type, currency?, openingBalance?, card? }` | `201` with the new account  |
+| `GET`   | `/api/accounts/:id`                  |                                                     | The account                 |
+| `PATCH` | `/api/accounts/:id`                  | Any of `{ name, type, archived, card }`             | The updated account         |
 
 ### Opening balance
 
@@ -114,6 +118,84 @@ An account can be created with what it held before its first recorded transactio
 It is saved as the account's `opening_balance` transaction (see [Transactions](#transactions)),
 under the same rules: any sign, the account's currency. The account and its opening balance
 are saved together, or not at all. To change it later, edit that transaction.
+
+## Cards
+
+A credit card's account can have the days it closes and is due, which its bills are worked out
+with. They are the account's `card`:
+
+```json
+{
+  "closingDay": 3,
+  "dueDay": 12,
+  "limit": { "amount": "15000.00", "currency": "BRL" },
+  "payFromAccountId": "01a25137-e30b-7379-8ab9-5467910e61d5"
+}
+```
+
+- The days are from 1 to 31. In a shorter month, the last day counts.
+- `limit` and `payFromAccountId`, the account that usually pays the bill, are optional.
+- Sending `card` replaces all of it, and `null` takes it away. So does changing the account to
+  another type.
+- Other types of account answer `422 not_a_credit_card`. A bill paid by another credit card
+  answers `422 card_paid_by_card`.
+
+`GET /api/cards?date=2026-12-21` answers the bills of each active card that has these days, as they
+stand on that day:
+
+```json
+[
+  {
+    "accountId": "01a25139-0c7e-7f42-a1b8-1f5d3c2e9a60",
+    "openMonth": "2027-01",
+    "available": { "amount": "9412.50", "currency": "BRL" },
+    "bills": [
+      {
+        "month": "2027-01",
+        "from": "2026-12-03",
+        "to": "2027-01-02",
+        "closingDate": "2027-01-03",
+        "dueDate": "2027-01-12",
+        "status": "open",
+        "total": { "amount": "4762.50", "currency": "BRL" },
+        "expected": { "amount": "0.00", "currency": "BRL" },
+        "unpaid": { "amount": "4762.50", "currency": "BRL" },
+        "paidOn": null
+      }
+    ],
+    "installments": [
+      {
+        "name": "Loja Fictícia",
+        "categoryId": null,
+        "count": 4,
+        "number": 2,
+        "amount": { "amount": "412.50", "currency": "BRL" },
+        "remaining": [
+          {
+            "number": 3,
+            "date": "2027-01-04",
+            "month": "2027-02",
+            "amount": { "amount": "412.50", "currency": "BRL" },
+            "posted": false
+          }
+        ]
+      }
+    ]
+  }
+]
+```
+
+- A bill is named after the month it is due in. Purchases on the closing day are in the next one.
+- `status` is `future`, `open`, `closed` (can be paid, not due yet), `overdue` or `paid`.
+- `total` is the bill's purchases less its refunds. `expected` is what its installments add once
+  they arrive, and is not in `total`.
+- Transfers into the card pay the oldest bill first. `unpaid` is what is left of `total`.
+- Without an opening balance, a payment that also covers purchases from before the app's first one
+  counts only for what is known of that first bill.
+- `installments` are read from descriptions such as "Loja - Parcela 3/10". `remaining` are the parts
+  still to come; those `posted` are already transactions of a later day.
+- `available` is the limit less what is owed and the installments to come, or `null` without a
+  limit.
 
 ## Categories
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { type CardTerms, cardTermsInput } from './cards.ts';
 import { currencyCodes, isoDate, moneyInput } from './inputs.ts';
 import type { Currency } from './money.ts';
 
@@ -12,23 +13,31 @@ export interface Account {
   type: AccountType;
   currency: Currency;
   archived: boolean;
+  /** A credit card's days and limit, or null until they are given and for other accounts. */
+  card: CardTerms | null;
   createdAt: string;
   updatedAt: string;
 }
 
 const accountName = z.string().trim().min(1).max(100);
 
-export const createAccountInput = z.strictObject({
-  name: accountName,
-  type: z.enum(ACCOUNT_TYPES),
-  currency: z.enum(currencyCodes).default('BRL'),
-  /**
-   * What the account held before its first recorded transaction, saved with the account as its
-   * opening balance, under the same rules as any transaction. It can be negative, such as a
-   * card bill.
-   */
-  openingBalance: z.strictObject({ date: isoDate, amount: moneyInput }).optional(),
-});
+export const createAccountInput = z
+  .strictObject({
+    name: accountName,
+    type: z.enum(ACCOUNT_TYPES),
+    currency: z.enum(currencyCodes).default('BRL'),
+    /**
+     * What the account held before its first recorded transaction, saved with the account as its
+     * opening balance, under the same rules as any transaction. It can be negative, such as a
+     * card bill.
+     */
+    openingBalance: z.strictObject({ date: isoDate, amount: moneyInput }).optional(),
+    card: cardTermsInput.nullable().optional(),
+  })
+  .refine(({ type, card }) => !card || type === 'credit_card', {
+    path: ['card'],
+    message: 'Only a credit card has these',
+  });
 
 /** The currency cannot change: existing amounts would silently mean something else. */
 export const updateAccountInput = z
@@ -36,6 +45,8 @@ export const updateAccountInput = z
     name: accountName.optional(),
     type: z.enum(ACCOUNT_TYPES).optional(),
     archived: z.boolean().optional(),
+    /** Replaces them all, or takes them away with null. */
+    card: cardTermsInput.nullable().optional(),
   })
   .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
     message: 'Provide at least one field to change',
