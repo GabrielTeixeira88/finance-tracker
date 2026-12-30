@@ -435,3 +435,20 @@ out the money in the accounts, as envelope budgeting does, and never creates a t
 - **Totals compare like with like.** They count only categories with a target. Other spending is
   shown apart, because adding it would make every plan look exceeded until all categories have a
   target.
+
+## 25. Fixed bills are forecasts, matched by description
+
+_2026-12-29_
+
+Rent, energy or a subscription can be kept as a fixed bill: a description, an amount, a day, an
+account and how it is paid, every month or once a year.
+
+- **Nothing is posted.** A bill never creates a transaction, so a forecast is never mistaken for
+  money that left the account.
+- **Paid means that a transaction says so.** A bill is paid in a month when an expense of that
+  month, in its account, has its description. This is looked up every time instead of stored, so
+  importing, changing or deleting a transaction is enough to update the bill.
+- **The amount does not have to match.** Energy and water change every month. The description and
+  the account identify the bill.
+- **Calendar months.** A bill due on the 31st and paid on the 2nd counts as the next month's. If
+  that proves common, a later decision can allow a few days around the due date.

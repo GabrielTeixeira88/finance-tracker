@@ -128,12 +128,19 @@ function checkRules(fields: Fields): void {
   if (issues.length > 0) throw invalidInput(issues);
 }
 
+/** What a transaction, or a bill that expects one, says about other records. */
+type References = Pick<Fields, 'accountId' | 'categoryId' | 'kind' | 'amount'>;
+
 /**
  * Checks what needs the database: the account and category exist and match the transaction.
  * A transaction being changed (`before`) may keep an account or category that was archived
  * since, so old history stays editable, but nothing new can be put in an archived one.
  */
-function checkReferences(db: DatabaseSync, fields: Fields, before?: Fields): void {
+export function checkReferences(
+  db: DatabaseSync,
+  fields: References,
+  before?: Pick<References, 'accountId' | 'categoryId'>,
+): void {
   const account = db
     .prepare('SELECT currency, archived FROM account WHERE id = ?')
     .get(fields.accountId) as { currency: string; archived: bigint } | undefined;

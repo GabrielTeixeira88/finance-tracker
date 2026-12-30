@@ -5,6 +5,7 @@ import { type BackupStore, backupRoutes } from './backup/routes.ts';
 import { budgetRoutes } from './budgets/routes.ts';
 import { categoryRoutes } from './categories/routes.ts';
 import { handleError } from './errors.ts';
+import { fixedBillRoutes } from './fixed-bills/routes.ts';
 import { importRoutes } from './imports/routes.ts';
 import type { PluggyClient } from './pluggy/client.ts';
 import { pluggyRoutes } from './pluggy/routes.ts';
@@ -33,6 +34,7 @@ export function createApi({ db, pluggy = null, backups = null }: ApiDependencies
     .route('/accounts', accountRoutes(db))
     .route('/categories', categoryRoutes(db))
     .route('/budgets', budgetRoutes(db))
+    .route('/fixed-bills', fixedBillRoutes(db))
     .route('/transactions', transactionRoutes(db))
     .route('/transfers', transferRoutes(db))
     .route('/balances', balanceRoutes(db))
