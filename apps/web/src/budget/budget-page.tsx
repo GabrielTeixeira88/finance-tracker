@@ -12,6 +12,7 @@ import { ArrowRight, CircleAlert, Pencil, PiggyBank, TriangleAlert } from 'lucid
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
+import { useAccounts } from '../accounts/queries.ts';
 import { useCategories } from '../categories/queries.ts';
 import { buttonClass } from '../components/button.tsx';
 import { EmptyState } from '../components/item-list.tsx';
@@ -19,6 +20,8 @@ import { KICKER_CLASS } from '../components/kicker.ts';
 import { LoadError } from '../components/load-error.tsx';
 import { MonthStepper } from '../components/month-stepper.tsx';
 import { CARD_CLASS } from '../components/section.tsx';
+import { FixedBillsSection } from '../fixed-bills/fixed-bills-section.tsx';
+import { useFixedBills } from '../fixed-bills/queries.ts';
 import { formatMonth, localToday } from '../i18n/format-day.ts';
 import { TopBar } from '../layout/top-bar.tsx';
 import { formatPercent } from '../overview/format-percent.ts';
@@ -46,7 +49,9 @@ export function BudgetPage() {
   const budget = useBudget(month);
   // Archived ones included: something may have been spent in them that month.
   const categories = useCategories();
-  const failed = [budget, categories].find((query) => query.isError);
+  const accounts = useAccounts();
+  const bills = useFixedBills(month);
+  const failed = [budget, categories, accounts, bills].find((query) => query.isError);
 
   return (
     <>
@@ -70,9 +75,16 @@ export function BudgetPage() {
       <div className="px-4 pt-1.5 pb-12 md:px-7">
         {failed ? (
           <LoadError error={failed.error} onRetry={() => void failed.refetch()} />
-        ) : budget.data && categories.data ? (
-          <div className={budget.isPlaceholderData ? 'invisible' : ''}>
+        ) : budget.data && categories.data && accounts.data && bills.data ? (
+          <div className={budget.isPlaceholderData || bills.isPlaceholderData ? 'invisible' : ''}>
             <Month budget={budget.data} categories={categories.data} today={today} />
+            <div className="mt-6">
+              <FixedBillsSection
+                bills={bills.data}
+                accounts={accounts.data}
+                categories={categories.data}
+              />
+            </div>
           </div>
         ) : (
           <p className="text-muted text-sm">{t('common.loading')}</p>

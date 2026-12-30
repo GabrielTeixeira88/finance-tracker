@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { LABEL_CLASS } from './form-styles.ts';
 
 const OPTION_CLASS =
-  'inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-muted text-sm transition-colors hover:text-ink has-checked:bg-page has-checked:font-medium has-checked:text-ink has-checked:shadow-sm has-checked:ring-1 has-checked:ring-line has-focus-visible:outline-2 has-focus-visible:outline-ink';
+  'inline-flex h-7 cursor-pointer items-center rounded-full px-2.5 text-muted text-sm transition-colors hover:text-ink has-checked:bg-page has-checked:font-medium has-checked:text-ink has-checked:shadow-sm has-checked:ring-1 has-checked:ring-line has-focus-visible:outline-2 has-focus-visible:outline-ink';
 
 interface PillOptionsProps<T extends string> {
   label: string;

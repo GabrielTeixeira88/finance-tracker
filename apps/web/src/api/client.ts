@@ -15,6 +15,7 @@ import type {
   CreateAccountInput,
   CreateCategoryInput,
   CreateConnectionInput,
+  CreateFixedBillInput,
   CreateImportInput,
   CreateSyncInput,
   CreateTransactionInput,
@@ -22,6 +23,8 @@ import type {
   DailyCashFlow,
   DailyCashFlowQuery,
   DeleteTransactionsInput,
+  FixedBill,
+  FixedBillInMonth,
   Import,
   ImportFileInput,
   ImportPreview,
@@ -40,6 +43,7 @@ import type {
   TransactionSummary,
   Transfer,
   UpdateBudgetInput,
+  UpdateFixedBillInput,
   UpdateTransactionInput,
   UpdateTransferInput,
 } from '@finance-tracker/core';
@@ -184,6 +188,15 @@ export function createApi(send: Send = browserFetch) {
       get: (month: string) => request<MonthBudget>('GET', `/budgets/${id(month)}`),
       update: (month: string, changes: UpdateBudgetInput) =>
         request<MonthBudget>('PATCH', `/budgets/${id(month)}`, changes),
+    },
+    /** Expenses expected every month or year, as they stand in a month such as "2026-12". */
+    fixedBills: {
+      list: (month: string) =>
+        request<FixedBillInMonth[]>('GET', withQuery('/fixed-bills', { month })),
+      create: (input: CreateFixedBillInput) => request<FixedBill>('POST', '/fixed-bills', input),
+      update: (billId: string, changes: UpdateFixedBillInput) =>
+        request<FixedBill>('PATCH', `/fixed-bills/${id(billId)}`, changes),
+      delete: (billId: string) => request<undefined>('DELETE', `/fixed-bills/${id(billId)}`),
     },
     reports: {
       cashFlow: (query: CashFlowQuery) =>
