@@ -226,7 +226,8 @@ function Overview({ accounts, currency }: { accounts: Account[]; currency: Curre
           >
             <Loaded queries={[balances]}>
               <AccountsCard
-                accounts={accounts}
+                // Investments are in Carteira.
+                accounts={accounts.filter(({ type }) => type !== 'investment')}
                 balances={balances.data ?? []}
                 currency={currency}
               />

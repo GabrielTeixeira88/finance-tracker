@@ -7,6 +7,7 @@ import {
   Settings,
   Sun,
   TrendingUp,
+  Wallet,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, useLocation } from 'react-router';
@@ -23,6 +24,7 @@ interface NavItem {
 
 const PAGES: NavItem[] = [
   { to: '/', label: 'nav.overview', icon: TrendingUp, parentOf: '/budget' },
+  { to: '/portfolio', label: 'nav.portfolio', icon: Wallet },
   { to: '/transactions', label: 'nav.transactions', icon: ScrollText },
 ];
 const FOOTER: NavItem[] = [{ to: '/settings', label: 'nav.settings', icon: Settings }];

@@ -22,6 +22,7 @@ export function AccountsCard({ accounts, balances, currency }: AccountsCardProps
   const { t, i18n } = useTranslation();
   const balanceOf = new Map(
     balances
+      .filter(({ accountId }) => accounts.some(({ id }) => id === accountId))
       .map(({ accountId, balance }) => [accountId, Money.fromJSON(balance)] as const)
       .filter(([, balance]) => balance.currency === currency),
   );

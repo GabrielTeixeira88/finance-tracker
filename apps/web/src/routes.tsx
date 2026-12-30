@@ -11,6 +11,7 @@ import { AppLayout } from './layout/app-layout.tsx';
 import { NarrowPage } from './layout/narrow-page.tsx';
 import { NotFoundPage } from './layout/not-found-page.tsx';
 import { OverviewPage } from './overview/overview-page.tsx';
+import { PortfolioPage } from './portfolio/portfolio-page.tsx';
 import { BackupsPage } from './settings/backups-page.tsx';
 import { PreferencesPage } from './settings/preferences-page.tsx';
 import { SettingsLayout } from './settings/settings-layout.tsx';
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
       { index: true, Component: OverviewPage },
       { path: 'budget', Component: BudgetPage },
       { path: 'budget/edit', Component: EditBudgetPage },
+      { path: 'portfolio', Component: PortfolioPage },
       { path: 'transactions', Component: TransactionsPage },
       { path: 'transactions/bill', Component: BillPage },
       { path: 'import', Component: ImportPage },
