@@ -1,0 +1,102 @@
+import {
+  type Category,
+  formatMoney,
+  Money,
+  type MonthBudget,
+  monthDays,
+} from '@finance-tracker/core';
+import { CircleCheck, TriangleAlert } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { buttonClass } from '../components/button.tsx';
+import { KICKER_CLASS } from '../components/kicker.ts';
+import { CARD_CLASS } from '../components/section.tsx';
+import { HeroAmount } from '../overview/spending-summary.tsx';
+import { BudgetBar } from './budget-bar.tsx';
+import { budgetRows } from './rows.ts';
+
+/** How many categories are listed, those closest to their target first. */
+const TOP_CATEGORIES = 5;
+
+interface BudgetCardProps {
+  /** This month's. */
+  budget: MonthBudget;
+  categories: Category[];
+  today: string;
+}
+
+/** What is left of this month's targets, and the categories that need the most attention. */
+export function BudgetCard({ budget, categories, today }: BudgetCardProps) {
+  const { t, i18n } = useTranslation();
+  const format = (money: Money) => formatMoney(money, i18n.language);
+  const names = new Map(categories.map((category) => [category.id, category.name]));
+  const planned = budgetRows(budget.categories).filter((row) => row.target);
+  const over = planned.filter((row) => row.over).length;
+  const target = Money.fromJSON(budget.totals.target);
+  const spent = Money.fromJSON(budget.totals.spent).negate();
+  const left = Money.fromJSON(budget.totals.left);
+
+  if (planned.length === 0) {
+    return (
+      <div
+        className={`${CARD_CLASS} flex flex-wrap items-center justify-between gap-3 px-4.5 py-4`}
+      >
+        <p className="text-muted text-sm">{t('overview.budget.none')}</p>
+        <Link to="/budget/edit" className={buttonClass('secondary')}>
+          {t('budget.empty.action')}
+        </Link>
+      </div>
+    );
+  }
+
+  const StatusIcon = over > 0 ? TriangleAlert : CircleCheck;
+  return (
+    <div className={`${CARD_CLASS} px-4.5 py-4`}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="flex items-center gap-2 font-medium text-sm">
+          <StatusIcon aria-hidden className={`size-4 ${over > 0 ? 'text-warn' : 'text-gain'}`} />
+          {over > 0 ? t('overview.budget.over', { count: over }) : t('overview.budget.within')}
+        </p>
+        <p className="text-muted text-xs">
+          {t('overview.budget.day', {
+            day: Number(today.slice(8)),
+            last: Number(monthDays(budget.month).to.slice(8)),
+          })}
+        </p>
+      </div>
+      <p className="sr-only">{t('budget.totals.left')}</p>
+      <HeroAmount
+        amount={left}
+        className={`mt-3 text-2xl tracking-[-0.03em] ${left.isNegative() ? 'text-loss' : ''}`}
+      />
+      <p className="mt-0.5 mb-3 text-muted text-xs">
+        {t('overview.budget.ofTarget', { target: format(target), spent: format(spent) })}
+      </p>
+      <BudgetBar spent={spent} available={target} over={left.isNegative()} />
+      <h3 className={`mt-5 mb-3 ${KICKER_CLASS}`}>{t('overview.budget.byCategory')}</h3>
+      <ul className="flex flex-col gap-3">
+        {planned.slice(0, TOP_CATEGORIES).map((row) => (
+          <li key={row.categoryId}>
+            <p className="mb-1.5 flex items-center justify-between gap-3 text-xs">
+              <span className="flex min-w-0 items-center gap-1.5">
+                {row.over && <TriangleAlert aria-hidden className="size-3.5 shrink-0 text-loss" />}
+                <span className="truncate">
+                  {names.get(row.categoryId) ?? t('overview.spending.unknown')}
+                </span>
+              </span>
+              <span className="whitespace-nowrap text-muted">
+                <span className={`font-medium ${row.over ? 'text-loss' : 'text-ink'}`}>
+                  {format(row.spent)}
+                </span>{' '}
+                {t('overview.budget.of', { amount: format(row.available ?? target) })}
+              </span>
+            </p>
+            {row.available && (
+              <BudgetBar spent={row.spent} available={row.available} over={row.over} />
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
