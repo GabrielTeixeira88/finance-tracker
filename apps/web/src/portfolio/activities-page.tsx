@@ -130,7 +130,7 @@ function ActivityList({ activities, assets, accounts, onEdit, onDelete }: Activi
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <label className="flex h-7 w-60 items-center gap-2 rounded-lg bg-sunk px-2.5 text-[0.75rem] text-muted focus-within:outline-2 focus-within:outline-ink">
+        <label className="flex h-7 w-72 items-center gap-2 rounded-lg bg-sunk px-2.5 text-[0.75rem] text-muted focus-within:outline-2 focus-within:outline-ink">
           <Search aria-hidden className="size-3.5 shrink-0" />
           <input
             type="search"
