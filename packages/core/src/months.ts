@@ -45,6 +45,13 @@ export function monthOf(day: string): string {
   return day.slice(0, 7);
 }
 
+/** A day of `month`, such as the 31st, or its last one when it is shorter. */
+export function dayInMonth(month: string, day: number): string {
+  const { to: lastDay } = monthDays(month);
+  const date = `${month}-${String(day).padStart(2, '0')}`;
+  return date < lastDay ? date : lastDay;
+}
+
 /** A month's first and last days, such as "2026-02-01" and "2026-02-28". */
 export function monthDays(month: string): { from: string; to: string } {
   const { year, index } = parts(month);
