@@ -39,6 +39,21 @@ export {
   updateCategoryInput,
 } from './categories.ts';
 export { addDays, countDays, listDays } from './days.ts';
+export {
+  BILL_PAYMENT_METHODS,
+  type BillPayment,
+  type BillPaymentMethod,
+  billDueDate,
+  type CreateFixedBillInput,
+  createFixedBillInput,
+  type FixedBill,
+  type FixedBillChanges,
+  type FixedBillInMonth,
+  fixedBillsQuery,
+  type NewFixedBill,
+  type UpdateFixedBillInput,
+  updateFixedBillInput,
+} from './fixed-bills.ts';
 export { foldText } from './fold-text.ts';
 export { formatMoney, formatSignedAmount } from './format.ts';
 export {
