@@ -3,7 +3,15 @@ import { type CardTerms, cardTermsInput } from './cards.ts';
 import { currencyCodes, isoDate, moneyInput } from './inputs.ts';
 import type { Currency } from './money.ts';
 
-export const ACCOUNT_TYPES = ['checking', 'savings', 'credit_card', 'cash', 'other'] as const;
+/** An `investment` account holds assets, besides the cash waiting to be invested. */
+export const ACCOUNT_TYPES = [
+  'checking',
+  'savings',
+  'credit_card',
+  'cash',
+  'investment',
+  'other',
+] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
 /** An account as the API returns it. Balances are calculated from transactions, not stored. */
