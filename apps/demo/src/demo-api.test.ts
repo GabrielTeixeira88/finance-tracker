@@ -1,4 +1,11 @@
-import { listMonths, Money, monthDays, monthOf, type Transaction } from '@finance-tracker/core';
+import {
+  addMonths,
+  listMonths,
+  Money,
+  monthDays,
+  monthOf,
+  type Transaction,
+} from '@finance-tracker/core';
 import { type Api, createApi as createClient } from '@finance-tracker/web/api-client';
 import { describe, expect, it } from 'vitest';
 import { startDemoApi } from './demo-api.ts';
@@ -114,6 +121,23 @@ describe('the online demo', () => {
     }
   });
 
+  it('has paid every closed card bill, and installments in the next ones', async () => {
+    const api = await openDemo();
+    const [card, ...others] = await api.cards.list({ date: TODAY });
+
+    expect(others).toEqual([]);
+    expect(card?.openMonth).toBe(addMonths(monthOf(TODAY), 1));
+    expect(card?.bills.map(({ status }) => status)).toEqual([
+      ...MONTHS.slice(0, -1).map(() => 'paid'),
+      'open',
+      ...Array.from({ length: 5 }, () => 'future'),
+    ]);
+    expect(card?.installments.map(({ name, number, count }) => [name, number, count])).toEqual([
+      ['Loja de móveis', 5, 10],
+      ['Loja de esportes', 2, 3],
+    ]);
+  });
+
   it('has a target for every expense category, in every month', async () => {
     const api = await openDemo();
 
@@ -123,7 +147,7 @@ describe('the online demo', () => {
       expect(categories.every(({ target }) => target !== null)).toBe(true);
     }
     const { totals } = await api.budgets.get('2026-12');
-    expect(totals.target).toEqual({ amount: '5285.00', currency: 'BRL' });
+    expect(totals.target).toEqual({ amount: '5485.00', currency: 'BRL' });
   });
 
   it('leaves only presents without a category, once its rules were applied', async () => {
