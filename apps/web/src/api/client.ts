@@ -19,6 +19,7 @@ import type {
   CreateConnectionInput,
   CreateFixedBillInput,
   CreateImportInput,
+  CreateInstallmentsInput,
   CreateSyncInput,
   CreateTransactionInput,
   CreateTransferInput,
@@ -181,6 +182,9 @@ export function createApi(send: Send = browserFetch) {
         request<Transaction>('GET', `/transactions/${id(transactionId)}`),
       create: (input: CreateTransactionInput) =>
         request<Transaction>('POST', '/transactions', input),
+      /** Saves a purchase paid in parts, as one expense each, and answers them in order. */
+      createInstallments: (input: CreateInstallmentsInput) =>
+        request<Transaction[]>('POST', '/transactions/installments', input),
       update: (transactionId: string, changes: UpdateTransactionInput) =>
         request<Transaction>('PATCH', `/transactions/${id(transactionId)}`, changes),
       delete: (transactionId: string) =>

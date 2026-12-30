@@ -321,16 +321,33 @@ A transaction is money coming into or going out of one account.
 - After a change, the whole transaction is checked again. Turning an expense into income
   means sending the new `kind`, a positive `amount` and a matching `categoryId` (or `null`).
 
-| Method   | Path                           | Body                                                           | Answer                                           |
-| -------- | ------------------------------ | -------------------------------------------------------------- | ------------------------------------------------ |
-| `GET`    | `/api/transactions`            |                                                                | A page of transactions, newest first; see below  |
-| `GET`    | `/api/transactions/summary`    |                                                                | What a list adds up to; see below                |
-| `POST`   | `/api/transactions`            | `{ accountId, kind, date, amount, categoryId?, description? }` | `201` with the new transaction; not a `transfer` |
-| `GET`    | `/api/transactions/:id`        |                                                                | The transaction                                  |
-| `PATCH`  | `/api/transactions/:id`        | Any of the fields above; `kind` only as `income` or `expense`  | The updated transaction                          |
-| `DELETE` | `/api/transactions/:id`        |                                                                | `204`, no body                                   |
-| `POST`   | `/api/transactions/categorize` | `{ ids, categoryId }`                                          | How many changed; see below                      |
-| `POST`   | `/api/transactions/delete`     | `{ ids }`                                                      | How many were deleted; see below                 |
+| Method   | Path                             | Body                                                           | Answer                                           |
+| -------- | -------------------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
+| `GET`    | `/api/transactions`              |                                                                | A page of transactions, newest first; see below  |
+| `GET`    | `/api/transactions/summary`      |                                                                | What a list adds up to; see below                |
+| `POST`   | `/api/transactions`              | `{ accountId, kind, date, amount, categoryId?, description? }` | `201` with the new transaction; not a `transfer` |
+| `GET`    | `/api/transactions/:id`          |                                                                | The transaction                                  |
+| `PATCH`  | `/api/transactions/:id`          | Any of the fields above; `kind` only as `income` or `expense`  | The updated transaction                          |
+| `DELETE` | `/api/transactions/:id`          |                                                                | `204`, no body                                   |
+| `POST`   | `/api/transactions/installments` | `{ accountId, date, amount, categoryId?, description, count }` | `201` with its transactions; see below           |
+| `POST`   | `/api/transactions/categorize`   | `{ ids, categoryId }`                                          | How many changed; see below                      |
+| `POST`   | `/api/transactions/delete`       | `{ ids }`                                                      | How many were deleted; see below                 |
+
+### Installments
+
+`POST /api/transactions/installments` saves a purchase paid in parts, as one expense for each,
+and answers them in order. Either all of them are saved or none.
+
+- `amount` is what the whole purchase cost, negative. It is split evenly, and the first part
+  also takes the centavos left over: `-100.00` in 3 is `-33.34`, `-33.33` and `-33.33`.
+- `count` is 2 to 48.
+- `date` is the first part's day. The others are on the same day of the following months, or on
+  the last day of a shorter one. On a card whose closing day is known, a part moves by a few days
+  when it would otherwise miss its bill.
+- `description` is needed, with up to 180 characters. The transactions are called "Loja -
+  Parcela 1/3" and so on, which is how [bills](#cards) recognize them.
+
+Afterwards each one is a transaction like any other, changed and deleted on its own.
 
 ### Listing
 

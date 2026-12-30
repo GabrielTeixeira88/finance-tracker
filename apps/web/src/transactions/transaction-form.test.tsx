@@ -118,6 +118,55 @@ describe('TransactionForm', () => {
     expect(form.getByLabelText('Conta').getAttribute('aria-invalid')).toBe('true');
   });
 
+  it('splits an expense into installments', async () => {
+    const { api, form, user } = await openForm();
+
+    await user.type(form.getByLabelText('Valor (R$)'), '100');
+    await user.click(form.getByLabelText('3×'));
+    expect(form.getByText(/^1× de R\$.33,34 \+ 2× de R\$.33,33$/)).toBeDefined();
+    await user.click(form.getByLabelText('4×'));
+    expect(form.getByText(/^4× de R\$.25,00$/)).toBeDefined();
+    await user.click(form.getByRole('button', { name: 'Lançar' }));
+
+    // The parts are known to be of one purchase by its name.
+    expect(form.getByLabelText('Descrição').getAttribute('aria-invalid')).toBe('true');
+    expect((await api.transactions.list()).items).toEqual([]);
+    await user.type(form.getByLabelText('Descrição'), 'Sofá');
+    await user.click(form.getByRole('button', { name: 'Lançar' }));
+
+    expect(await screen.findByRole('row', { name: /Sofá.* -R\$.25,00/ })).toBeDefined();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const { items } = await api.transactions.list();
+    expect(
+      items.map(({ date, amount, description }) => [date, amount.amount, description]),
+    ).toEqual([
+      ['2027-03-07', '-25.00', 'Sofá - Parcela 4/4'],
+      ['2027-02-07', '-25.00', 'Sofá - Parcela 3/4'],
+      ['2027-01-07', '-25.00', 'Sofá - Parcela 2/4'],
+      ['2026-12-07', '-25.00', 'Sofá - Parcela 1/4'],
+    ]);
+  });
+
+  it('refuses an amount too small to split', async () => {
+    const { api, form, user } = await openForm();
+
+    await user.type(form.getByLabelText('Valor (R$)'), '0,05');
+    await user.type(form.getByLabelText('Descrição'), 'Bala');
+    await user.click(form.getByLabelText('10×'));
+    await user.click(form.getByRole('button', { name: 'Lançar' }));
+
+    expect(form.getByText('Valor pequeno demais para 10 parcelas.')).toBeDefined();
+    expect((await api.transactions.list()).items).toEqual([]);
+  });
+
+  it('offers installments only for a new expense', async () => {
+    const { form, user } = await openForm();
+
+    expect(form.getByRole('group', { name: 'Parcelas' })).toBeDefined();
+    await user.click(form.getByLabelText('Receita'));
+    expect(form.queryByRole('group', { name: 'Parcelas' })).toBeNull();
+  });
+
   it('closes with its X, saving nothing', async () => {
     const { api, form, user } = await openForm();
 

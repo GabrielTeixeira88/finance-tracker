@@ -1,5 +1,6 @@
 import type {
   CategorizeTransactionsInput,
+  CreateInstallmentsInput,
   CreateTransactionInput,
   CreateTransferInput,
   ListTransactionsQuery,
@@ -95,6 +96,16 @@ export function useSaveTransaction(transaction?: SingleTransaction) {
       const changes = kind === 'opening_balance' ? fields : { kind, ...fields };
       return api.transactions.update(transaction.id, changes);
     },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY }),
+  });
+}
+
+/** Adds a purchase paid in parts. */
+export function useAddInstallments() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateInstallmentsInput) => api.transactions.createInstallments(input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY }),
   });
 }

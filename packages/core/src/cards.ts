@@ -18,7 +18,7 @@ export interface CardTerms {
   /** The account that usually pays the bill. */
   payFromAccountId: string | null;
 }
-type CardDays = Pick<CardTerms, 'closingDay' | 'dueDay'>;
+export type CardDays = Pick<CardTerms, 'closingDay' | 'dueDay'>;
 
 const day = z.int().min(1).max(31);
 

@@ -116,6 +116,16 @@ export {
 } from './imports.ts';
 export { amountSize, currencyCodes, isoDate, moneyInput } from './inputs.ts';
 export {
+  type CreateInstallmentsInput,
+  canSplit,
+  createInstallmentsInput,
+  MAX_INSTALLMENTS,
+  MAX_PURCHASE_NAME,
+  type NewInstallments,
+  splitAmount,
+  splitPurchase,
+} from './installments.ts';
+export {
   CURRENCIES,
   type Currency,
   isCurrency,

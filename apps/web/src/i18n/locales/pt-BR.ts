@@ -341,6 +341,7 @@ export const ptBR = {
       amount: 'Valor (R$)',
       amountInvalid: 'Digite um valor, como 42,50.',
       amountNotPositive: 'Digite um valor maior que zero.',
+      amountTooSmall: 'Valor pequeno demais para {{count}} parcelas.',
       date: 'Data',
       dateInvalid: 'Informe uma data válida.',
       account: 'Conta',
@@ -358,6 +359,12 @@ export const ptBR = {
         income: 'Ex.: Salário de dezembro',
         transfer: 'Ex.: Pagamento da fatura',
       },
+      descriptionNeeded: 'Diga o que foi comprado, para as parcelas ficarem juntas.',
+      installments: 'Parcelas',
+      inFull: 'À vista',
+      evenParts: '{{count}}× de {{amount}}',
+      // When the total can't be split evenly, the first part takes what is left over.
+      unevenParts: '1× de {{first}} + {{count}}× de {{amount}}',
       transferNote:
         'Pagar a fatura do cartão ou guardar na poupança é transferência: não conta como gasto nem como entrada.',
       create: 'Lançar',
