@@ -15,6 +15,8 @@ import { Link } from 'react-router';
 import { useAccounts } from '../accounts/queries.ts';
 import { BudgetCard } from '../budget/budget-card.tsx';
 import { useBudget } from '../budget/queries.ts';
+import { CardBox } from '../cards/card-box.tsx';
+import { useCardStatements } from '../cards/queries.ts';
 import { useCategories } from '../categories/queries.ts';
 import { buttonClass } from '../components/button.tsx';
 import { EmptyState } from '../components/item-list.tsx';
@@ -109,6 +111,7 @@ function Overview({ accounts, currency }: { accounts: Account[]; currency: Curre
   const categories = useCategories();
   const budget = useBudget(thisMonth);
   const bills = useFixedBills(thisMonth);
+  const cards = useCardStatements(today);
   const recent = useTransactions({ to: today });
   const balances = useBalances(today);
   const months = listMonths(addMonths(thisMonth, 1 - HISTORY_MONTHS), thisMonth);
@@ -198,6 +201,25 @@ function Overview({ accounts, currency }: { accounts: Account[]; currency: Curre
               )}
             </Loaded>
           </Section>
+          {cards.isError && <LoadError error={cards.error} onRetry={() => void cards.refetch()} />}
+          {cards.data?.map((statement) => {
+            const card = accounts.find(({ id }) => id === statement.accountId);
+            return (
+              card && (
+                <Section
+                  key={card.id}
+                  title={t('cards.box.title')}
+                  action={
+                    <MoreLink to={`/transactions/bill?card=${card.id}`}>
+                      {t('cards.box.more')}
+                    </MoreLink>
+                  }
+                >
+                  <CardBox card={card} statement={statement} />
+                </Section>
+              )
+            );
+          })}
           <Section
             title={t('overview.accounts.title')}
             action={<MoreLink to="/settings/accounts">{t('overview.accounts.more')}</MoreLink>}

@@ -3,6 +3,7 @@ import {
   type Category,
   formatMoney,
   Money,
+  parseInstallment,
   type SingleTransaction,
   type Transaction,
   type TransactionKind,
@@ -175,6 +176,8 @@ function TransactionRow({
   const kindName = isBill ? t('transactions.list.billPayment') : t(`transactions.kinds.${kind}`);
   const category = categories.find((item) => item.id === transaction.categoryId);
   const name = transaction.description || category?.name || kindName;
+  // "Loja - Parcela 3/10" is shown as "Loja", with the part beside it.
+  const part = kind === 'expense' ? parseInstallment(transaction.description) : null;
 
   return (
     <tr className="h-11 transition-colors hover:bg-card has-checked:bg-ink/5">
@@ -192,8 +195,13 @@ function TransactionRow({
             onClick={() => onEdit(transaction)}
             className="min-w-0 truncate rounded text-left font-medium underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-ink"
           >
-            {name}
+            {part?.name ?? name}
           </button>
+          {part && (
+            <span className="shrink-0 rounded-full bg-sunk px-2 text-[0.65625rem] text-muted leading-[1.1875rem] max-md:hidden">
+              {t('cards.part', { number: part.number, count: part.count })}
+            </span>
+          )}
           {kind === 'transfer' && (
             <span className="shrink-0 rounded-full bg-sunk px-2 text-[0.65625rem] text-muted leading-[1.1875rem] max-md:hidden">
               {t('transactions.list.notSpending')}

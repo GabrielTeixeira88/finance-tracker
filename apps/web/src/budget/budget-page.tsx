@@ -13,6 +13,8 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useAccounts } from '../accounts/queries.ts';
+import { useCardStatements } from '../cards/queries.ts';
+import { hasUpcoming, UpcomingInstallments } from '../cards/upcoming-installments.tsx';
 import { useCategories } from '../categories/queries.ts';
 import { buttonClass } from '../components/button.tsx';
 import { EmptyState } from '../components/item-list.tsx';
@@ -51,7 +53,8 @@ export function BudgetPage() {
   const categories = useCategories();
   const accounts = useAccounts();
   const bills = useFixedBills(month);
-  const failed = [budget, categories, accounts, bills].find((query) => query.isError);
+  const cards = useCardStatements(today);
+  const failed = [budget, categories, accounts, bills, cards].find((query) => query.isError);
 
   return (
     <>
@@ -75,15 +78,18 @@ export function BudgetPage() {
       <div className="px-4 pt-1.5 pb-12 md:px-7">
         {failed ? (
           <LoadError error={failed.error} onRetry={() => void failed.refetch()} />
-        ) : budget.data && categories.data && accounts.data && bills.data ? (
+        ) : budget.data && categories.data && accounts.data && bills.data && cards.data ? (
           <div className={budget.isPlaceholderData || bills.isPlaceholderData ? 'invisible' : ''}>
             <Month budget={budget.data} categories={categories.data} today={today} />
-            <div className="mt-6">
+            <div
+              className={`mt-6 grid items-start gap-x-7 gap-y-6 ${hasUpcoming(cards.data) ? 'xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]' : ''}`}
+            >
               <FixedBillsSection
                 bills={bills.data}
                 accounts={accounts.data}
                 categories={categories.data}
               />
+              {hasUpcoming(cards.data) && <UpcomingInstallments statements={cards.data} />}
             </div>
           </div>
         ) : (
