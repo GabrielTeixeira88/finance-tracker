@@ -1,6 +1,6 @@
 import { MAX_IMPORT_FILE_BYTES } from '@finance-tracker/core';
 import { openTestApp } from '@finance-tracker/server/test-support';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Api } from '../api/client.ts';
 import { renderApp } from '../test-support.tsx';
@@ -114,10 +114,27 @@ describe('ImportPage', () => {
     expect(within(preview).getByText(/^Possíveis duplicatas têm/)).toBeDefined();
     expect(within(preview).queryByText(/^Já importados estão/)).toBeNull();
     expect(rows()).toEqual([
-      'Padaria Pão Doce3 de nov. de 2026-R$ 45,90',
-      'Salário5 de nov. de 2026+R$ 6.500,00',
-      'Mercado15 de nov. de 2026Possível duplicata-R$ 89,90',
+      '3 de nov. de 2026Padaria Pão Doce-R$ 45,90',
+      '5 de nov. de 2026Salário+R$ 6.500,00',
+      '15 de nov. de 2026MercadoPossível duplicata-R$ 89,90',
     ]);
+  });
+
+  it('takes a file dropped on the page, and shows the step it is at', async () => {
+    const { user } = await renderApp('/import', { seed: seedAccounts });
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Conta' }), 'Nubank');
+    const step = () => screen.getByRole('listitem', { current: 'step' }).textContent;
+    expect(step()).toBe('1Arquivo');
+
+    fireEvent.drop(screen.getByText('Arraste o arquivo para cá'), {
+      dataTransfer: { files: [file(statement)] },
+    });
+    expect(screen.getByText('extrato.ofx')).toBeDefined();
+    await user.click(screen.getByRole('button', { name: 'Ver prévia' }));
+
+    expect(await screen.findByRole('region', { name: 'Prévia' })).toBeDefined();
+    expect(step()).toBe('2Revisão');
+    expect(screen.getByText('2 de 3 marcados')).toBeDefined();
   });
 
   it('goes back to choose another file', async () => {
@@ -163,7 +180,7 @@ describe('ImportPage', () => {
   it('asks for the account and the file', async () => {
     const { user } = await renderApp('/import', { seed: seedAccounts });
 
-    expect(await screen.findByText('Nenhum arquivo escolhido')).toBeDefined();
+    expect(await screen.findByText('Arraste o arquivo para cá')).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Ver prévia' }));
 
     expect(screen.getByText('Escolha a conta deste extrato.')).toBeDefined();
@@ -308,7 +325,7 @@ describe('ImportPage: importing', () => {
     const { api, user } = await renderApp('/import', { seed: seedAccounts });
     const preview = await previewStatement(user);
 
-    await user.click(preview.getByRole('checkbox', { name: /^Mercado/ }));
+    await user.click(preview.getByRole('checkbox', { name: /Mercado/ }));
     expect(preview.getByRole('button', { name: 'Importar 3 lançamentos' })).toBeDefined();
 
     await user.click(preview.getByRole('checkbox', { name: 'Marcar todos' }));
@@ -370,7 +387,7 @@ describe('ImportPage: importing', () => {
   it('says when the whole file is already in the account', async () => {
     const { user } = await renderApp('/import', { seed: seedAccounts });
     let preview = await previewStatement(user);
-    await user.click(preview.getByRole('checkbox', { name: /^Mercado/ }));
+    await user.click(preview.getByRole('checkbox', { name: /Mercado/ }));
     await user.click(preview.getByRole('button', { name: 'Importar 3 lançamentos' }));
     await user.click(await screen.findByRole('button', { name: 'Importar outro arquivo' }));
 
@@ -444,7 +461,7 @@ describe('ImportPage: transfers', () => {
     ]);
 
     // An unmarked row is not imported, so there is nothing to choose.
-    await user.click(preview.getByRole('checkbox', { name: /^Saque/ }));
+    await user.click(preview.getByRole('checkbox', { name: /Saque/ }));
     expect(preview.queryByRole('combobox', { name: 'Lançar Saque como' })).toBeNull();
   });
 

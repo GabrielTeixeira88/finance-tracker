@@ -1,19 +1,19 @@
 import type { Account, Import, ImportPreview, SyncPreviewInput } from '@finance-tracker/core';
-import { Landmark } from 'lucide-react';
+import { FileUp, Landmark, type LucideIcon, Plug } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useAccounts } from '../accounts/queries.ts';
 import { buttonClass } from '../components/button.tsx';
-import { LABEL_CLASS } from '../components/form-styles.ts';
 import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
-import { PageHeader } from '../components/page-header.tsx';
 import { usePluggyStatus } from '../connections/queries.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
+import { TopBar } from '../layout/top-bar.tsx';
 import { ImportDone } from './import-done.tsx';
 import { ImportFileForm } from './import-file-form.tsx';
 import { ImportPreviewSection, type PreviewSource } from './import-preview-section.tsx';
+import { ImportStepsBar } from './import-steps.tsx';
 import { SyncSource } from './sync-form.tsx';
 
 export function ImportPage() {
@@ -21,8 +21,10 @@ export function ImportPage() {
 
   return (
     <>
-      <PageHeader title={t('imports.title')} description={t('imports.description')} />
-      <ImportContent />
+      <TopBar title={t('imports.title')} back={{ to: '/transactions', label: t('imports.back') }} />
+      <div className="max-w-[1180px] px-4 pt-2 pb-12 md:px-7">
+        <ImportContent />
+      </div>
     </>
   );
 }
@@ -93,30 +95,39 @@ function ImportSteps({ accounts, pluggyOn }: ImportStepsProps) {
 
   if (step?.name === 'imported') {
     return (
-      <ImportDone
-        result={step.result}
-        account={step.account}
-        source={step.source}
-        onImportAnother={startOver}
-      />
+      <>
+        <ImportStepsBar source={step.source} done={2} />
+        <ImportDone
+          result={step.result}
+          account={step.account}
+          source={step.source}
+          onImportAnother={startOver}
+        />
+      </>
     );
   }
   if (step?.name === 'previewed') {
     const { account, source } = step;
     return (
-      <ImportPreviewSection
-        source={source}
-        account={account}
-        accounts={accounts}
-        preview={step.preview}
-        onChooseAnother={startOver}
-        onImported={(result) => setStep({ name: 'imported', source: source.kind, account, result })}
-      />
+      <>
+        <ImportStepsBar source={source.kind} done={1} />
+        <ImportPreviewSection
+          source={source}
+          account={account}
+          accounts={accounts}
+          preview={step.preview}
+          onChooseAnother={startOver}
+          onImported={(result) =>
+            setStep({ name: 'imported', source: source.kind, account, result })
+          }
+        />
+      </>
     );
   }
   return (
     <>
       {pluggyOn && <SourceChoice value={kind} onChange={setKind} />}
+      <ImportStepsBar source={pluggyOn ? kind : 'file'} done={0} />
       {kind === 'pluggy' && pluggyOn ? (
         <SyncSource
           accounts={accounts}
@@ -136,7 +147,10 @@ function ImportSteps({ accounts, pluggyOn }: ImportStepsProps) {
   );
 }
 
-const SOURCE_KINDS: SourceKind[] = ['file', 'pluggy'];
+const SOURCES: { kind: SourceKind; icon: LucideIcon }[] = [
+  { kind: 'file', icon: FileUp },
+  { kind: 'pluggy', icon: Plug },
+];
 
 /** Two buttons in one, as radio buttons: a bank file or Pluggy. */
 function SourceChoice({
@@ -150,13 +164,13 @@ function SourceChoice({
   const name = useId();
 
   return (
-    <fieldset className="mb-6">
-      <legend className={LABEL_CLASS}>{t('imports.source.label')}</legend>
-      <div className="inline-flex rounded-md border border-line-strong bg-card p-0.5">
-        {SOURCE_KINDS.map((kind) => (
+    <fieldset className="mb-3">
+      <legend className="sr-only">{t('imports.source.label')}</legend>
+      <div className="inline-flex rounded-full border border-line bg-sunk p-0.5">
+        {SOURCES.map(({ kind, icon: Icon }) => (
           <label
             key={kind}
-            className="cursor-pointer rounded px-3 py-1.5 font-medium text-sm text-muted transition-colors has-checked:bg-page has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-ink"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-muted text-xs transition-colors hover:text-ink has-checked:bg-page has-checked:font-medium has-checked:text-ink has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-ink"
           >
             <input
               type="radio"
@@ -166,6 +180,7 @@ function SourceChoice({
               onChange={() => onChange(kind)}
               className="sr-only"
             />
+            <Icon aria-hidden className="size-3.5" />
             {t(`imports.source.${kind}`)}
           </label>
         ))}

@@ -303,7 +303,9 @@ export const en: Messages = {
   },
   imports: {
     title: 'Import a statement',
-    description: 'Bring in your bank’s transactions. Nothing is saved until you confirm.',
+    back: 'Back to Transactions',
+    // The steps shown above every part of an import.
+    steps: { file: 'File', pluggy: 'Days', review: 'Review' },
     // Where the rows come from, chosen when Pluggy sync is on.
     source: {
       label: 'Source',
@@ -321,7 +323,7 @@ export const en: Messages = {
       accountMissing: 'Choose the account this statement is for.',
       file: 'File',
       chooseFile: 'Choose file',
-      noFile: 'No file chosen',
+      dropHere: 'Drag the file here',
       fileHint: 'An OFX file exported from your bank, up to 2 MB.',
       fileMissing: 'Choose a file.',
       fileEmpty: 'This file is empty.',
@@ -411,6 +413,7 @@ export const en: Messages = {
       update_one: 'Update {{count}} amount',
       update_other: 'Update {{count}} amounts',
       noneChosen: 'Mark the transactions you want to import.',
+      chosen: '{{count}} of {{total}} chosen',
       importing: 'Importing…',
     },
     done: {

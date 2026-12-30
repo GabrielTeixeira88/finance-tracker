@@ -43,7 +43,7 @@ Version 1.0 is everything in [the design](https://gabrielteixeira88.github.io/fi
 - [x] Accounts, categories, transactions and transfers
 - [x] OFX import, Pluggy sync and backups
 - [x] Painel and Movimentações in the new design
-- [ ] Importar and Configurações in the new design
+- [x] Importar and Configurações in the new design
 - [ ] Nubank's CSV files
 - [ ] Release v0.1.0, with a Windows program to download
 - [ ] Budgets, category rules and card bills

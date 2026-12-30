@@ -20,6 +20,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, Component: OverviewPage },
       { path: 'transactions', Component: TransactionsPage },
+      { path: 'import', Component: ImportPage },
       {
         path: 'settings',
         Component: SettingsLayout,
@@ -37,10 +38,7 @@ export const routes: RouteObject[] = [
       { path: 'connections', element: <Navigate to="/settings/connections" replace /> },
       {
         Component: NarrowPage,
-        children: [
-          { path: 'import', Component: ImportPage },
-          { path: '*', Component: NotFoundPage },
-        ],
+        children: [{ path: '*', Component: NotFoundPage }],
       },
     ],
   },

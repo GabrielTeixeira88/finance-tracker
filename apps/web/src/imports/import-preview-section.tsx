@@ -14,7 +14,9 @@ import {
   Clock,
   CopyCheck,
   CreditCard,
+  FileText,
   type LucideIcon,
+  Plug,
   RefreshCw,
   TriangleAlert,
 } from 'lucide-react';
@@ -22,6 +24,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/error-message.ts';
 import { Button } from '../components/button.tsx';
+import { IconBadge } from '../components/icon-badge.tsx';
+import { CARD_CLASS } from '../components/section.tsx';
 import { formatShortDay } from '../i18n/format-day.ts';
 import { useCreateImport, useCreateSync } from './queries.ts';
 
@@ -59,7 +63,7 @@ const BILL_PAYMENT_MARK = {
 const CHECKBOX_CLASS = 'size-4 shrink-0 accent-ink';
 
 const ROW_SELECT_CLASS =
-  'block max-w-full rounded-md border border-line-strong bg-page py-1 pl-2 text-sm shadow-sm focus:border-ink focus:outline-2 focus:outline-ink/20 aria-invalid:border-loss';
+  'block w-full max-w-full rounded-md border border-line-strong bg-page py-1 pl-2 text-xs focus:border-ink focus:outline-2 focus:outline-ink/20 aria-invalid:border-loss';
 
 /** Recording a row as income or an expense, by its sign, rather than as a transfer. */
 const BY_SIGN = 'by-sign';
@@ -165,57 +169,55 @@ export function ImportPreviewSection({
 
   return (
     <section aria-labelledby={headingId}>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2
-            id={headingId}
-            ref={headingRef}
-            tabIndex={-1}
-            className="font-semibold text-base outline-none"
-          >
-            {t('imports.preview.title')}
-          </h2>
-          <p className="break-words text-sm text-muted">
-            {source.kind === 'file'
-              ? t('imports.preview.source', { file: source.file.fileName, account: account.name })
-              : t('imports.preview.pluggySource', {
-                  from: day(source.range.from),
-                  to: day(source.range.to),
-                  account: account.name,
-                })}
-          </p>
+      <div className={`mb-3 p-4 ${CARD_CLASS}`}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <IconBadge icon={fromFile ? FileText : Plug} />
+          <div className="min-w-0 grow">
+            <h2 id={headingId} ref={headingRef} tabIndex={-1} className="sr-only">
+              {t('imports.preview.title')}
+            </h2>
+            <p className="break-words font-medium text-[13px]">
+              {source.kind === 'file'
+                ? t('imports.preview.source', { file: source.file.fileName, account: account.name })
+                : t('imports.preview.pluggySource', {
+                    from: day(source.range.from),
+                    to: day(source.range.to),
+                    account: account.name,
+                  })}
+            </p>
+          </div>
+          <Button variant="ghost" onClick={onChooseAnother}>
+            {fromFile ? t('imports.preview.another') : t('imports.preview.otherDays')}
+          </Button>
         </div>
-        <Button onClick={onChooseAnother}>
-          {fromFile ? t('imports.preview.another') : t('imports.preview.otherDays')}
-        </Button>
-      </div>
 
-      <div className="mb-4 flex flex-col gap-1 text-sm">
-        <p>
-          <Summary rows={preview.rows} fromFile={fromFile} />
-        </p>
-        {preview.skipped > 0 && (
-          <p className="text-muted">{t('imports.preview.skipped', { count: preview.skipped })}</p>
-        )}
-        {preview.unconverted > 0 && (
-          <p className="text-warn">
-            {t('imports.preview.unconverted', { count: preview.unconverted })}
+        <div className="mt-3 flex flex-col gap-1 text-xs">
+          <p className="text-[13px]">
+            <Summary rows={preview.rows} fromFile={fromFile} />
           </p>
-        )}
-        {notes.map((status) => (
-          <p key={status} className="text-muted">
-            {t(`imports.preview.statusNotes.${status}`)}
-          </p>
-        ))}
-        {preview.rows.length > 0 && importable.length === 0 && (
-          <p className="font-medium">
-            {fromFile ? t('imports.preview.nothingNew') : t('imports.preview.periodNothingNew')}
-          </p>
-        )}
+          {preview.skipped > 0 && (
+            <p className="text-muted">{t('imports.preview.skipped', { count: preview.skipped })}</p>
+          )}
+          {preview.unconverted > 0 && (
+            <p className="text-warn">
+              {t('imports.preview.unconverted', { count: preview.unconverted })}
+            </p>
+          )}
+          {notes.map((status) => (
+            <p key={status} className="text-muted">
+              {t(`imports.preview.statusNotes.${status}`)}
+            </p>
+          ))}
+          {preview.rows.length > 0 && importable.length === 0 && (
+            <p className="font-medium">
+              {fromFile ? t('imports.preview.nothingNew') : t('imports.preview.periodNothingNew')}
+            </p>
+          )}
+        </div>
       </div>
 
       {preview.rows.length > 0 && (
-        <div className="overflow-hidden rounded-lg border border-line bg-card">
+        <div className={`overflow-hidden ${CARD_CLASS}`}>
           {importable.length > 0 && (
             <ChooseAll
               importable={importable}
@@ -273,9 +275,11 @@ export function ImportPreviewSection({
               {errorMessage(create.error, t)}
             </p>
           ) : (
-            chosen.size === 0 && (
-              <p className="text-sm text-muted">{t('imports.preview.noneChosen')}</p>
-            )
+            <p className="text-muted text-xs">
+              {chosen.size === 0
+                ? t('imports.preview.noneChosen')
+                : t('imports.preview.chosen', { count: chosen.size, total: importable.length })}
+            </p>
           )}
         </div>
       )}
@@ -318,7 +322,7 @@ function ChooseAll({ importable, chosen, onChange }: ChooseAllProps) {
   const all = importable.every((row) => chosen.has(row.index));
 
   return (
-    <label className="flex cursor-pointer items-center gap-3 border-line border-b bg-page px-4 py-2 font-medium text-sm">
+    <label className="flex cursor-pointer items-center gap-3 border-line border-b px-4 py-2 text-muted text-xs">
       <input
         type="checkbox"
         checked={all}
@@ -372,10 +376,10 @@ function PreviewRow({
   );
 
   return (
-    <li>
+    <li className="transition-colors has-[label:hover]:bg-line/40 lg:flex lg:items-center">
       {/* The whole row marks it. A label holds only inline content, so the lines are spans. */}
       <label
-        className={`flex items-center gap-3 px-4 py-3 ${imported ? '' : 'cursor-pointer transition-colors hover:bg-line/40'}`}
+        className={`flex min-w-0 flex-1 items-center gap-3 px-4 py-2 text-xs ${imported ? 'text-muted' : 'cursor-pointer'}`}
       >
         <input
           type="checkbox"
@@ -384,45 +388,41 @@ function PreviewRow({
           onChange={onToggle}
           className={CHECKBOX_CLASS}
         />
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-muted lg:w-32">{formatShortDay(row.date, i18n.language)}</span>
+          <span className="min-w-0 grow basis-40 break-words font-medium">{description}</span>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
+            {mark && <Badge {...mark} label={t(`imports.preview.statuses.${row.status}`)} />}
+            {row.status === 'changed' && row.match && (
+              <span>
+                {t('imports.preview.matchAmount', {
+                  amount: formatMoney(Money.fromJSON(row.match.amount), i18n.language),
+                })}
+              </span>
+            )}
+            {row.status === 'possible_duplicate' && row.match && row.match.date !== row.date && (
+              <span>
+                {t('imports.preview.matchDay', {
+                  day: formatShortDay(row.match.date, i18n.language),
+                })}
+              </span>
+            )}
+            {row.pending && <Badge {...PENDING_MARK} label={t('imports.preview.pending')} />}
+            {asksForAccount(row) && (
+              <Badge {...BILL_PAYMENT_MARK} label={t('imports.preview.billPayment')} />
+            )}
+          </span>
+        </span>
         <span
-          className={`flex min-w-0 flex-1 items-center justify-between gap-4 ${imported ? 'opacity-60' : ''}`}
+          className={`w-28 shrink-0 text-right font-medium tabular-nums ${money.isPositive() && !imported ? 'text-gain' : ''}`}
         >
-          <span className="min-w-0">
-            <span className="block break-words font-medium text-sm">{description}</span>
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-              <span>{formatShortDay(row.date, i18n.language)}</span>
-              {mark && <Badge {...mark} label={t(`imports.preview.statuses.${row.status}`)} />}
-              {row.status === 'changed' && row.match && (
-                <span>
-                  {t('imports.preview.matchAmount', {
-                    amount: formatMoney(Money.fromJSON(row.match.amount), i18n.language),
-                  })}
-                </span>
-              )}
-              {row.status === 'possible_duplicate' && row.match && row.match.date !== row.date && (
-                <span>
-                  {t('imports.preview.matchDay', {
-                    day: formatShortDay(row.match.date, i18n.language),
-                  })}
-                </span>
-              )}
-              {row.pending && <Badge {...PENDING_MARK} label={t('imports.preview.pending')} />}
-              {asksForAccount(row) && (
-                <Badge {...BILL_PAYMENT_MARK} label={t('imports.preview.billPayment')} />
-              )}
-            </span>
-          </span>
-          <span
-            className={`shrink-0 font-medium text-sm tabular-nums ${money.isPositive() ? 'text-gain' : ''}`}
-          >
-            {money.isPositive() ? `+${amount}` : amount}
-          </span>
+          {money.isPositive() ? `+${amount}` : amount}
         </span>
       </label>
       {/* Outside the label, which would otherwise take the select as its own. */}
+      {!(checked && canChoose) && <span aria-hidden className="w-62 max-lg:hidden" />}
       {checked && canChoose && (
-        // Lined up with the description, past the box.
-        <div className="pr-4 pb-3 pl-11">
+        <div className="pr-4 pb-2 pl-11 lg:w-62 lg:py-1 lg:pl-0">
           <select
             id={selectId}
             value={choice}
@@ -464,9 +464,9 @@ function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium text-xs ${className}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] ${className}`}
     >
-      <Icon aria-hidden className="size-3.5" />
+      <Icon aria-hidden className="size-3" />
       {label}
     </span>
   );
