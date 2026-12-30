@@ -1,21 +1,16 @@
-import type { Account, Category, SingleTransaction, Transaction } from '@finance-tracker/core';
-import { ArrowLeftRight, FileUp, Plus, WandSparkles } from 'lucide-react';
-import { useState } from 'react';
+import type { Account, Category } from '@finance-tracker/core';
+import { ArrowLeftRight, CreditCard, FileUp, Plus, WandSparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useAccounts } from '../accounts/queries.ts';
 import { errorMessage } from '../api/error-message.ts';
 import { useCategories } from '../categories/queries.ts';
-import { RulePanel, type RuleTarget } from '../category-rules/rule-panel.tsx';
 import { Button, buttonClass } from '../components/button.tsx';
-import { Dialog } from '../components/dialog.tsx';
 import { FIELD_ERROR_CLASS } from '../components/form-styles.ts';
 import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
-import { PanelBody, SidePanel } from '../components/side-panel.tsx';
 import { localToday } from '../i18n/format-day.ts';
 import { TopBar } from '../layout/top-bar.tsx';
-import { DeleteConfirmation } from './delete-confirmation.tsx';
 import {
   type FiltersChange,
   filterParams,
@@ -27,24 +22,21 @@ import {
   withoutFilters,
 } from './filters.ts';
 import { ListToolbar } from './list-toolbar.tsx';
-import { useTransactionSummary, useTransactions, useTransfer } from './queries.ts';
+import { useTransactionSummary, useTransactions } from './queries.ts';
 import { SelectionBar } from './selection-bar.tsx';
-import { TransactionForm } from './transaction-form.tsx';
+import { type RowHandlers, useTransactionPanels } from './transaction-panels.tsx';
 import { TransactionTable } from './transaction-table.tsx';
+import { useSelection } from './use-selection.ts';
 
 /** How many transactions load at a time: more than most months have. */
 const PAGE_SIZE = 100;
 
-/** No transactions chosen. */
-const NOTHING: ReadonlySet<string> = new Set();
-
 /** Movimentações: every transaction, a month at a time unless asked otherwise. */
 export function TransactionsPage() {
   const { t } = useTranslation();
-  // 'new' while adding a transaction, the transaction while editing one, null when closed.
-  const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
-  const [deleting, setDeleting] = useState<Transaction[] | null>(null);
-  const [rule, setRule] = useState<RuleTarget | null>(null);
+  const { panels, onAdd, ...handlers } = useTransactionPanels();
+  const accounts = useAccounts();
+  const hasCard = accounts.data?.some(({ type, archived }) => type === 'credit_card' && !archived);
 
   return (
     <>
@@ -52,6 +44,12 @@ export function TransactionsPage() {
         title={t('transactions.title')}
         actions={
           <>
+            {hasCard && (
+              <Link to="/transactions/bill" className={buttonClass('ghost')}>
+                <CreditCard aria-hidden className="size-4" />
+                {t('cards.title')}
+              </Link>
+            )}
             <Link to="/settings/categories/rules" className={buttonClass('ghost')}>
               <WandSparkles aria-hidden className="size-4" />
               {t('transactions.rules')}
@@ -60,7 +58,7 @@ export function TransactionsPage() {
               <FileUp aria-hidden className="size-4" />
               {t('transactions.import')}
             </Link>
-            <Button variant="primary" onClick={() => setEditing('new')}>
+            <Button variant="primary" onClick={() => onAdd()}>
               <Plus aria-hidden className="size-4" />
               {t('transactions.new')}
             </Button>
@@ -68,127 +66,11 @@ export function TransactionsPage() {
         }
       />
       <div className="px-4 pt-1.5 pb-12 md:px-7">
-        <TransactionsContent
-          onEdit={setEditing}
-          onMakeRule={({ description, categoryId }) =>
-            setRule({ draft: { text: description, categoryId } })
-          }
-          onDelete={setDeleting}
-        />
+        <TransactionsContent {...handlers} />
       </div>
-
-      <SidePanel
-        open={editing !== null}
-        onClose={() => setEditing(null)}
-        title={
-          editing === 'new'
-            ? t('transactions.form.createTitle')
-            : editing?.kind === 'transfer'
-              ? t('transactions.form.editTransferTitle')
-              : t('transactions.form.editTitle')
-        }
-      >
-        <FormWithChoices
-          transaction={editing === 'new' || editing === null ? undefined : editing}
-          onDone={() => setEditing(null)}
-        />
-      </SidePanel>
-      <RulePanel target={rule} onClose={() => setRule(null)} />
-      <DeleteDialog transactions={deleting} onClose={() => setDeleting(null)} />
+      {panels}
     </>
   );
-}
-
-interface DeleteDialogProps {
-  /** What to delete, or null while there is nothing to ask. */
-  transactions: Transaction[] | null;
-  onClose: () => void;
-}
-
-/** Asks before deleting what was pressed in a row's menu, or everything chosen in the list. */
-function DeleteDialog({ transactions, onClose }: DeleteDialogProps) {
-  const { t } = useTranslation();
-  const count = transactions?.length ?? 0;
-  const transfers = transactions?.some(({ kind }) => kind === 'transfer') ?? false;
-  const [title, question] =
-    count > 1
-      ? [
-          t('transactions.selection.deleteTitle', { count }),
-          transfers
-            ? t('transactions.selection.deleteTransfersConfirm')
-            : t('transactions.selection.deleteConfirm'),
-        ]
-      : transfers
-        ? [t('transactions.form.deleteTransferTitle'), t('transactions.form.deleteTransferConfirm')]
-        : [t('transactions.form.deleteTitle'), t('transactions.form.deleteConfirm')];
-
-  return (
-    <Dialog open={transactions !== null} onClose={onClose} title={title}>
-      {transactions && (
-        <DeleteConfirmation
-          ids={transactions.map(({ id }) => id)}
-          question={question}
-          onCancel={onClose}
-          onDeleted={onClose}
-        />
-      )}
-    </Dialog>
-  );
-}
-
-interface FormWithChoicesProps {
-  /** The transaction to edit, or a leg of the transfer to edit; none to add one. */
-  transaction: Transaction | undefined;
-  onDone: () => void;
-}
-
-/** The form, once the accounts and categories it offers have loaded. */
-function FormWithChoices({ transaction, onDone }: FormWithChoicesProps) {
-  const { t } = useTranslation();
-  const accounts = useAccounts();
-  const categories = useCategories();
-  // A leg is edited through its transfer. With an empty id, the query waits.
-  const transferId = transaction?.kind === 'transfer' ? transaction.transferId : '';
-  const transfer = useTransfer(transferId);
-
-  // Data loaded earlier stays shown if refreshing it fails, as after deleting the transfer.
-  const failed = [accounts, categories, ...(transferId ? [transfer] : [])].filter(
-    (query) => query.isError && !query.data,
-  );
-  if (failed.length > 0) {
-    const retry = () => {
-      for (const query of failed) void query.refetch();
-    };
-    return (
-      <PanelBody>
-        <LoadError error={failed[0]?.error} onRetry={retry} />
-      </PanelBody>
-    );
-  }
-  if (!accounts.data || !categories.data || (transferId && !transfer.data)) {
-    return (
-      <PanelBody>
-        <p className="text-muted text-sm">{t('common.loading')}</p>
-      </PanelBody>
-    );
-  }
-  return (
-    <TransactionForm
-      listed={transaction}
-      transfer={transferId ? transfer.data : undefined}
-      accounts={accounts.data}
-      categories={categories.data}
-      onDone={onDone}
-    />
-  );
-}
-
-interface RowHandlers {
-  onEdit: (transaction: Transaction) => void;
-  /** Starts a category rule from its description. */
-  onMakeRule: (transaction: SingleTransaction) => void;
-  /** Asks before deleting them. */
-  onDelete: (transactions: Transaction[]) => void;
 }
 
 /** Loads the accounts and categories that the filters and each row's names come from. */
@@ -234,16 +116,7 @@ function FilteredTransactions({
   const transactions = useTransactions({ ...query, limit: PAGE_SIZE });
   // What was chosen in the list belongs to these filters: others start with nothing chosen.
   const view = filterParams(filters).toString();
-  const [selection, setSelection] = useState({ view, ids: NOTHING });
-  const chosen = selection.view === view ? selection.ids : NOTHING;
-  const select = (listed: Transaction[], add: boolean) => {
-    const ids = new Set(chosen);
-    for (const { id } of listed) {
-      if (add) ids.add(id);
-      else ids.delete(id);
-    }
-    setSelection({ view, ids });
-  };
+  const { chosen, select, clear } = useSelection(view);
   const setFilters: FiltersChange = (next, options) => setParams(filterParams(next), options);
 
   if (!summary.data || !transactions.data) {
@@ -321,7 +194,7 @@ function FilteredTransactions({
           selected={selected}
           categories={categories}
           onDelete={() => onDelete(selected)}
-          onClear={() => setSelection({ view, ids: NOTHING })}
+          onClear={clear}
         />
       )}
     </>

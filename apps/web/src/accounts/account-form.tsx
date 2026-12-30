@@ -5,6 +5,7 @@ import {
   type CreateAccountInput,
   createAccountInput,
   isoDate,
+  Money,
   parseAmount,
 } from '@finance-tracker/core';
 import { type FormEvent, useId, useState } from 'react';
@@ -15,7 +16,9 @@ import { Button } from '../components/button.tsx';
 import { FIELD_CLASS, FIELD_ERROR_CLASS, LABEL_CLASS } from '../components/form-styles.ts';
 import { TextField } from '../components/text-field.tsx';
 import { localToday } from '../i18n/format-day.ts';
-import { useSaveAccount } from './queries.ts';
+import { amountText } from '../transactions/amount-text.ts';
+import { CardFields, cardValues, readCard } from './card-fields.tsx';
+import { useAccounts, useSaveAccount } from './queries.ts';
 
 type OpeningBalanceInput = NonNullable<CreateAccountInput['openingBalance']>;
 
@@ -26,14 +29,22 @@ interface AccountFormProps {
 }
 
 export function AccountForm({ account, onDone }: AccountFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const id = useId();
+  const accounts = useAccounts();
   const [name, setName] = useState(account?.name ?? '');
   const [type, setType] = useState<AccountType>(account?.type ?? 'checking');
   const [nameMissing, setNameMissing] = useState(false);
   const [openingAmount, setOpeningAmount] = useState('');
   const [openingDate, setOpeningDate] = useState(() => localToday());
   const [openingErrors, setOpeningErrors] = useState<{ amount?: string; date?: string }>({});
+  const [card, setCard] = useState(() => {
+    const limit = account?.card?.limit;
+    return cardValues(account?.card, limit ? amountText(Money.fromJSON(limit), i18n.language) : '');
+  });
+  const [checked, setChecked] = useState(false);
+  const isCard = type === 'credit_card';
+  const readTerms = readCard(card);
   const save = useSaveAccount(account);
 
   const nameTaken = save.error instanceof ApiError && save.error.code === 'account_name_taken';
@@ -46,13 +57,20 @@ export function AccountForm({ account, onDone }: AccountFormProps) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    setChecked(true);
     // The same rules the server applies, so most mistakes are caught before sending.
     const parsed = createAccountInput.safeParse({ name, type });
     setNameMissing(!parsed.success);
     const opening = account ? {} : readOpeningBalance();
-    if (parsed.success && !opening.invalid) {
+    const wrongCard = isCard && Object.keys(readTerms.errors).length > 0;
+    if (parsed.success && !opening.invalid && !wrongCard) {
       save.mutate(
-        { name: parsed.data.name, type: parsed.data.type, openingBalance: opening.value },
+        {
+          name: parsed.data.name,
+          type: parsed.data.type,
+          openingBalance: opening.value,
+          ...(isCard && { card: readTerms.card }),
+        },
         { onSuccess: onDone },
       );
     }
@@ -101,6 +119,15 @@ export function AccountForm({ account, onDone }: AccountFormProps) {
           ))}
         </select>
       </div>
+
+      {isCard && (
+        <CardFields
+          values={card}
+          onChange={setCard}
+          errors={checked ? readTerms.errors : {}}
+          accounts={accounts.data ?? []}
+        />
+      )}
 
       {/* Only when creating: later, the opening balance is edited as a transaction. */}
       {!account && (

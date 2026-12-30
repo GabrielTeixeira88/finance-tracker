@@ -3,6 +3,7 @@ import {
   type Category,
   isoDate,
   Money,
+  type MoneyJSON,
   parseAmount,
   type SingleTransaction,
   type Transaction,
@@ -46,14 +47,25 @@ const CATEGORY_ERRORS = new Set([
 /** Gives a field the focus when the panel opens. React keeps `autoFocus` to itself. */
 const focusFirst = (field: HTMLInputElement | null) => field?.setAttribute('autofocus', '');
 
+/** What a new transfer starts as, such as the payment of a bill. */
+export interface TransferDraft {
+  /** Left out, the first account that is not where it goes. */
+  fromAccountId: string | null;
+  toAccountId: string;
+  amount: MoneyJSON;
+  description: string;
+}
+
 interface TransactionFormProps {
   /**
    * The transaction to edit, or a leg of the transfer to edit; leave it out to add a new one,
    * which may be either. A transfer stays a transfer, and a transaction can't become one.
    */
-  listed?: Transaction;
+  listed?: Transaction | undefined;
   /** The whole transfer, when `listed` is one of its legs. */
-  transfer?: Transfer;
+  transfer?: Transfer | undefined;
+  /** Starts a new one as this transfer. */
+  draft?: TransferDraft | undefined;
   /** Every account and category, archived ones included. Only active ones are offered. */
   accounts: Account[];
   categories: Category[];
@@ -63,6 +75,7 @@ interface TransactionFormProps {
 export function TransactionForm({
   listed,
   transfer,
+  draft,
   accounts,
   categories,
   onDone,
@@ -77,18 +90,25 @@ export function TransactionForm({
     i18n.language,
   );
   const [kind, setKind] = useState<ChosenKind | 'opening_balance'>(
-    transfer ? 'transfer' : (transaction?.kind ?? 'expense'),
+    transfer || draft ? 'transfer' : (transaction?.kind ?? 'expense'),
   );
-  const [amount, setAmount] = useState(() => (editing ? typedAmount(editing, i18n.language) : ''));
+  const [amount, setAmount] = useState(() => {
+    if (editing) return typedAmount(editing, i18n.language);
+    return draft ? amountText(Money.fromJSON(draft.amount), i18n.language) : '';
+  });
   const [date, setDate] = useState(() => editing?.date ?? localToday());
   // Where the money is, or where a transfer comes from.
   const [accountId, setAccountId] = useState(
-    transaction?.accountId ?? transfer?.fromAccountId ?? accountChoices[0]?.id ?? '',
+    transaction?.accountId ??
+      transfer?.fromAccountId ??
+      draft?.fromAccountId ??
+      accountChoices.find(({ id }) => id !== draft?.toAccountId)?.id ??
+      '',
   );
   const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? '');
   // Where a transfer goes.
-  const [toAccountId, setToAccountId] = useState(transfer?.toAccountId ?? '');
-  const [description, setDescription] = useState(editing?.description ?? '');
+  const [toAccountId, setToAccountId] = useState(transfer?.toAccountId ?? draft?.toAccountId ?? '');
+  const [description, setDescription] = useState(editing?.description ?? draft?.description ?? '');
   const [errors, setErrors] = useState<{ amount?: string; date?: string }>({});
   const saveTransaction = useSaveTransaction(transaction);
   const saveTransfer = useSaveTransfer(transfer);

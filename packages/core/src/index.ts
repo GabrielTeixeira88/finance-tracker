@@ -6,6 +6,7 @@ export {
   type CreateAccountInput,
   createAccountInput,
   type NewAccount,
+  type UpdateAccountInput,
   updateAccountInput,
 } from './accounts.ts';
 export {

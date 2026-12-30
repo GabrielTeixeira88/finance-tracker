@@ -30,7 +30,11 @@ export function useSaveAccount(account?: Account) {
   return useMutation({
     mutationFn: ({ openingBalance, ...values }: CreateAccountInput) =>
       account
-        ? api.accounts.update(account.id, { name: values.name, type: values.type })
+        ? api.accounts.update(account.id, {
+            name: values.name,
+            type: values.type,
+            card: values.card,
+          })
         : api.accounts.create({ ...values, openingBalance }),
     onSuccess: () =>
       // A new account brings its balance, even a zero one, and maybe an opening balance.
@@ -40,10 +44,13 @@ export function useSaveAccount(account?: Account) {
 
 export function useSetAccountArchived() {
   const api = useApi();
+  const queryClient = useQueryClient();
   const refresh = useRefreshAccounts();
   return useMutation({
     mutationFn: ({ id, archived }: { id: string; archived: boolean }) =>
       api.accounts.update(id, { archived }),
-    onSuccess: refresh,
+    // Only active cards have bills.
+    onSuccess: () =>
+      Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY })]),
   });
 }
