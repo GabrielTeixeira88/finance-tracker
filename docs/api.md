@@ -396,6 +396,69 @@ side.
 - Each currency has its own entries, so a category can appear once per currency.
 - Amounts keep the sign of the expenses, negative.
 
+## Budgets
+
+What someone plans to spend in each expense category, month by month, in reais. What was spent
+is always added up from the transactions, so transfers and income never count.
+
+`GET /api/budgets/2026-12` answers the month's plan next to what happened:
+
+```json
+{
+  "month": "2026-12",
+  "categories": [
+    {
+      "categoryId": "01a25140-2b6e-7d1c-9f3a-0c5e8b7d4a21",
+      "target": { "amount": "1000.00", "currency": "BRL" },
+      "onlyThisMonth": false,
+      "rolloverSince": "2026-10",
+      "carried": { "amount": "30.00", "currency": "BRL" },
+      "spent": { "amount": "-350.00", "currency": "BRL" },
+      "left": { "amount": "680.00", "currency": "BRL" }
+    }
+  ],
+  "uncategorized": { "amount": "-20.00", "currency": "BRL" },
+  "totals": {
+    "target": { "amount": "1000.00", "currency": "BRL" },
+    "spent": { "amount": "-350.00", "currency": "BRL" },
+    "left": { "amount": "650.00", "currency": "BRL" },
+    "carried": { "amount": "30.00", "currency": "BRL" },
+    "spentOutside": { "amount": "-20.00", "currency": "BRL" }
+  }
+}
+```
+
+- Every active expense category is listed, by name. One without a target has a `null` `target`
+  and `left`. An archived category appears only in months when something was spent in it.
+- `carried` is what earlier months left over since `rolloverSince`, or negative when they went
+  over. Months without a target leave nothing. Without a rollover, both are `null`.
+- `left` is the target plus what was carried, less what was spent.
+- `totals` counts only categories with a target, and its `left` leaves out what was `carried`.
+  Everything else spent that month, with or without a category, is in `spentOutside`.
+
+`PATCH /api/budgets/2026-12` changes the plan and answers the month again:
+
+```json
+{
+  "scope": "onward",
+  "categories": [
+    {
+      "categoryId": "01a25140-2b6e-7d1c-9f3a-0c5e8b7d4a21",
+      "target": { "amount": "1000.00", "currency": "BRL" },
+      "rollover": true
+    }
+  ]
+}
+```
+
+- `scope` says which months the targets are for: `onward`, from this month until one with a newer
+  target, or `only`, this month alone. Earlier months never change.
+- A `target` is zero or more, or `null` for none. Categories left out stay as they are, and so
+  does a `target` or `rollover` left out.
+- `rollover` starts carrying what is left over from this month on, whatever the `scope`. Turning
+  it off forgets what had been carried.
+- Either every change is saved or none is.
+
 ## Imports
 
 Bank files are imported in two steps: a preview that saves nothing, then the import itself.

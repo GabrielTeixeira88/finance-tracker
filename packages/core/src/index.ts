@@ -16,6 +16,18 @@ export {
   DAILY_BACKUPS_KEPT,
 } from './backups.ts';
 export {
+  BUDGET_CURRENCY,
+  BUDGET_SCOPES,
+  type BudgetChanges,
+  type BudgetScope,
+  type BudgetTotals,
+  type CategoryBudget,
+  MAX_BUDGET_CHANGES,
+  type MonthBudget,
+  type UpdateBudgetInput,
+  updateBudgetInput,
+} from './budgets.ts';
+export {
   CATEGORY_KINDS,
   type Category,
   type CategoryChanges,
