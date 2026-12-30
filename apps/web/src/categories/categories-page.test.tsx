@@ -17,10 +17,12 @@ describe('CategoriesPage', () => {
   it('is reachable from the settings', async () => {
     const { router, user } = await renderApp('/settings');
 
-    await user.click(screen.getByRole('link', { name: 'Categorias' }));
+    await user.click(screen.getByRole('link', { name: 'Categorias e regras' }));
 
     expect(router.state.location.pathname).toBe('/settings/categories');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Categorias' })).toBeDefined();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Categorias e regras' }),
+    ).toBeDefined();
   });
 
   it('creates an expense and an income category, each in its own section', async () => {

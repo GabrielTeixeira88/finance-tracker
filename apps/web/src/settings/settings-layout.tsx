@@ -27,7 +27,7 @@ export function SettingsLayout() {
             <li key={to}>
               <NavLink
                 to={to}
-                end
+                end={to === '/settings'}
                 className={({ isActive }) =>
                   `block rounded-[10px] px-2.5 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-ink ${isActive ? 'bg-line' : 'hover:bg-line/60'}`
                 }

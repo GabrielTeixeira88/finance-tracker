@@ -11,9 +11,11 @@ import type {
   Category,
   CategoryChanges,
   CategoryKind,
+  CategoryRule,
   CategorySpending,
   CreateAccountInput,
   CreateCategoryInput,
+  CreateCategoryRuleInput,
   CreateConnectionInput,
   CreateFixedBillInput,
   CreateImportInput,
@@ -34,6 +36,8 @@ import type {
   PluggyConnection,
   PluggyConnectionDetails,
   PluggyStatus,
+  RuleMatches,
+  RuleMatchesQuery,
   SelectionResult,
   SpendingQuery,
   SummarizeTransactionsQuery,
@@ -43,6 +47,7 @@ import type {
   TransactionSummary,
   Transfer,
   UpdateBudgetInput,
+  UpdateCategoryRuleInput,
   UpdateFixedBillInput,
   UpdateTransactionInput,
   UpdateTransferInput,
@@ -147,6 +152,18 @@ export function createApi(send: Send = browserFetch) {
       update: (categoryId: string, changes: CategoryChanges) =>
         request<Category>('PATCH', `/categories/${id(categoryId)}`, changes),
     },
+    /** Rules that categorize the transactions arriving without a category. */
+    categoryRules: {
+      list: () => request<CategoryRule[]>('GET', '/category-rules'),
+      create: (input: CreateCategoryRuleInput) =>
+        request<CategoryRule>('POST', '/category-rules', input),
+      update: (ruleId: string, changes: UpdateCategoryRuleInput) =>
+        request<CategoryRule>('PATCH', `/category-rules/${id(ruleId)}`, changes),
+      delete: (ruleId: string) => request<undefined>('DELETE', `/category-rules/${id(ruleId)}`),
+      /** What a rule would categorize among the transactions without a category. */
+      matches: (query: RuleMatchesQuery) =>
+        request<RuleMatches>('GET', withQuery('/category-rules/matches', query)),
+    },
     transactions: {
       /** One page, newest first. Pass the previous page's `nextCursor` as `cursor` for the next. */
       list: (query: ListTransactionsQuery = {}) =>
@@ -182,7 +199,6 @@ export function createApi(send: Send = browserFetch) {
       list: (query: BalancesQuery = {}) =>
         request<AccountBalance[]>('GET', withQuery('/balances', query)),
     },
-    /** Figures calculated from the transactions, such as each month's income and expenses. */
     /** What is planned for each expense category in a month such as "2026-12". */
     budgets: {
       get: (month: string) => request<MonthBudget>('GET', `/budgets/${id(month)}`),
@@ -198,6 +214,7 @@ export function createApi(send: Send = browserFetch) {
         request<FixedBill>('PATCH', `/fixed-bills/${id(billId)}`, changes),
       delete: (billId: string) => request<undefined>('DELETE', `/fixed-bills/${id(billId)}`),
     },
+    /** Figures calculated from the transactions, such as each month's income and expenses. */
     reports: {
       cashFlow: (query: CashFlowQuery) =>
         request<CashFlowMonth[]>('GET', withQuery('/reports/cash-flow', query)),
