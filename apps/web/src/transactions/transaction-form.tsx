@@ -9,7 +9,7 @@ import {
   type Transfer,
 } from '@finance-tracker/core';
 import { ArrowLeftRight, Trash2 } from 'lucide-react';
-import { type FormEvent, useId, useRef, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -17,6 +17,7 @@ import { ApiError } from '../api/client.ts';
 import { errorMessage } from '../api/error-message.ts';
 import { Button, buttonClass } from '../components/button.tsx';
 import { FIELD_ERROR_CLASS, LABEL_CLASS } from '../components/form-styles.ts';
+import { PillOptions } from '../components/pill-options.tsx';
 import { SelectField } from '../components/select-field.tsx';
 import { PanelBody, PanelFooter } from '../components/side-panel.tsx';
 import { TextField } from '../components/text-field.tsx';
@@ -41,9 +42,6 @@ const CATEGORY_ERRORS = new Set([
   'category_archived',
   'category_kind_mismatch',
 ]);
-
-const KIND_OPTION_CLASS =
-  'inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-muted text-sm transition-colors hover:text-ink has-checked:bg-page has-checked:font-medium has-checked:text-ink has-checked:shadow-sm has-checked:ring-1 has-checked:ring-line has-focus-visible:outline-2 has-focus-visible:outline-ink';
 
 /** Gives a field the focus when the panel opens. React keeps `autoFocus` to itself. */
 const focusFirst = (field: HTMLInputElement | null) => field?.setAttribute('autofocus', '');
@@ -70,7 +68,6 @@ export function TransactionForm({
   onDone,
 }: TransactionFormProps) {
   const { t, i18n } = useTranslation();
-  const id = useId();
   const transaction = listed?.kind === 'transfer' ? undefined : listed;
   const editing = transaction ?? transfer;
   // Active accounts, plus those the transaction or transfer has if they were archived since.
@@ -194,24 +191,16 @@ export function TransactionForm({
             )}
           </div>
         ) : (
-          <fieldset>
-            <legend className="sr-only">{t('transactions.form.kind')}</legend>
-            <div className="inline-flex gap-0.5 rounded-full border border-line bg-sunk p-0.75">
-              {(transaction ? ENTRY_KINDS : NEW_KINDS).map((value) => (
-                <label key={value} className={KIND_OPTION_CLASS}>
-                  <input
-                    type="radio"
-                    name={`${id}-kind`}
-                    value={value}
-                    checked={kind === value}
-                    onChange={() => changeKind(value)}
-                    className="sr-only"
-                  />
-                  {t(`transactions.kinds.${value}`)}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <PillOptions<ChosenKind>
+            label={t('transactions.form.kind')}
+            hideLabel
+            options={(transaction ? ENTRY_KINDS : NEW_KINDS).map((value) => ({
+              value,
+              label: t(`transactions.kinds.${value}`),
+            }))}
+            value={kind}
+            onChange={changeKind}
+          />
         )}
 
         <div className="grid grid-cols-2 items-start gap-4">

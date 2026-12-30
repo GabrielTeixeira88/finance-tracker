@@ -1,6 +1,7 @@
 import {
   type AccountType,
   addMonths,
+  type BillPaymentMethod,
   type CategoryKind,
   listMonths,
   Money,
@@ -48,6 +49,31 @@ const BUDGET: { name: string; target: string; rollover?: boolean }[] = [
   { name: 'Compras', target: '250.00' },
 ];
 
+/** The bills the household expects every month, described as in the transactions below. */
+const FIXED_BILLS: {
+  description: string;
+  amount: string;
+  day: number;
+  category: string;
+  account: keyof DemoAccounts;
+  paymentMethod: BillPaymentMethod;
+}[] = [
+  ['Academia', '99.90', 6, 'Saúde', 'checking', 'pix'] as const,
+  ['Aluguel', '1950.00', 8, 'Moradia', 'checking', 'boleto'] as const,
+  ['Condomínio', '480.00', 10, 'Moradia', 'checking', 'boleto'] as const,
+  ['Conta de luz', '195.00', 12, 'Contas da casa', 'checking', 'direct_debit'] as const,
+  ['Internet', '119.90', 14, 'Contas da casa', 'checking', 'direct_debit'] as const,
+  ['Streaming de filmes', '39.90', 15, 'Assinaturas', 'card', 'card'] as const,
+  ['Streaming de música', '21.90', 20, 'Assinaturas', 'card', 'card'] as const,
+].map(([description, amount, day, category, account, paymentMethod]) => ({
+  description,
+  amount,
+  day,
+  category,
+  account,
+  paymentMethod,
+}));
+
 interface DemoAccounts {
   checking: string;
   savings: string;
@@ -89,6 +115,17 @@ export async function seedDemo(api: Api, today: string): Promise<void> {
       rollover,
     })),
   });
+
+  for (const { description, amount, day, category, account, paymentMethod } of FIXED_BILLS) {
+    await api.fixedBills.create({
+      description,
+      amount: brl(amount).toJSON(),
+      day,
+      categoryId: categories.get(category) ?? null,
+      accountId: accounts[account],
+      paymentMethod,
+    });
+  }
 
   let cardSpentLastMonth = Money.zero('BRL');
   for (const [index, month] of listMonths(firstMonth, monthOf(today)).entries()) {

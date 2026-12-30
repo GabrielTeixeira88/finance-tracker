@@ -125,4 +125,14 @@ describe('the online demo', () => {
     const { totals } = await api.budgets.get('2026-12');
     expect(totals.target).toEqual({ amount: '5285.00', currency: 'BRL' });
   });
+
+  it('has paid every fixed bill of the past months', async () => {
+    const api = await openDemo();
+
+    for (const month of MONTHS.slice(0, -1)) {
+      const bills = await api.fixedBills.list(month);
+      expect(bills).toHaveLength(7);
+      expect(bills.every(({ payment }) => payment !== null)).toBe(true);
+    }
+  });
 });
