@@ -488,3 +488,26 @@ each bill from the card's transactions.
   is not read as an installment, because it may be a date.
 - **One set of days.** Changing the closing day also moves the purchases of past bills. If banks
   changing it proves common, the days can be kept with the month they start.
+
+## 28. Positions are worked out from what happened
+
+_2026-12-30_
+
+Investments start with what the app needs to show a portfolio: which assets there are, what was
+bought, sold and received, and what each one is worth.
+
+- **One list of activities.** A purchase, a sale, a dividend and a fee are rows of the same list,
+  each about an account and usually an asset. Quantities, average prices and results are worked
+  out from them and never stored, so correcting an old purchase corrects what came after it.
+- **Apart from transactions.** An activity is not income or spending, so it never appears in the
+  budget or among expenses. It moves its account's cash once, and money arriving from another
+  account is a transfer, as before.
+- **Average cost.** Selling part of a position takes its share of the average cost, with fees, as
+  Brazilian tax rules do. Selling more than was held that day is refused.
+- **An opening position.** People can start with what they already hold and what it cost, without
+  typing years of purchases.
+- **The last price known, with its date.** A position is worth its quantity at the newest price,
+  which is typed by hand or comes from the last purchase or sale. The page shows the day it is
+  from. Fetching prices from an outside service is a later decision.
+- **Exact quantities.** They have up to 8 decimal places, enough for a bitcoin's smallest part, and
+  are integers like money.
