@@ -1,6 +1,7 @@
 import type {
   Account,
   AccountBalance,
+  CardStatement,
   Category,
   Transaction,
   TransactionPage,
@@ -153,6 +154,79 @@ describe('POST /api/transactions', () => {
     const response = await call('POST', '/transactions', opening);
 
     expect([response.status, errorCode(response)]).toEqual([409, 'opening_balance_exists']);
+  });
+});
+
+describe('POST /api/transactions/installments', () => {
+  const purchase = {
+    date: '2026-12-31',
+    amount: brl('-100'),
+    description: 'Sofá',
+    count: 3,
+  };
+
+  it('saves one expense for each part', async () => {
+    const { call, nubank, groceries } = await setup();
+
+    const { status, body } = await call<Transaction[]>('POST', '/transactions/installments', {
+      ...purchase,
+      accountId: nubank.id,
+      categoryId: groceries.id,
+    });
+
+    expect(status).toBe(201);
+    expect(
+      body.map(({ kind, date, amount, description, categoryId }) => [
+        kind,
+        date,
+        amount.amount,
+        description,
+        categoryId,
+      ]),
+    ).toEqual([
+      ['expense', '2026-12-31', '-33.34', 'Sofá - Parcela 1/3', groceries.id],
+      ['expense', '2027-01-31', '-33.33', 'Sofá - Parcela 2/3', groceries.id],
+      ['expense', '2027-02-28', '-33.33', 'Sofá - Parcela 3/3', groceries.id],
+    ]);
+    expect((await call<TransactionPage>('GET', '/transactions')).body.items).toHaveLength(3);
+  });
+
+  it('puts each part in the bill after the one before', async () => {
+    const { call, post } = await setup();
+    const card = await post<Account>('/accounts', {
+      name: 'Cartão',
+      type: 'credit_card',
+      currency: 'BRL',
+      card: { closingDay: 30, dueDay: 7, limit: brl('1000') },
+    });
+
+    await call('POST', '/transactions/installments', {
+      ...purchase,
+      accountId: card.id,
+      date: '2027-01-29',
+    });
+
+    const { body } = await call<CardStatement[]>('GET', '/cards?date=2027-01-29');
+    expect(body[0]?.bills.map(({ month, total }) => [month, total.amount])).toEqual([
+      ['2027-02', '33.34'],
+      ['2027-03', '33.33'],
+      ['2027-04', '33.33'],
+    ]);
+    expect(body[0]?.available?.amount).toBe('900.00');
+    expect(body[0]?.installments).toMatchObject([{ name: 'Sofá', number: 1, count: 3 }]);
+  });
+
+  it('saves nothing when a part is refused', async () => {
+    const { call, archive, nubank, salary } = await setup();
+    const add = (changes: object) =>
+      call('POST', '/transactions/installments', { ...purchase, accountId: nubank.id, ...changes });
+
+    expect(errorCode(await add({ categoryId: salary.id }))).toBe('category_kind_mismatch');
+    expect(errorCode(await add({ accountId: 'missing' }))).toBe('unknown_account');
+    expect(issuePaths(await add({ amount: brl('-0.02') }))).toEqual(['amount']);
+    await archive(`/accounts/${nubank.id}`);
+    expect(errorCode(await add({}))).toBe('account_archived');
+    expect((await call<TransactionPage>('GET', '/transactions')).body.items).toEqual([]);
   });
 });
 

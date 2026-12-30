@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import {
   balancesQuery,
   categorizeTransactionsInput,
+  createInstallmentsInput,
   createTransactionInput,
   deleteTransactionsInput,
   listTransactionsQuery,
@@ -9,6 +10,7 @@ import {
   updateTransactionInput,
 } from '@finance-tracker/core';
 import { Hono } from 'hono';
+import { createInstallments } from '../cards/installments.ts';
 import { parseBody, parseQuery } from '../errors.ts';
 import {
   categorizeTransactions,
@@ -32,6 +34,10 @@ export function transactionRoutes(db: DatabaseSync) {
     .post('/', async (c) => {
       const input = await parseBody(c, createTransactionInput);
       return c.json(createTransaction(db, input), 201);
+    })
+    .post('/installments', async (c) => {
+      const input = await parseBody(c, createInstallmentsInput);
+      return c.json(createInstallments(db, input), 201);
     })
     .post('/categorize', async (c) => {
       const { ids, categoryId } = await parseBody(c, categorizeTransactionsInput);
