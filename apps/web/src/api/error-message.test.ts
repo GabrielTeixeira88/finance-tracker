@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { describe, expect, it } from 'vitest';
 import { changeLanguage } from '../i18n/index.ts';
+import { ptBR } from '../i18n/locales/pt-BR.ts';
 import { ApiError, NetworkError } from './client.ts';
 import { errorMessage } from './error-message.ts';
 
@@ -17,6 +18,14 @@ describe('errorMessage', () => {
     expect(errorMessage(new ApiError(422, 'account_archived', 'Archived'), t)).toBe(
       'Essa conta está arquivada. Reative-a para lançar nela.',
     );
+  });
+
+  it('uses every message written for a code', () => {
+    const { network, unexpected, ...byCode } = ptBR.errors;
+    for (const [code, message] of Object.entries(byCode)) {
+      expect(errorMessage(new ApiError(422, code, 'Refused'), t)).toBe(message);
+    }
+    expect([network, unexpected]).not.toContain('');
   });
 
   it('says when the server cannot be reached', () => {
