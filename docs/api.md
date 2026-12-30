@@ -143,6 +143,57 @@ the kind cannot change. They are archived, not deleted.
 | `GET`   | `/api/categories/:id`                  |                             | The category                          |
 | `PATCH` | `/api/categories/:id`                  | Any of `{ name, archived }` | The updated category                  |
 
+## Category rules
+
+Rules give a category to transactions that arrive without one, by their description. They never
+replace a category.
+
+`GET /api/category-rules` lists them, by text:
+
+```json
+[
+  {
+    "id": "01a25140-2b6e-7d1c-9f3a-0c5e8b7d4a21",
+    "match": "contains",
+    "text": "Uber",
+    "accountId": null,
+    "minAmount": null,
+    "maxAmount": "80.00",
+    "categoryId": "01a25140-1c3d-7a90-8b2f-5d6e7f8a9b0c",
+    "active": true,
+    "appliedCount": 22,
+    "createdAt": "2026-12-07T12:00:00.000Z",
+    "updatedAt": "2026-12-07T12:00:00.000Z"
+  }
+]
+```
+
+- `match` is `contains` or `starts_with`, comparing the description with `text` whatever the
+  case, accents and spacing.
+- `accountId`, `minAmount` and `maxAmount` narrow it down, or are `null`. Amounts are sizes,
+  without a sign, and both are included.
+- A rule applies to expenses or income, whichever its category is for.
+- `appliedCount` is how many transactions have the category because of the rule. One leaves the
+  count when someone gives it another category.
+- When several rules match, the one with the longest text wins, then one for a single account,
+  then the oldest. Rules that are not `active`, or whose category is archived, are skipped.
+
+`POST /api/category-rules` creates a rule from `match`, `text`, `categoryId` and, optionally,
+`accountId`, `minAmount`, `maxAmount` and `active`. `PATCH /api/category-rules/:id` changes any of
+them. In both, `"applyToExisting": true` also categorizes the transactions already in the app that
+have no category and match the rule. Changing a rule never changes what it already categorized.
+
+`DELETE /api/category-rules/:id` answers 204. The transactions it categorized keep the category.
+
+`GET /api/category-rules/matches?match=contains&text=uber&kind=expense` says what a rule would
+categorize among the transactions without a category, before it is saved:
+
+```json
+{ "count": 5, "examples": ["UBER VIAGEM", "Uber Eats"] }
+```
+
+It takes the same conditions, and in `kind`, the kind of the category the rule would give.
+
 ## Transactions
 
 A transaction is money coming into or going out of one account.

@@ -452,3 +452,19 @@ account and how it is paid, every month or once a year.
   the account identify the bill.
 - **Calendar months.** A bill due on the 31st and paid on the 2nd counts as the next month's. If
   that proves common, a later decision can allow a few days around the due date.
+
+## 26. Category rules fill in, never replace
+
+_2026-12-29_
+
+A rule gives a category to imported and synced transactions whose description has some text, so
+the same store is not categorized by hand every month.
+
+- **A chosen category always stays.** Rules only look at transactions without a category, when
+  they arrive or when someone asks to apply a rule to what is already in the app.
+- **The most specific rule wins.** Among those that match, that is the one with the longest text.
+  There is no order to maintain by hand.
+- **Each transaction remembers its rule.** That tells how much a rule is used, and is forgotten
+  when someone chooses another category.
+- **No learning yet.** The design also shows rules suggested from repeated corrections. Those can
+  come later, always as suggestions to approve.

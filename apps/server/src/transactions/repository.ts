@@ -397,9 +397,12 @@ function rewriteRow(db: DatabaseSync, id: string, before: Fields, after: Fields,
   write(
     db,
     `UPDATE "transaction"
-     SET account_id = ?, currency = ?, kind = ?, date = ?, amount_micros = ?, category_id = ?,
+     SET category_rule_id = CASE WHEN category_id IS ? THEN category_rule_id END,
+         account_id = ?, currency = ?, kind = ?, date = ?, amount_micros = ?, category_id = ?,
          description = ?, updated_at = ?
      WHERE id = ?`,
+    // Another category is someone's choice, no longer the rule's.
+    after.categoryId,
     after.accountId,
     after.amount.currency,
     after.kind,
