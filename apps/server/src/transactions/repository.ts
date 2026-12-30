@@ -312,10 +312,14 @@ export function summarizeTransactions(
 export function listBalances(db: DatabaseSync, date?: string): AccountBalance[] {
   const rows = db
     .prepare(
-      `SELECT account.id, account.currency, COALESCE(SUM(t.amount_micros), 0) AS micros
+      // An investment account's cash also moves with what is bought, sold and received in it.
+      `SELECT account.id, account.currency, COALESCE(SUM(moved.micros), 0) AS micros
        FROM account
-       LEFT JOIN "transaction" AS t
-         ON t.account_id = account.id AND (:date IS NULL OR t.date <= :date)
+       LEFT JOIN (
+         SELECT account_id, date, amount_micros AS micros FROM "transaction"
+         UNION ALL
+         SELECT account_id, date, cash_micros FROM investment_activity
+       ) AS moved ON moved.account_id = account.id AND (:date IS NULL OR moved.date <= :date)
        GROUP BY account.id
        ORDER BY account.id`,
     )

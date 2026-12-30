@@ -157,6 +157,12 @@ export function updateAccount(
   if (changes.card && type !== 'credit_card') {
     throw new AppError(422, 'not_a_credit_card', 'Only a credit card has closing and due days');
   }
+  if (
+    type !== 'investment' &&
+    db.prepare('SELECT 1 FROM investment_activity WHERE account_id = ? LIMIT 1').get(id)
+  ) {
+    throw new AppError(422, 'account_has_activities', 'An account with activities is investments');
+  }
   return atomically(db, () => {
     guardUnique(
       () =>
