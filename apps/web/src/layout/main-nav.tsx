@@ -9,7 +9,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import type { Messages } from '../i18n/locales/pt-BR.ts';
 import { setTheme, useTheme } from '../theme.ts';
 
@@ -17,10 +17,12 @@ interface NavItem {
   to: string;
   label: `nav.${keyof Messages['nav']}`;
   icon: LucideIcon;
+  /** The start of the addresses of pages opened from this one, which keep it selected. */
+  parentOf?: string;
 }
 
 const PAGES: NavItem[] = [
-  { to: '/', label: 'nav.overview', icon: TrendingUp },
+  { to: '/', label: 'nav.overview', icon: TrendingUp, parentOf: '/budget' },
   { to: '/transactions', label: 'nav.transactions', icon: ScrollText },
 ];
 const FOOTER: NavItem[] = [{ to: '/settings', label: 'nav.settings', icon: Settings }];
@@ -81,17 +83,20 @@ interface MainNavProps {
 export function MainNav({ id, folded, onToggleFolded, onNavigate }: MainNavProps) {
   const { t } = useTranslation();
   const { dark } = useTheme();
+  const { pathname } = useLocation();
   // On phones the menu always shows names; it folds only from medium screens up.
   const name = folded ? 'md:sr-only' : '';
 
   function links(items: NavItem[]) {
-    return items.map(({ to, label, icon: Icon }) => (
+    return items.map(({ to, label, icon: Icon, parentOf }) => (
       <li key={to}>
         <NavLink
           to={to}
           end={to === '/'}
           onClick={onNavigate}
-          className={({ isActive }) => `${ITEM} ${isActive ? 'bg-line text-ink' : IDLE}`}
+          className={({ isActive }) =>
+            `${ITEM} ${isActive || (parentOf && pathname.startsWith(parentOf)) ? 'bg-line text-ink' : IDLE}`
+          }
         >
           <Icon aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
           <span className={name}>{t(label)}</span>
