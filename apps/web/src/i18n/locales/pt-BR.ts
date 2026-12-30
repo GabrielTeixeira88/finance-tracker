@@ -90,12 +90,28 @@ export const ptBR = {
       opening: 'Posição inicial',
       buy: 'Compra',
       sell: 'Venda',
+      // The same two, for fixed income and pensions.
+      apply: 'Aplicação',
+      redeem: 'Resgate',
       dividend: 'Dividendo',
       jcp: 'JCP',
       income: 'Rendimento',
       fee: 'Taxa',
     },
     add: 'Nova movimentação',
+    activities: {
+      search: 'Buscar ativo, tipo ou conta',
+      price: 'Preço',
+      count_one: '{{count}} movimentação',
+      count_other: '{{count}} movimentações',
+      withFees: 'Com {{amount}} de taxas',
+      noneFound: 'Nenhuma movimentação com esse texto.',
+      deleteTitle: 'Excluir movimentação',
+      empty: {
+        title: 'Nenhuma movimentação ainda',
+        description: 'Compras, vendas, proventos e taxas dos investimentos aparecem aqui.',
+      },
+    },
     menu: {
       price: 'Atualizar preço',
       buy: 'Comprar mais',
@@ -359,6 +375,7 @@ export const ptBR = {
   },
   transactions: {
     title: 'Movimentações',
+    tabs: { spending: 'Gastos', investments: 'Investimentos' },
     new: 'Novo lançamento',
     import: 'Importar',
     rules: 'Regras',

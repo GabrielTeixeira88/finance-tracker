@@ -90,12 +90,28 @@ export const en: Messages = {
       opening: 'Opening position',
       buy: 'Purchase',
       sell: 'Sale',
+      // The same two, for fixed income and pensions.
+      apply: 'Investment',
+      redeem: 'Redemption',
       dividend: 'Dividend',
       jcp: 'JCP',
       income: 'Income',
       fee: 'Fee',
     },
     add: 'New activity',
+    activities: {
+      search: 'Find an asset, type or account',
+      price: 'Price',
+      count_one: '{{count}} activity',
+      count_other: '{{count}} activities',
+      withFees: 'With {{amount}} in fees',
+      noneFound: 'No activity with that text.',
+      deleteTitle: 'Delete activity',
+      empty: {
+        title: 'No activities yet',
+        description: 'Purchases, sales, income and fees of your investments show here.',
+      },
+    },
     menu: {
       price: 'Update price',
       buy: 'Buy more',
@@ -353,6 +369,7 @@ export const en: Messages = {
   },
   transactions: {
     title: 'Transactions',
+    tabs: { spending: 'Spending', investments: 'Investments' },
     new: 'New transaction',
     import: 'Import',
     rules: 'Rules',
