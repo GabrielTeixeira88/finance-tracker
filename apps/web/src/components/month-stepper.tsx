@@ -8,20 +8,24 @@ const STEP_CLASS =
 interface MonthStepperProps {
   /** The month on screen, such as "2026-12". */
   month: string;
+  /** What to call it, when it is not simply the month. */
+  title?: string;
+  /** What the buttons do, when that is not changing the month. */
+  labels?: { previous: string; next: string };
   /** Left out when there is no earlier month to show. */
   onPrevious?: (() => void) | undefined;
   onNext?: (() => void) | undefined;
 }
 
 /** The month on screen, between buttons for the ones next to it. */
-export function MonthStepper({ month, onPrevious, onNext }: MonthStepperProps) {
+export function MonthStepper({ month, title, labels, onPrevious, onNext }: MonthStepperProps) {
   const { t, i18n } = useTranslation();
 
   return (
     <div className="flex items-center gap-1">
       <button
         type="button"
-        aria-label={t('common.previousMonth')}
+        aria-label={labels?.previous ?? t('common.previousMonth')}
         disabled={!onPrevious}
         onClick={onPrevious}
         className={STEP_CLASS}
@@ -29,11 +33,11 @@ export function MonthStepper({ month, onPrevious, onNext }: MonthStepperProps) {
         <ChevronLeft aria-hidden className="size-4" />
       </button>
       <h2 className="min-w-36 text-center font-medium text-sm first-letter:uppercase">
-        {formatMonth(month, i18n.language)}
+        {title ?? formatMonth(month, i18n.language)}
       </h2>
       <button
         type="button"
-        aria-label={t('common.nextMonth')}
+        aria-label={labels?.next ?? t('common.nextMonth')}
         disabled={!onNext}
         onClick={onNext}
         className={STEP_CLASS}

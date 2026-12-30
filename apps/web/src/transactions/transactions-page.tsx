@@ -1,5 +1,5 @@
 import type { Account, Category } from '@finance-tracker/core';
-import { ArrowLeftRight, FileUp, Plus, WandSparkles } from 'lucide-react';
+import { ArrowLeftRight, CreditCard, FileUp, Plus, WandSparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useAccounts } from '../accounts/queries.ts';
@@ -35,6 +35,8 @@ const PAGE_SIZE = 100;
 export function TransactionsPage() {
   const { t } = useTranslation();
   const { panels, onAdd, ...handlers } = useTransactionPanels();
+  const accounts = useAccounts();
+  const hasCard = accounts.data?.some(({ type, archived }) => type === 'credit_card' && !archived);
 
   return (
     <>
@@ -42,6 +44,12 @@ export function TransactionsPage() {
         title={t('transactions.title')}
         actions={
           <>
+            {hasCard && (
+              <Link to="/transactions/bill" className={buttonClass('ghost')}>
+                <CreditCard aria-hidden className="size-4" />
+                {t('cards.title')}
+              </Link>
+            )}
             <Link to="/settings/categories/rules" className={buttonClass('ghost')}>
               <WandSparkles aria-hidden className="size-4" />
               {t('transactions.rules')}
