@@ -393,6 +393,7 @@ export const en: Messages = {
     },
   },
   categories: {
+    tabs: { categories: 'Categories', rules: 'Rules' },
     add: 'New',
     kinds: { expense: 'Expenses', income: 'Income' },
     kind: { expense: 'Expense', income: 'Income' },
@@ -410,6 +411,49 @@ export const en: Messages = {
       kindFixed:
         'A category can’t switch between expense and income, so old transactions keep their meaning.',
       create: 'Create category',
+    },
+  },
+  categoryRules: {
+    new: 'New rule',
+    empty: {
+      title: 'No rules yet',
+      description:
+        'A rule gives a category to transactions that arrive without one, by their description. What you chose never changes.',
+    },
+    matches: { contains: 'contains', starts_with: 'starts with' },
+    when: { contains: 'the description contains', starts_with: 'the description starts with' },
+    table: {
+      when: 'When',
+      category: 'Category',
+      applied: 'Applied',
+      active: 'Active',
+      activeOf: 'Use the rule {{text}}',
+      inAccount: 'in {{name}}',
+    },
+    form: {
+      newTitle: 'New rule',
+      editTitle: 'Edit rule',
+      when: 'When the description',
+      text: 'Text',
+      textExample: 'E.g. BAKERY',
+      textRequired: 'Enter the text to look for.',
+      account: 'In the account',
+      anyAccount: 'Any account',
+      min: 'Amount from (R$)',
+      max: 'Up to (R$)',
+      optional: 'Optional',
+      amountInvalid: 'Enter an amount, such as 1,500.00.',
+      category: 'Then the category is',
+      chooseCategory: 'Choose a category',
+      categoryRequired: 'Choose the category.',
+      found_one: 'It would take {{count}} transaction without a category: {{examples}}.',
+      found_other: 'It would take {{count}} transactions without a category: {{examples}}.',
+      noneFound:
+        'It would take no transaction without a category today. It applies to the ones that arrive.',
+      apply_one: 'Apply to that transaction',
+      apply_other: 'Apply to those {{count}}',
+      create: 'Create rule',
+      deleteConfirm: 'Delete this rule? What it already categorized keeps the category.',
     },
   },
   imports: {
@@ -587,7 +631,7 @@ export const en: Messages = {
     sections: {
       preferences: { title: 'Preferences', detail: 'Language and theme' },
       accounts: { title: 'Accounts', detail: 'Banks, cards and wallets' },
-      categories: { title: 'Categories', detail: 'Expenses and income' },
+      categories: { title: 'Categories and rules', detail: 'Expenses, income and rules' },
       connections: { title: 'Connections', detail: 'Banks through Pluggy' },
       backups: { title: 'Backups', detail: 'Kept on this computer' },
     },

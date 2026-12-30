@@ -9,6 +9,7 @@ import { LoadError } from '../components/load-error.tsx';
 import { PageHeader } from '../components/page-header.tsx';
 import { sortByName } from '../i18n/sort-by-name.ts';
 import { CategoryForm } from './category-form.tsx';
+import { CategoryTabs } from './category-tabs.tsx';
 import { useCategories, useSetCategoryArchived } from './queries.ts';
 
 /** What the dialog is doing: creating a category of a kind, or renaming one. */
@@ -25,6 +26,9 @@ export function CategoriesPage() {
   return (
     <>
       <PageHeader title={t('settings.sections.categories.title')} />
+      <div className="mb-3.5">
+        <CategoryTabs />
+      </div>
 
       {categories.isPending ? (
         <p className="text-sm text-muted">{t('common.loading')}</p>

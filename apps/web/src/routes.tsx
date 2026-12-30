@@ -3,6 +3,7 @@ import { AccountsPage } from './accounts/accounts-page.tsx';
 import { BudgetPage } from './budget/budget-page.tsx';
 import { EditBudgetPage } from './budget/edit-budget-page.tsx';
 import { CategoriesPage } from './categories/categories-page.tsx';
+import { RulesPage } from './category-rules/rules-page.tsx';
 import { ConnectionsPage } from './connections/connections-page.tsx';
 import { ImportPage } from './imports/import-page.tsx';
 import { AppLayout } from './layout/app-layout.tsx';
@@ -32,6 +33,7 @@ export const routes: RouteObject[] = [
           { index: true, Component: PreferencesPage },
           { path: 'accounts', Component: AccountsPage },
           { path: 'categories', Component: CategoriesPage },
+          { path: 'categories/rules', Component: RulesPage },
           { path: 'connections', Component: ConnectionsPage },
           { path: 'backups', Component: BackupsPage },
         ],
