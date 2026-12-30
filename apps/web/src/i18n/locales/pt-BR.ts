@@ -111,6 +111,19 @@ export const ptBR = {
       total: 'Saldo total hoje',
       archived: '{{type}} · arquivada',
     },
+    budget: {
+      title: 'Orçamento de {{month}}',
+      more: 'Gerenciar',
+      none: 'Nenhuma meta de gasto neste mês.',
+      within: 'Dentro das metas',
+      over_one: '{{count}} categoria acima da meta',
+      over_other: '{{count}} categorias acima da meta',
+      day: 'Dia {{day}} / {{last}}',
+      ofTarget: 'restante de {{target}} · gasto {{spent}}',
+      byCategory: 'Por categoria',
+      // Comes after what was spent, as in "R$ 50,00 de R$ 200,00".
+      of: 'de {{amount}}',
+    },
     history: {
       title: 'Últimos {{count}} meses',
       month: 'Mês',

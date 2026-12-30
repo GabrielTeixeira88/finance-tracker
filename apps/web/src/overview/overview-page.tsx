@@ -13,6 +13,8 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useAccounts } from '../accounts/queries.ts';
+import { BudgetCard } from '../budget/budget-card.tsx';
+import { useBudget } from '../budget/queries.ts';
 import { useCategories } from '../categories/queries.ts';
 import { buttonClass } from '../components/button.tsx';
 import { EmptyState } from '../components/item-list.tsx';
@@ -92,7 +94,7 @@ function Loaded({ queries, children }: LoadedProps) {
 }
 
 function Overview({ accounts, currency }: { accounts: Account[]; currency: Currency }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const today = localToday();
   const thisMonth = monthOf(today);
   const state = usePeriod();
@@ -104,6 +106,7 @@ function Overview({ accounts, currency }: { accounts: Account[]; currency: Curre
   const spendingBefore = useSpending(previous ?? { from, to });
   // Archived ones included: their expenses still happened.
   const categories = useCategories();
+  const budget = useBudget(thisMonth);
   const recent = useTransactions({ to: today });
   const balances = useBalances(today);
   const months = listMonths(addMonths(thisMonth, 1 - HISTORY_MONTHS), thisMonth);
@@ -178,6 +181,16 @@ function Overview({ accounts, currency }: { accounts: Account[]; currency: Curre
           </Section>
         </div>
         <div className="flex min-w-0 flex-col gap-7">
+          <Section
+            title={t('overview.budget.title', { month: formatMonthName(thisMonth, i18n.language) })}
+            action={<MoreLink to="/budget">{t('overview.budget.more')}</MoreLink>}
+          >
+            <Loaded queries={[budget, categories]}>
+              {budget.data && (
+                <BudgetCard budget={budget.data} categories={categories.data ?? []} today={today} />
+              )}
+            </Loaded>
+          </Section>
           <Section
             title={t('overview.accounts.title')}
             action={<MoreLink to="/settings/accounts">{t('overview.accounts.more')}</MoreLink>}

@@ -121,6 +121,37 @@ describe('the budget page', () => {
   });
 });
 
+describe('the budget on the overview', () => {
+  it('shows what is left this month and the categories closest to their target', async () => {
+    await renderApp('/', { seed });
+
+    const card = within(await screen.findByRole('region', { name: 'Orçamento de dezembro' }));
+
+    expect((await card.findAllByRole('listitem')).map(textOf)).toEqual([
+      'MercadoR$ 1.100,00 de R$ 1.000,00',
+      'SaúdeR$ 50,00 de R$ 250,00',
+    ]);
+    expect(card.getByText('1 categoria acima da meta')).toBeTruthy();
+    expect(card.getByText('Dia 21 / 31')).toBeTruthy();
+    expect(card.getByText(/restante de/).textContent?.replaceAll(/\s/g, ' ')).toBe(
+      'restante de R$ 1.200,00 · gasto R$ 1.150,00',
+    );
+    expect(card.getByRole('link', { name: 'Gerenciar' }).getAttribute('href')).toBe('/budget');
+  });
+
+  it('offers to set targets when there are none', async () => {
+    await renderApp('/', {
+      seed: (api) => api.accounts.create({ name: 'Nubank', type: 'checking' }),
+    });
+
+    const card = within(await screen.findByRole('region', { name: 'Orçamento de dezembro' }));
+
+    expect((await card.findByRole('link', { name: 'Definir metas' })).getAttribute('href')).toBe(
+      '/budget/edit',
+    );
+  });
+});
+
 describe('editing the targets', () => {
   const target = (name: string) =>
     screen.findByRole<HTMLInputElement>('textbox', { name: `Meta mensal de ${name}, em reais` });

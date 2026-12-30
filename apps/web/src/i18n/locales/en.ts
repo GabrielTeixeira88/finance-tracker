@@ -110,6 +110,18 @@ export const en: Messages = {
       total: 'Total balance today',
       archived: '{{type}} · archived',
     },
+    budget: {
+      title: '{{month}} budget',
+      more: 'Manage',
+      none: 'No spending targets this month.',
+      within: 'Within the targets',
+      over_one: '{{count}} category over its target',
+      over_other: '{{count}} categories over their target',
+      day: 'Day {{day}} / {{last}}',
+      ofTarget: 'left of {{target}} · {{spent}} spent',
+      byCategory: 'By category',
+      of: 'of {{amount}}',
+    },
     history: {
       title: 'Last {{count}} months',
       month: 'Month',

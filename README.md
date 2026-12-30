@@ -20,6 +20,7 @@ change kept in that tab. The second is an interactive prototype of where it is g
 
 - **Painel**: spending by day, week or month, compared with the period before, by category.
 - **Movimentações**: search, filters, categories changed in the list, several at once.
+- **Orçamento**: a monthly target for each category, with leftovers that can carry over.
 - **Accounts and transfers**, where paying a card bill is never counted as spending.
 - **Bank import** from OFX files, with a preview that catches duplicates, and optional
   [sync with banks through Pluggy](docs/pluggy.md).
@@ -46,7 +47,8 @@ Version 1.0 is everything in [the design](https://gabrielteixeira88.github.io/fi
 - [x] Importar and Configurações in the new design
 - [ ] Nubank's CSV files
 - [ ] Release v0.1.0, with a Windows program to download
-- [ ] Budgets, category rules and card bills
+- [x] Monthly budgets by category
+- [ ] Fixed bills, category rules and card bills
 - [ ] Investments: portfolio, allocation, returns and income
 - [ ] Net worth and goals
 
@@ -147,9 +149,10 @@ dados financeiros ficam com você: sem banco de dados na nuvem, sem cadastro e s
 - Os valores são em reais (BRL) e nunca são calculados com números de ponto flutuante.
 - Os dados ficam em um único arquivo SQLite na pasta de dados do seu usuário (no Windows,
   `%APPDATA%\finance-tracker`).
-- Já funcionam: painel de gastos, movimentações com busca e filtros, contas, transferências,
-  importação de extratos OFX, conexão com bancos pelo Pluggy e cópias de segurança.
-- Até a versão 1.0: orçamentos, regras, faturas do cartão, investimentos, patrimônio e metas.
+- Já funcionam: painel de gastos, movimentações com busca e filtros, orçamento por categoria,
+  contas, transferências, importação de extratos OFX, conexão com bancos pelo Pluggy e cópias
+  de segurança.
+- Até a versão 1.0: contas fixas, regras, faturas do cartão, investimentos, patrimônio e metas.
   O [protótipo do design](https://gabrielteixeira88.github.io/finance-tracker/design/) mostra
   como vai ficar.
 
