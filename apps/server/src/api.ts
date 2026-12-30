@@ -9,6 +9,7 @@ import { categoryRuleRoutes } from './category-rules/routes.ts';
 import { handleError } from './errors.ts';
 import { fixedBillRoutes } from './fixed-bills/routes.ts';
 import { importRoutes } from './imports/routes.ts';
+import { activityRoutes, assetRoutes, portfolioRoutes } from './investments/routes.ts';
 import type { PluggyClient } from './pluggy/client.ts';
 import { pluggyRoutes } from './pluggy/routes.ts';
 import { reportRoutes } from './reports/routes.ts';
@@ -40,6 +41,9 @@ export function createApi({ db, pluggy = null, backups = null }: ApiDependencies
     .route('/budgets', budgetRoutes(db))
     .route('/fixed-bills', fixedBillRoutes(db))
     .route('/transactions', transactionRoutes(db))
+    .route('/assets', assetRoutes(db))
+    .route('/activities', activityRoutes(db))
+    .route('/portfolio', portfolioRoutes(db))
     .route('/transfers', transferRoutes(db))
     .route('/balances', balanceRoutes(db))
     .route('/reports', reportRoutes(db))

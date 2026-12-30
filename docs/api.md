@@ -32,6 +32,8 @@ is for developers.
 | 404    | `not_found`                  | The route or record does not exist                         |
 | 409    | `account_name_taken`         | Another account already has that name                      |
 | 409    | `category_name_taken`        | Another category of the same kind has that name            |
+| 409    | `asset_code_taken`           | Another asset already has that code                        |
+| 409    | `asset_in_use`               | The asset has activities, so it is not deleted             |
 | 409    | `opening_balance_exists`     | The account already has an opening balance                 |
 | 409    | `part_of_transfer`           | A transfer leg changes only with its transfer              |
 | 409    | `already_imported`           | A row of an imported file is already in the account        |
@@ -47,6 +49,11 @@ is for developers.
 | 422    | `category_kind_mismatch`     | An expense needs an expense category, income an income one |
 | 422    | `not_a_credit_card`          | Only a credit card has closing and due days                |
 | 422    | `card_paid_by_card`          | A card's bill is not paid by a credit card                 |
+| 422    | `unknown_asset`              | The asset does not exist                                   |
+| 422    | `not_an_investment_account`  | Only an investment account has activities                  |
+| 422    | `account_has_activities`     | An account with activities stays an investment account     |
+| 422    | `oversold`                   | The change would sell more than was held on some day       |
+| 422    | `value_too_large`            | The position would be worth more than can be added up      |
 | 413    | `file_too_large`             | An imported file is larger than 2 MB                       |
 | 422    | `unknown_format`             | An imported file is not in a format the import reads       |
 | 422    | `no_statement`               | An imported file has no bank or credit card statement      |
@@ -87,7 +94,8 @@ Balances are not stored; they are calculated from transactions (see [Balances](#
 }
 ```
 
-- `type` is one of `checking`, `savings`, `credit_card`, `cash` or `other`.
+- `type` is one of `checking`, `savings`, `credit_card`, `cash`, `investment` or `other`. Only an
+  `investment` account has [investments](#investments), and it stays one while it has any.
 - `currency` is `BRL` (the only supported currency for now) and cannot change.
 - Names are 1 to 100 characters, trimmed, and unique regardless of letter case.
 - `card` is for credit cards; see [Cards](#cards).
@@ -466,6 +474,126 @@ bank or a credit card bill paid from a checking account.
 A balance is the sum of the account's transactions, opening balance included. Add
 `?date=YYYY-MM-DD` for the balance at the end of that day; without it, every transaction
 counts, including any dated in the future. An account with no transactions shows zero.
+
+An investment account's balance is its cash, which its [activities](#activities) also move. What
+its assets are worth is in the [portfolio](#portfolio).
+
+## Investments
+
+An investment account holds assets and the cash waiting to be invested. What was bought, sold and
+received is a list of activities, and positions are worked out from them (see
+[decision 28](decisions.md)). Money arriving from another account is a [transfer](#transfers).
+
+### Assets
+
+```json
+{
+  "id": "01a27a11-5c1e-7b52-9a3d-6f0e2d9c4b18",
+  "code": "XSAN3",
+  "name": "Saneamento Serra S.A.",
+  "class": "stock",
+  "currency": "BRL",
+  "createdAt": "2026-12-30T12:00:00.000Z",
+  "updatedAt": "2026-12-30T12:00:00.000Z"
+}
+```
+
+- `code` is a ticker, or a short name for what has none, with up to 20 characters. It is kept in
+  capitals and is unique.
+- `class` is `fixed_income`, `stock`, `real_estate_fund`, `etf`, `pension` or `crypto`.
+
+| Method   | Path                           | Body                           | Answer                                           |
+| -------- | ------------------------------ | ------------------------------ | ------------------------------------------------ |
+| `GET`    | `/api/assets`                  |                                | Every asset, by code                             |
+| `POST`   | `/api/assets`                  | `{ code, name, class }`        | `201` with the new asset                         |
+| `GET`    | `/api/assets/:id`              |                                | The asset                                        |
+| `PATCH`  | `/api/assets/:id`              | Any of `{ code, name, class }` | The updated asset                                |
+| `DELETE` | `/api/assets/:id`              |                                | `204`; only for an asset without activities      |
+| `PUT`    | `/api/assets/:id/prices/:date` | `{ price }`                    | What one was worth that day, in place of another |
+| `DELETE` | `/api/assets/:id/prices/:date` |                                | `204`, no body                                   |
+
+### Activities
+
+```json
+{
+  "id": "01a27a12-09d4-7c6e-8f21-1b7a5e3c9d60",
+  "accountId": "01a27a10-e30b-7379-8ab9-5467910e61d5",
+  "assetId": "01a27a11-5c1e-7b52-9a3d-6f0e2d9c4b18",
+  "type": "buy",
+  "date": "2026-12-01",
+  "quantity": "100",
+  "amount": { "amount": "6344.00", "currency": "BRL" },
+  "fees": { "amount": "4.90", "currency": "BRL" },
+  "createdAt": "2026-12-30T12:00:00.000Z",
+  "updatedAt": "2026-12-30T12:00:00.000Z"
+}
+```
+
+| `type`     | Meaning                                              | Quantity | The account's cash |
+| ---------- | ---------------------------------------------------- | -------- | ------------------ |
+| `opening`  | Held before the first recorded purchase, at its cost | yes      | stays as it is     |
+| `buy`      | A purchase, or money applied to a CDB                | yes      | `-(amount + fees)` |
+| `sell`     | A sale, or money redeemed                            | yes      | `amount - fees`    |
+| `dividend` | Dividends                                            | no       | `amount`           |
+| `jcp`      | Juros sobre capital próprio, after the tax withheld  | no       | `amount`           |
+| `income`   | Other income, such as a real estate fund's           | no       | `amount`           |
+| `fee`      | A cost charged on its own; `assetId` may be `null`   | no       | `-amount`          |
+
+- `quantity` is a decimal string above zero with up to 8 decimal places, or `null`.
+- `amount` has no sign. It is the whole operation's, before fees. Only an `opening` can be zero.
+- `fees` may be left out, and only `buy` and `sell` have them.
+- No change may leave more sold than was held on any day.
+
+| Method   | Path                  | Body                                                            | Answer                       |
+| -------- | --------------------- | --------------------------------------------------------------- | ---------------------------- |
+| `GET`    | `/api/activities`     |                                                                 | Every activity, newest first |
+| `POST`   | `/api/activities`     | `{ accountId, assetId?, type, date, quantity?, amount, fees? }` | `201` with the new activity  |
+| `GET`    | `/api/activities/:id` |                                                                 | The activity                 |
+| `PATCH`  | `/api/activities/:id` | Any of the fields above                                         | The updated activity         |
+| `DELETE` | `/api/activities/:id` |                                                                 | `204`, no body               |
+
+### Portfolio
+
+`GET /api/portfolio?date=2026-12-30` answers the investments at the end of that day:
+
+```jsonc
+{
+  "positions": [
+    {
+      "accountId": "01a27a10-e30b-7379-8ab9-5467910e61d5",
+      "assetId": "01a27a11-5c1e-7b52-9a3d-6f0e2d9c4b18",
+      "openedOn": "2026-12-01",
+      "quantity": "100",
+      "cost": { "amount": "6348.90", "currency": "BRL" },
+      "averagePrice": { "amount": "63.489", "currency": "BRL" },
+      "price": { "amount": "65.00", "currency": "BRL" },
+      "priceDate": "2026-12-29",
+      "value": { "amount": "6500.00", "currency": "BRL" },
+      "income": { "amount": "0.00", "currency": "BRL" },
+      "realized": { "amount": "0.00", "currency": "BRL" },
+      "totalReturn": { "amount": "151.10", "currency": "BRL" }
+    }
+  ],
+  "closed": [
+    /* { accountId, assetId, openedOn, closedOn, quantity, cost, proceeds, income, result } */
+  ],
+  "cash": [
+    /* { accountId, balance } for each investment account */
+  ],
+  "totals": [
+    /* { currency, value, cost, income, totalReturn } for each currency */
+  ]
+}
+```
+
+- Positions are listed from the largest to the smallest, one for each asset in each account.
+- `cost` is the average cost of what is held, with its share of the fees.
+- `price` is the newest one known on that day, typed by hand or from the last purchase or sale,
+  and `priceDate` is the day it is from.
+- `totalReturn` is `value - cost`, plus `income` and `realized`, which is what was gained by selling
+  part of the position.
+- A position that was sold completely is in `closed`. Buying the asset again starts another one.
+- `totals.value` has the positions and the cash. The other totals are about open positions.
 
 ## Reports
 
