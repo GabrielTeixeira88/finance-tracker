@@ -51,7 +51,7 @@ function ImportContent() {
         title={t('imports.noAccounts.title')}
         description={t('imports.noAccounts.description')}
       >
-        <Link to="/accounts" className={buttonClass('primary')}>
+        <Link to="/settings/accounts" className={buttonClass('primary')}>
           {t('imports.noAccounts.action')}
         </Link>
       </EmptyState>

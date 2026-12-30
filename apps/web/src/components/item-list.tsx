@@ -1,8 +1,9 @@
-import { Archive, ArchiveRestore, type LucideIcon, Pencil } from 'lucide-react';
-import { type ReactNode, useId } from 'react';
+import { Archive, ArchiveRestore, ChevronDown, ChevronRight, type LucideIcon } from 'lucide-react';
+import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/error-message.ts';
 import { Button } from './button.tsx';
+import { IconBadge } from './icon-badge.tsx';
 
 /** A bordered list of ItemRows. */
 export function ItemList({ children }: { children: ReactNode }) {
@@ -10,6 +11,8 @@ export function ItemList({ children }: { children: ReactNode }) {
 }
 
 interface ItemRowProps {
+  /** Shown before the name, such as the account type's icon. */
+  icon?: LucideIcon;
   name: string;
   /** A second line, such as the account type. */
   detail?: string;
@@ -26,6 +29,7 @@ interface ItemRowProps {
 
 /** One named item with Edit and Archive (or Restore) buttons. */
 export function ItemRow({
+  icon,
   name,
   detail,
   value,
@@ -38,29 +42,29 @@ export function ItemRow({
   const { t } = useTranslation();
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
       {/*
        * The name and value share a line. With a value they need more room, so on a narrow
        * screen the buttons go below them rather than squeeze the name.
        */}
       <div
-        className={`flex min-w-0 grow items-center justify-between gap-4 ${value != null ? 'basis-72' : ''} ${archived ? 'text-muted' : ''}`}
+        className={`flex min-w-0 grow items-center gap-3 ${value != null ? 'basis-72' : ''} ${archived ? 'text-muted' : ''}`}
       >
-        <div className="min-w-0">
-          <p className="font-medium">{name}</p>
-          {detail && <p className="text-sm text-muted">{detail}</p>}
+        {icon && <IconBadge icon={icon} />}
+        <div className="min-w-0 grow">
+          <p className="font-medium text-[13px]">{name}</p>
+          {detail && <p className="text-muted text-xs">{detail}</p>}
           {error != null && (
             <p role="alert" className="mt-1 text-loss text-sm">
               {errorMessage(error, t)}
             </p>
           )}
         </div>
-        {value != null && <div className="shrink-0 font-medium tabular-nums">{value}</div>}
+        {value != null && <div className="shrink-0 text-[13px] tabular-nums">{value}</div>}
       </div>
       {/* The labels name the item, so screen readers say which row a button acts on. */}
       <div className="ml-auto flex gap-1">
         <Button variant="ghost" onClick={onEdit} aria-label={t('common.editNamed', { name })}>
-          <Pencil aria-hidden className="size-4" />
           {t('common.edit')}
         </Button>
         <Button
@@ -70,13 +74,13 @@ export function ItemRow({
           aria-label={
             archived ? t('common.restoreNamed', { name }) : t('common.archiveNamed', { name })
           }
+          title={archived ? t('common.restore') : t('common.archive')}
         >
           {archived ? (
             <ArchiveRestore aria-hidden className="size-4" />
           ) : (
             <Archive aria-hidden className="size-4" />
           )}
-          {archived ? t('common.restore') : t('common.archive')}
         </Button>
       </div>
     </li>
@@ -105,21 +109,37 @@ export function EmptyState({ icon: Icon, title, description, children }: EmptySt
 
 interface ArchivedSectionProps {
   title: string;
+  count: number;
+  /** What archiving does, shown with the list. */
   description: string;
   children: ReactNode;
 }
 
-/** A titled section for archived items, below the active ones. */
-export function ArchivedSection({ title, description, children }: ArchivedSectionProps) {
+/** Archived items below the active ones, folded until asked for. */
+export function ArchivedSection({ title, count, description, children }: ArchivedSectionProps) {
+  const [open, setOpen] = useState(false);
   const titleId = useId();
+  const Chevron = open ? ChevronDown : ChevronRight;
 
   return (
     <section aria-labelledby={titleId}>
-      <h2 id={titleId} className="font-semibold text-base">
-        {title}
+      <h2 className="mb-2">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="inline-flex items-center gap-1.5 rounded font-medium text-[13px] text-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-ink focus-visible:outline-offset-2"
+        >
+          <Chevron aria-hidden className="size-4" />
+          <span id={titleId}>{title}</span> ({count})
+        </button>
       </h2>
-      <p className="mt-1 mb-3 text-sm text-muted">{description}</p>
-      {children}
+      {open && (
+        <>
+          {children}
+          <p className="mt-2 text-muted text-xs">{description}</p>
+        </>
+      )}
     </section>
   );
 }

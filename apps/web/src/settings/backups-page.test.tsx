@@ -3,13 +3,9 @@ import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Send } from '../api/client.ts';
 import { renderApp } from '../test-support.tsx';
-import { RESTORE_GUIDE_URL } from './backups-setting.tsx';
+import { RESTORE_GUIDE_URL } from './backups-page.tsx';
 
 const HOUR = 60 * 60 * 1000;
-
-function backupsSection() {
-  return within(screen.getByRole('region', { name: 'Cópias de segurança' }));
-}
 
 /** The real API, except that the backups endpoint answers `error` to `method`. */
 function failingBackups(method: string, status: number, code: string): Send {
@@ -22,26 +18,24 @@ function failingBackups(method: string, status: number, code: string): Send {
     );
 }
 
-describe('Settings, backups', () => {
+describe('BackupsPage', () => {
   it('shows the backups folder and makes a backup on request', async () => {
-    const { api, user } = await renderApp('/settings');
+    const { api, user } = await renderApp('/settings/backups');
 
-    expect(await backupsSection().findByText('Nenhuma cópia ainda.')).toBeDefined();
-    expect(backupsSection().getByText(/backups$/).tagName).toBe('CODE');
+    expect(await screen.findByText('Nenhuma cópia ainda.')).toBeDefined();
+    expect(screen.getByText(/backups$/).tagName).toBe('CODE');
 
-    await user.click(backupsSection().getByRole('button', { name: 'Fazer uma cópia agora' }));
+    await user.click(screen.getByRole('button', { name: 'Fazer uma cópia agora' }));
 
-    expect(await backupsSection().findByRole('status')).toHaveProperty(
-      'textContent',
-      expect.stringMatching(/^Cópia feita em .*\.$/),
-    );
-    expect(await backupsSection().findByText(/^Feita por você · \d+ kB$/)).toBeDefined();
+    expect(await screen.findByText(/^Cópia feita em .*\.$/)).toBeDefined();
+    const recent = within(screen.getByRole('region', { name: 'Cópias mais recentes' }));
+    expect((await recent.findByRole('listitem')).textContent).toMatch(/Feita por você\d+ kB$/);
     expect((await api.backups.list()).backups.map((backup) => backup.kind)).toEqual(['manual']);
   });
 
   it('lists the newest five, and says how many more the folder has', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-09T15:00:00Z') });
-    await renderApp('/settings', {
+    await renderApp('/settings/backups', {
       seed: async (api) => {
         for (let hour = 0; hour < 7; hour++) {
           vi.setSystemTime(new Date('2026-12-09T15:00:00Z').getTime() + hour * HOUR);
@@ -51,40 +45,39 @@ describe('Settings, backups', () => {
     });
     vi.useRealTimers();
 
-    expect(await backupsSection().findByText('E mais 2 cópias na pasta.')).toBeDefined();
-    expect(backupsSection().getAllByRole('listitem')).toHaveLength(5);
+    expect(await screen.findByText('E mais 2 cópias na pasta.')).toBeDefined();
+    const recent = screen.getByRole('region', { name: 'Cópias mais recentes' });
+    expect(within(recent).getAllByRole('listitem')).toHaveLength(5);
   });
 
   it('links to the guide on restoring a backup', async () => {
-    await renderApp('/settings');
+    await renderApp('/settings/backups');
 
-    const link = await backupsSection().findByRole('link', { name: 'Como restaurar uma cópia' });
+    const link = await screen.findByRole('link', { name: 'Como restaurar uma cópia' });
 
     expect(link.getAttribute('href')).toBe(RESTORE_GUIDE_URL);
   });
 
   it('says when a backup could not be made', async () => {
-    const { user } = await renderApp('/settings', {
+    const { user } = await renderApp('/settings/backups', {
       send: failingBackups('POST', 500, 'backup_failed'),
     });
 
-    await user.click(
-      await backupsSection().findByRole('button', { name: 'Fazer uma cópia agora' }),
-    );
+    await user.click(await screen.findByRole('button', { name: 'Fazer uma cópia agora' }));
 
     expect(
-      await backupsSection().findByText(
+      await screen.findByText(
         'Não foi possível fazer a cópia. O terminal onde o app roda mostra o motivo.',
       ),
     ).toBeDefined();
   });
 
   it('says when the server keeps no backups', async () => {
-    await renderApp('/settings', { send: failingBackups('GET', 503, 'backups_unavailable') });
+    await renderApp('/settings/backups', {
+      send: failingBackups('GET', 503, 'backups_unavailable'),
+    });
 
-    expect(
-      await backupsSection().findByText('Este servidor não guarda cópias de segurança.'),
-    ).toBeDefined();
-    expect(backupsSection().queryByRole('button')).toBeNull();
+    expect(await screen.findByText('Este servidor não guarda cópias de segurança.')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Fazer uma cópia agora' })).toBeNull();
   });
 });

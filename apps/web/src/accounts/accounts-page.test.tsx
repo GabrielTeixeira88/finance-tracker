@@ -11,17 +11,17 @@ function accountDialog() {
 }
 
 describe('AccountsPage', () => {
-  it('is reachable from the menu', async () => {
-    const { router, user } = await renderApp();
+  it('is reachable from the settings', async () => {
+    const { router, user } = await renderApp('/settings');
 
     await user.click(screen.getByRole('link', { name: 'Contas' }));
 
-    expect(router.state.location.pathname).toBe('/accounts');
+    expect(router.state.location.pathname).toBe('/settings/accounts');
     expect(await screen.findByRole('heading', { level: 1, name: 'Contas' })).toBeDefined();
   });
 
   it('starts empty and creates the first account', async () => {
-    const { api, user } = await renderApp('/accounts');
+    const { api, user } = await renderApp('/settings/accounts');
     expect(await screen.findByText('Nenhuma conta ainda')).toBeDefined();
 
     await user.click(screen.getByRole('button', { name: 'Nova conta' }));
@@ -36,7 +36,7 @@ describe('AccountsPage', () => {
   });
 
   it('lists accounts in alphabetical order, accents included', async () => {
-    await renderApp('/accounts', {
+    await renderApp('/settings/accounts', {
       seed: async (api) => {
         await api.accounts.create({ name: 'Carteira', type: 'cash' });
         await api.accounts.create({ name: 'Cartão Nubank', type: 'credit_card' });
@@ -51,7 +51,7 @@ describe('AccountsPage', () => {
   });
 
   it('asks for a name before sending anything', async () => {
-    const { api, user } = await renderApp('/accounts');
+    const { api, user } = await renderApp('/settings/accounts');
 
     await user.click(await screen.findByRole('button', { name: 'Nova conta' }));
     await user.type(accountDialog().getByLabelText('Nome'), '   ');
@@ -63,7 +63,7 @@ describe('AccountsPage', () => {
   });
 
   it('explains when the name is already taken', async () => {
-    const { user } = await renderApp('/accounts', { seed: withNubank });
+    const { user } = await renderApp('/settings/accounts', { seed: withNubank });
 
     await user.click(await screen.findByRole('button', { name: 'Nova conta' }));
     await user.type(accountDialog().getByLabelText('Nome'), 'nubank');
@@ -74,7 +74,7 @@ describe('AccountsPage', () => {
   });
 
   it('renames an account and changes its type', async () => {
-    const { user } = await renderApp('/accounts', { seed: withNubank });
+    const { user } = await renderApp('/settings/accounts', { seed: withNubank });
 
     await user.click(await screen.findByRole('button', { name: 'Editar Nubank' }));
     const name = accountDialog().getByLabelText('Nome');
@@ -88,7 +88,7 @@ describe('AccountsPage', () => {
   });
 
   it('closes the form without saving on Cancel', async () => {
-    const { api, user } = await renderApp('/accounts');
+    const { api, user } = await renderApp('/settings/accounts');
 
     await user.click(await screen.findByRole('button', { name: 'Nova conta' }));
     await user.type(accountDialog().getByLabelText('Nome'), 'Nubank');
@@ -99,11 +99,12 @@ describe('AccountsPage', () => {
   });
 
   it('archives an account and restores it', async () => {
-    const { user } = await renderApp('/accounts', { seed: withNubank });
+    const { user } = await renderApp('/settings/accounts', { seed: withNubank });
 
     await user.click(await screen.findByRole('button', { name: 'Arquivar Nubank' }));
 
-    const archived = await screen.findByRole('region', { name: 'Arquivadas' });
+    await user.click(await screen.findByRole('button', { name: 'Arquivadas (1)' }));
+    const archived = screen.getByRole('region', { name: 'Arquivadas' });
     expect(within(archived).getByRole('button', { name: 'Editar Nubank' })).toBeDefined();
     expect(screen.getByText('Nenhuma conta ativa.')).toBeDefined();
 
@@ -114,7 +115,9 @@ describe('AccountsPage', () => {
   });
 
   it('offers to try again when the server cannot be reached', async () => {
-    await renderApp('/accounts', { send: () => Promise.reject(new TypeError('Failed to fetch')) });
+    await renderApp('/settings/accounts', {
+      send: () => Promise.reject(new TypeError('Failed to fetch')),
+    });
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Não foi possível falar com o servidor.');
@@ -157,7 +160,7 @@ describe('AccountsPage, balances', () => {
   }
 
   it('shows each account’s balance as of today', async () => {
-    await renderApp('/accounts', { seed: seedBalances });
+    await renderApp('/settings/accounts', { seed: seedBalances });
 
     expect(await (await row('Nubank')).findByText('R$ 1.457,50')).toBeDefined();
     expect((await row('Cartão')).getByText('-R$ 350,00')).toBeDefined();
@@ -165,7 +168,7 @@ describe('AccountsPage, balances', () => {
   });
 
   it('shows the balance of an archived account too', async () => {
-    await renderApp('/accounts', {
+    const { user } = await renderApp('/settings/accounts', {
       seed: async (api) => {
         await seedBalances(api);
         const [card] = (await api.accounts.list()).filter((item) => item.name === 'Cartão');
@@ -173,11 +176,12 @@ describe('AccountsPage, balances', () => {
       },
     });
 
+    await user.click(await screen.findByRole('button', { name: 'Arquivadas (1)' }));
     expect(await (await row('Cartão')).findByText('-R$ 350,00')).toBeDefined();
   });
 
   it('shows a new account’s balance right away', async () => {
-    const { user } = await renderApp('/accounts', { seed: seedBalances });
+    const { user } = await renderApp('/settings/accounts', { seed: seedBalances });
     await (await row('Nubank')).findByText('R$ 1.457,50');
 
     await user.click(screen.getByRole('button', { name: 'Nova conta' }));
@@ -190,7 +194,7 @@ describe('AccountsPage, balances', () => {
   it('still lists the accounts when their balances cannot be loaded', async () => {
     const server = openTestApp();
     let balancesFail = true;
-    const { user } = await renderApp('/accounts', {
+    const { user } = await renderApp('/settings/accounts', {
       seed: seedBalances,
       send: (path, init) =>
         balancesFail && path.includes('/balances')
@@ -218,7 +222,7 @@ describe('AccountsPage, opening balance', () => {
   afterEach(() => vi.useRealTimers());
 
   async function fillNewAccount(name: string, amount: string) {
-    const app = await renderApp('/accounts');
+    const app = await renderApp('/settings/accounts');
     await app.user.click(await screen.findByRole('button', { name: 'Nova conta' }));
     await app.user.type(accountDialog().getByLabelText('Nome'), name);
     if (amount) await app.user.type(accountDialog().getByLabelText('Valor (R$)'), amount);
@@ -276,7 +280,7 @@ describe('AccountsPage, opening balance', () => {
   });
 
   it('is only offered for a new account', async () => {
-    const { user } = await renderApp('/accounts', { seed: withNubank });
+    const { user } = await renderApp('/settings/accounts', { seed: withNubank });
 
     await user.click(await screen.findByRole('button', { name: 'Editar Nubank' }));
 

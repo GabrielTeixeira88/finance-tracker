@@ -356,7 +356,7 @@ function NoAccounts({ onDone }: { onDone: () => void }) {
         <Button variant="ghost" onClick={onDone}>
           {t('common.cancel')}
         </Button>
-        <Link to="/accounts" onClick={onDone} className={buttonClass('primary')}>
+        <Link to="/settings/accounts" onClick={onDone} className={buttonClass('primary')}>
           {t('transactions.form.goToAccounts')}
         </Link>
       </PanelFooter>

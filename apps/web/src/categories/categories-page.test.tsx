@@ -14,17 +14,17 @@ async function section(name: 'Despesas' | 'Receitas' | 'Arquivadas') {
 }
 
 describe('CategoriesPage', () => {
-  it('is reachable from the menu', async () => {
-    const { router, user } = await renderApp();
+  it('is reachable from the settings', async () => {
+    const { router, user } = await renderApp('/settings');
 
     await user.click(screen.getByRole('link', { name: 'Categorias' }));
 
-    expect(router.state.location.pathname).toBe('/categories');
+    expect(router.state.location.pathname).toBe('/settings/categories');
     expect(await screen.findByRole('heading', { level: 1, name: 'Categorias' })).toBeDefined();
   });
 
   it('creates an expense and an income category, each in its own section', async () => {
-    const { api, user } = await renderApp('/categories');
+    const { api, user } = await renderApp('/settings/categories');
     expect((await section('Despesas')).getByText('Nenhuma categoria de despesa.')).toBeDefined();
 
     await user.click(screen.getByRole('button', { name: 'Nova categoria de despesa' }));
@@ -47,7 +47,7 @@ describe('CategoriesPage', () => {
   });
 
   it('refuses a repeated name within a kind, but allows it in the other', async () => {
-    const { api, user } = await renderApp('/categories', { seed: withGroceries });
+    const { api, user } = await renderApp('/settings/categories', { seed: withGroceries });
 
     await user.click(await screen.findByRole('button', { name: 'Nova categoria de despesa' }));
     await user.type(dialog().getByLabelText('Nome'), 'MERCADO');
@@ -68,7 +68,7 @@ describe('CategoriesPage', () => {
   });
 
   it('asks for a name before sending anything', async () => {
-    const { api, user } = await renderApp('/categories');
+    const { api, user } = await renderApp('/settings/categories');
 
     await user.click(await screen.findByRole('button', { name: 'Nova categoria de despesa' }));
     await user.click(dialog().getByRole('button', { name: 'Criar categoria' }));
@@ -78,7 +78,7 @@ describe('CategoriesPage', () => {
   });
 
   it('renames a category and explains that its kind is fixed', async () => {
-    const { user } = await renderApp('/categories', { seed: withGroceries });
+    const { user } = await renderApp('/settings/categories', { seed: withGroceries });
 
     await user.click(await screen.findByRole('button', { name: 'Editar Mercado' }));
     expect(dialog().getByText(/não muda entre despesa e receita/)).toBeDefined();
@@ -93,10 +93,11 @@ describe('CategoriesPage', () => {
   });
 
   it('archives a category and restores it', async () => {
-    const { user } = await renderApp('/categories', { seed: withGroceries });
+    const { user } = await renderApp('/settings/categories', { seed: withGroceries });
 
     await user.click(await screen.findByRole('button', { name: 'Arquivar Mercado' }));
 
+    await user.click(await screen.findByRole('button', { name: 'Arquivadas (1)' }));
     const archived = await section('Arquivadas');
     expect(archived.getByText('Despesa')).toBeDefined();
     expect((await section('Despesas')).getByText('Nenhuma categoria de despesa.')).toBeDefined();
@@ -110,7 +111,9 @@ describe('CategoriesPage', () => {
   });
 
   it('offers to try again when the server cannot be reached', async () => {
-    await renderApp('/categories', { send: () => Promise.reject(new TypeError('Failed')) });
+    await renderApp('/settings/categories', {
+      send: () => Promise.reject(new TypeError('Failed')),
+    });
 
     const alert = await screen.findByRole('alert');
     expect(within(alert).getByRole('button', { name: 'Tentar de novo' })).toBeDefined();

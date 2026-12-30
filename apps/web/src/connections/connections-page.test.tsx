@@ -45,17 +45,17 @@ const optionsOf = (select: HTMLElement) =>
     .map((option) => option.textContent);
 
 describe('ConnectionsPage', () => {
-  it('is reachable from the menu', async () => {
-    const { router, user } = await renderApp();
+  it('is reachable from the settings', async () => {
+    const { router, user } = await renderApp('/settings');
 
     await user.click(screen.getByRole('link', { name: 'Conexões' }));
 
-    expect(router.state.location.pathname).toBe('/connections');
+    expect(router.state.location.pathname).toBe('/settings/connections');
     expect(await screen.findByRole('heading', { level: 1, name: 'Conexões' })).toBeDefined();
   });
 
   it('points to the guide while the server has no Pluggy credentials', async () => {
-    await renderApp('/connections');
+    await renderApp('/settings/connections');
 
     expect(await screen.findByText('A sincronização com o Pluggy está desligada')).toBeDefined();
     expect(screen.getByRole('link', { name: 'Abrir o guia' }).getAttribute('href')).toBe(
@@ -66,7 +66,10 @@ describe('ConnectionsPage', () => {
 
   it('adds a connection by its item id and lists its accounts', async () => {
     const { client } = fakePluggy();
-    const { user } = await renderApp('/connections', { pluggy: client, seed: seedAccounts });
+    const { user } = await renderApp('/settings/connections', {
+      pluggy: client,
+      seed: seedAccounts,
+    });
 
     expect(await screen.findByText('Nenhuma conexão ainda.')).toBeDefined();
     await user.type(screen.getByLabelText('ID do item'), ` ${ITEM} `);
@@ -86,7 +89,7 @@ describe('ConnectionsPage', () => {
 
   it('says when the item id is missing or Pluggy does not have it', async () => {
     const { client } = fakePluggy();
-    const { api, user } = await renderApp('/connections', { pluggy: client });
+    const { api, user } = await renderApp('/settings/connections', { pluggy: client });
     const field = await screen.findByLabelText('ID do item');
 
     await user.click(screen.getByRole('button', { name: 'Adicionar' }));
@@ -101,7 +104,7 @@ describe('ConnectionsPage', () => {
 
   it('links each Pluggy account to an account, offering each account once', async () => {
     const { client } = fakePluggy();
-    const { api, user } = await renderApp('/connections', {
+    const { api, user } = await renderApp('/settings/connections', {
       pluggy: client,
       seed: seedConnection,
     });
@@ -122,7 +125,7 @@ describe('ConnectionsPage', () => {
 
   it('removes a connection after confirming, keeping it at Pluggy', async () => {
     const { client, fake } = fakePluggy();
-    const { api, user } = await renderApp('/connections', {
+    const { api, user } = await renderApp('/settings/connections', {
       pluggy: client,
       seed: seedConnection,
     });
@@ -141,7 +144,7 @@ describe('ConnectionsPage', () => {
       status: 'LOGIN_ERROR',
       errorCode: 'USER_AUTHORIZATION_EXPIRED',
     });
-    await renderApp('/connections', { pluggy: client, seed: seedConnection });
+    await renderApp('/settings/connections', { pluggy: client, seed: seedConnection });
 
     expect(
       await screen.findByText(
@@ -152,7 +155,7 @@ describe('ConnectionsPage', () => {
 
   it('shows when Pluggy cannot be reached, and tries again', async () => {
     const { client, fake } = fakePluggy();
-    const { user } = await renderApp('/connections', {
+    const { user } = await renderApp('/settings/connections', {
       pluggy: client,
       seed: async (api) => {
         await seedConnection(api);

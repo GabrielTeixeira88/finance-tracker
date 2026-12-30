@@ -37,10 +37,6 @@ export const ptBR = {
   nav: {
     overview: 'Painel',
     transactions: 'Movimentações',
-    import: 'Importar',
-    connections: 'Conexões',
-    accounts: 'Contas',
-    categories: 'Categorias',
     settings: 'Configurações',
   },
   overview: {
@@ -257,8 +253,6 @@ export const ptBR = {
     },
   },
   accounts: {
-    title: 'Contas',
-    description: 'Contas bancárias, cartões de crédito e carteiras.',
     new: 'Nova conta',
     noActive: 'Nenhuma conta ativa.',
     empty: {
@@ -294,8 +288,6 @@ export const ptBR = {
     },
   },
   categories: {
-    title: 'Categorias',
-    description: 'Agrupe receitas e despesas para ver de onde vem e para onde vai o dinheiro.',
     add: 'Nova',
     kinds: { expense: 'Despesas', income: 'Receitas' },
     kind: { expense: 'Despesa', income: 'Receita' },
@@ -448,7 +440,6 @@ export const ptBR = {
     },
   },
   connections: {
-    title: 'Conexões',
     description: 'Traga os lançamentos dos seus bancos pelo Pluggy, sem baixar arquivos.',
     off: {
       title: 'A sincronização com o Pluggy está desligada',
@@ -493,10 +484,13 @@ export const ptBR = {
   },
   settings: {
     title: 'Configurações',
-    description: 'Preferências do app e cópias de segurança dos seus dados.',
-    preferences: {
-      title: 'Preferências',
-      description: 'Ficam salvas neste navegador.',
+    // The menu inside the settings; each title is also its page's title.
+    sections: {
+      preferences: { title: 'Preferências', detail: 'Idioma e tema' },
+      accounts: { title: 'Contas', detail: 'Bancos, cartões e carteiras' },
+      categories: { title: 'Categorias', detail: 'Despesas e receitas' },
+      connections: { title: 'Conexões', detail: 'Bancos pelo Pluggy' },
+      backups: { title: 'Cópias de segurança', detail: 'Guardadas neste computador' },
     },
     theme: {
       label: 'Tema',
@@ -510,7 +504,6 @@ export const ptBR = {
       description: 'O idioma dos textos do app.',
     },
     backups: {
-      title: 'Cópias de segurança',
       description:
         'O app copia seus dados todo dia e antes de cada atualização, e guarda as {{days}} cópias diárias mais recentes.',
       folder: 'Pasta das cópias',

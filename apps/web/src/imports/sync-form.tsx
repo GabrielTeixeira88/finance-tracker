@@ -71,7 +71,7 @@ export function SyncSource({ accounts, initial, onPreview }: SyncSourceProps) {
         title={t('imports.sync.noLinks.title')}
         description={t('imports.sync.noLinks.description')}
       >
-        <Link to="/connections" className={buttonClass('primary')}>
+        <Link to="/settings/connections" className={buttonClass('primary')}>
           {t('imports.sync.noLinks.action')}
         </Link>
       </EmptyState>

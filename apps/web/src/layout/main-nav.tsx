@@ -1,15 +1,11 @@
 import {
-  FileUp,
-  Landmark,
   type LucideIcon,
   Moon,
   PanelLeft,
   PanelLeftOpen,
-  PlugZap,
   ScrollText,
   Settings,
   Sun,
-  Tags,
   TrendingUp,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -26,10 +22,6 @@ interface NavItem {
 const PAGES: NavItem[] = [
   { to: '/', label: 'nav.overview', icon: TrendingUp },
   { to: '/transactions', label: 'nav.transactions', icon: ScrollText },
-  { to: '/import', label: 'nav.import', icon: FileUp },
-  { to: '/connections', label: 'nav.connections', icon: PlugZap },
-  { to: '/accounts', label: 'nav.accounts', icon: Landmark },
-  { to: '/categories', label: 'nav.categories', icon: Tags },
 ];
 const FOOTER: NavItem[] = [{ to: '/settings', label: 'nav.settings', icon: Settings }];
 
