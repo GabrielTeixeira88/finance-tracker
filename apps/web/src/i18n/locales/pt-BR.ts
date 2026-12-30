@@ -243,6 +243,7 @@ export const ptBR = {
     title: 'Movimentações',
     new: 'Novo lançamento',
     import: 'Importar',
+    rules: 'Regras',
     loadMore: 'Carregar mais',
     empty: {
       title: 'Nenhum lançamento ainda',
@@ -273,6 +274,7 @@ export const ptBR = {
       removeCategory: 'Tirar a categoria',
       actions: 'Ações',
       actionsOf: 'Ações de {{name}}',
+      makeRule: 'Criar regra com esta descrição',
       origins: {
         manual: 'Lançado à mão',
         file: 'Importado de {{name}}',

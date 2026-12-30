@@ -15,6 +15,7 @@ import {
   PencilLine,
   Plug,
   Trash2,
+  WandSparkles,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/error-message.ts';
@@ -47,6 +48,8 @@ interface TransactionTableProps {
   selected: ReadonlySet<string>;
   onSelect: (transactions: Transaction[], chosen: boolean) => void;
   onEdit: (transaction: Transaction) => void;
+  /** Starts a category rule from one's description. */
+  onMakeRule: (transaction: SingleTransaction) => void;
   onDelete: (transaction: Transaction) => void;
 }
 
@@ -155,6 +158,7 @@ function TransactionRow({
   selected,
   onSelect,
   onEdit,
+  onMakeRule,
   onDelete,
 }: TransactionRowProps) {
   const { t, i18n } = useTranslation();
@@ -237,7 +241,7 @@ function TransactionRow({
           trigger={<EllipsisVertical aria-hidden className="size-4" />}
         >
           {(close) => (
-            <div className="w-48 p-1.5">
+            <div className="w-76 p-1.5">
               {/* Closed first, so the dialog gives the focus back to the row. */}
               <button
                 type="button"
@@ -250,6 +254,21 @@ function TransactionRow({
                 <Pencil aria-hidden className="size-4 text-muted" />
                 {t('common.edit')}
               </button>
+              {transaction.kind !== 'transfer' &&
+                transaction.kind !== 'opening_balance' &&
+                transaction.description && (
+                  <button
+                    type="button"
+                    className={MENU_ITEM_CLASS}
+                    onClick={() => {
+                      close();
+                      onMakeRule(transaction);
+                    }}
+                  >
+                    <WandSparkles aria-hidden className="size-4 text-muted" />
+                    {t('transactions.list.makeRule')}
+                  </button>
+                )}
               <button
                 type="button"
                 className={`${MENU_ITEM_CLASS} text-loss`}

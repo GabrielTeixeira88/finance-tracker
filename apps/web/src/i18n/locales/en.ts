@@ -237,6 +237,7 @@ export const en: Messages = {
     title: 'Transactions',
     new: 'New transaction',
     import: 'Import',
+    rules: 'Rules',
     loadMore: 'Load more',
     empty: {
       title: 'No transactions yet',
@@ -264,6 +265,7 @@ export const en: Messages = {
       removeCategory: 'Remove the category',
       actions: 'Actions',
       actionsOf: 'Actions for {{name}}',
+      makeRule: 'Create rule from this description',
       origins: {
         manual: 'Added by hand',
         file: 'Imported from {{name}}',
