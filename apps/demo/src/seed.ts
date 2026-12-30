@@ -3,6 +3,7 @@ import {
   addMonths,
   type BillPaymentMethod,
   type CategoryKind,
+  type CreateAccountInput,
   listMonths,
   Money,
   monthDays,
@@ -47,7 +48,7 @@ const BUDGET: { name: string; target: string; rollover?: boolean }[] = [
   { name: 'Saúde', target: '180.00', rollover: true },
   { name: 'Lazer', target: '100.00' },
   { name: 'Assinaturas', target: '65.00' },
-  { name: 'Compras', target: '250.00' },
+  { name: 'Compras', target: '450.00' },
 ];
 
 /** The bills the household expects every month, described as in the transactions below. */
@@ -83,6 +84,12 @@ const RULES: { match: RuleMatch; text: string; category: string }[] = [
   { match: 'starts_with', text: 'streaming', category: 'Assinaturas' },
 ];
 
+/** Purchases paid in parts with the card. `start` is the month of the first, of the demo's. */
+const INSTALLMENTS = [
+  { store: 'Loja de móveis', count: 10, start: 1, amount: '129.90' },
+  { store: 'Loja de esportes', count: 3, start: 4, amount: '96.50' },
+];
+
 interface DemoAccounts {
   checking: string;
   savings: string;
@@ -95,19 +102,33 @@ export async function seedDemo(api: Api, today: string): Promise<void> {
   const firstMonth = addMonths(monthOf(today), -(DEMO_MONTHS - 1));
   const opening = `${firstMonth}-01`;
 
-  const account = async (name: string, type: AccountType, balance?: string) =>
+  const account = async (
+    name: string,
+    type: AccountType,
+    { balance, card }: { balance?: string; card?: CreateAccountInput['card'] } = {},
+  ) =>
     (
       await api.accounts.create({
         name,
         type,
+        ...(card ? { card } : {}),
         ...(balance ? { openingBalance: { date: opening, amount: brl(balance).toJSON() } } : {}),
       })
     ).id;
+  const checking = await account('Conta Nubank', 'checking', { balance: '4250.00' });
   const accounts: DemoAccounts = {
-    checking: await account('Conta Nubank', 'checking', '4250.00'),
-    savings: await account('Poupança', 'savings', '12000.00'),
-    card: await account('Cartão Nubank', 'credit_card'),
-    cash: await account('Carteira', 'cash', '150.00'),
+    checking,
+    savings: await account('Poupança', 'savings', { balance: '12000.00' }),
+    // Each bill has the purchases of a whole month, and is paid on the 7th of the next.
+    card: await account('Cartão Nubank', 'credit_card', {
+      card: {
+        closingDay: 1,
+        dueDay: 7,
+        limit: brl('8000.00').toJSON(),
+        payFromAccountId: checking,
+      },
+    }),
+    cash: await account('Carteira', 'cash', { balance: '150.00' }),
   };
 
   const categories = new Map<string, string>();
@@ -138,7 +159,10 @@ export async function seedDemo(api: Api, today: string): Promise<void> {
 
   let cardSpentLastMonth = Money.zero('BRL');
   for (const [index, month] of listMonths(firstMonth, monthOf(today)).entries()) {
-    const plan = monthPlan(randomFrom(2026 + index), month, accounts, cardSpentLastMonth);
+    const plan = [
+      ...monthPlan(randomFrom(2026 + index), month, accounts, cardSpentLastMonth),
+      ...installments(index, month, accounts.card),
+    ];
     cardSpentLastMonth = Money.sum(
       plan.filter((item) => item.accountId === accounts.card).map((item) => item.amount),
       'BRL',
@@ -196,6 +220,22 @@ type PlanItem =
       amount: Money;
       description: string;
     };
+
+/** The part of each purchase in installments that is charged in the demo's month `index`. */
+function installments(index: number, month: string, accountId: string): PlanItem[] {
+  return INSTALLMENTS.flatMap(({ store, count, start, amount }) => {
+    const number = index - start + 1;
+    if (number < 1 || number > count) return [];
+    return {
+      kind: 'expense',
+      date: `${month}-02`,
+      accountId,
+      category: 'Compras',
+      description: `${store} - Parcela ${number}/${count}`,
+      amount: brl(amount),
+    };
+  });
+}
 
 /** One month of a fictional household's money, every amount positive. */
 function monthPlan(
