@@ -29,6 +29,24 @@ export {
   updateBudgetInput,
 } from './budgets.ts';
 export {
+  type BillDates,
+  billDates,
+  billMonthOf,
+  type CardBill,
+  type CardBillStatus,
+  type CardExpense,
+  type CardStatement,
+  type CardTerms,
+  cardStatement,
+  cardStatementsQuery,
+  cardTermsInput,
+  type InstallmentPart,
+  type InstallmentPurchase,
+  installmentPurchases,
+  type NewCardTerms,
+  parseInstallment,
+} from './cards.ts';
+export {
   CATEGORY_KINDS,
   type Category,
   type CategoryChanges,

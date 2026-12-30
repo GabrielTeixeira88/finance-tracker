@@ -468,3 +468,23 @@ the same store is not categorized by hand every month.
   when someone chooses another category.
 - **No learning yet.** The design also shows rules suggested from repeated corrections. Those can
   come later, always as suggestions to approve.
+
+## 27. Card bills are worked out, not stored
+
+_2026-12-29_
+
+A credit card is an account like any other. Given the days it closes and is due, the app works out
+each bill from the card's transactions.
+
+- **No bill is saved.** Importing a late purchase or fixing an amount corrects its bill at once.
+  The bank's own total is not kept, so a difference has to be found by comparing the two.
+- **Purchases count as spending when they are made.** The bill only groups them. Paying it is a
+  transfer between accounts, never an expense.
+- **Payments cover the oldest bill first.** This handles paying early, late or in parts without
+  asking which bill a payment is for. When the history starts in the middle, the first payment is
+  not used for later bills, because calling a bill paid by mistake is worse than the opposite.
+- **Installments come from descriptions.** Banks charge each part as its own purchase, such as
+  "Loja - Parcela 3/10". The parts to come are forecasts, shown apart and never posted. A bare "03/10"
+  is not read as an installment, because it may be a date.
+- **One set of days.** Changing the closing day also moves the purchases of past bills. If banks
+  changing it proves common, the days can be kept with the month they start.

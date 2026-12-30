@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { accountRoutes } from './accounts/routes.ts';
 import { type BackupStore, backupRoutes } from './backup/routes.ts';
 import { budgetRoutes } from './budgets/routes.ts';
+import { cardRoutes } from './cards/routes.ts';
 import { categoryRoutes } from './categories/routes.ts';
 import { categoryRuleRoutes } from './category-rules/routes.ts';
 import { handleError } from './errors.ts';
@@ -33,6 +34,7 @@ export function createApi({ db, pluggy = null, backups = null }: ApiDependencies
       return c.json({ status: 'ok' });
     })
     .route('/accounts', accountRoutes(db))
+    .route('/cards', cardRoutes(db))
     .route('/categories', categoryRoutes(db))
     .route('/category-rules', categoryRuleRoutes(db))
     .route('/budgets', budgetRoutes(db))

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { moneyInput } from './inputs.ts';
 import { CURRENCIES, type Money, type MoneyJSON } from './money.ts';
-import { isoMonth, monthDays } from './months.ts';
+import { dayInMonth, isoMonth } from './months.ts';
 
 // A fixed bill is an expense someone expects every month or every year, such as rent or a
 // subscription. It is a forecast: it never creates a transaction, and counts as paid once one
@@ -49,9 +49,7 @@ export function billDueDate(
   month: string,
 ): string | null {
   if (yearlyMonth !== null && yearlyMonth !== Number(month.slice(5))) return null;
-  const { to: lastDay } = monthDays(month);
-  const due = `${month}-${String(day).padStart(2, '0')}`;
-  return due < lastDay ? due : lastDay;
+  return dayInMonth(month, day);
 }
 
 const id = z.string().min(1);

@@ -10,6 +10,28 @@ describe('createAccountInput', () => {
     });
   });
 
+  it('takes the days and limit of a credit card, and of nothing else', () => {
+    const card = {
+      closingDay: 3,
+      dueDay: 12,
+      limit: { amount: '15000', currency: 'BRL' as const },
+    };
+    const read = (fields: object) => createAccountInput.safeParse({ name: 'Nubank', ...fields });
+
+    expect(read({ type: 'credit_card', card }).data?.card).toMatchObject({
+      closingDay: 3,
+      payFromAccountId: null,
+    });
+    expect(read({ type: 'checking', card }).error?.issues[0]?.path).toEqual(['card']);
+    for (const wrong of [
+      { closingDay: 0 },
+      { dueDay: 32 },
+      { limit: { amount: '-1', currency: 'BRL' } },
+    ]) {
+      expect(read({ type: 'credit_card', card: { ...card, ...wrong } }).success).toBe(false);
+    }
+  });
+
   it('trims the name', () => {
     expect(createAccountInput.parse({ name: '  Cartão Nubank ', type: 'credit_card' }).name).toBe(
       'Cartão Nubank',
