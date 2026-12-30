@@ -321,6 +321,24 @@ describe('ImportPage: importing', () => {
     expect(router.state.location.search).toMatch(/^\?account=/);
   });
 
+  it('says what the rules categorized and what is left', async () => {
+    const { api, user } = await renderApp('/import', {
+      seed: async (api) => {
+        await seedAccounts(api);
+        const { id } = await api.categories.create({ name: 'Padaria', kind: 'expense' });
+        await api.categoryRules.create({ match: 'contains', text: 'padaria', categoryId: id });
+      },
+    });
+    const preview = await previewStatement(user);
+    await user.click(preview.getByRole('button', { name: 'Importar 2 lançamentos' }));
+
+    expect(
+      await screen.findByText('Estão em Nubank. As regras já categorizaram 1; 1 ficou para você.'),
+    ).toBeDefined();
+    const [rule] = await api.categoryRules.list();
+    expect(rule?.appliedCount).toBe(1);
+  });
+
   it('lets the person mark a possible duplicate, or unmark everything', async () => {
     const { api, user } = await renderApp('/import', { seed: seedAccounts });
     const preview = await previewStatement(user);

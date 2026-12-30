@@ -578,8 +578,14 @@ export const en: Messages = {
       title_other: '{{count}} transactions imported',
       updated_one: '{{count}} amount updated',
       updated_other: '{{count}} amounts updated',
-      description:
+      where: 'They are in {{account}}.',
+      uncategorized:
         'They are in {{account}}, without a category. You can choose categories in Transactions.',
+      allCategorized: 'They are in {{account}}. The rules already categorized all of them.',
+      someCategorized_one:
+        'They are in {{account}}. The rules already categorized {{categorized}}; {{count}} is left for you.',
+      someCategorized_other:
+        'They are in {{account}}. The rules already categorized {{categorized}}; {{count}} are left for you.',
       seeTransactions: 'See transactions',
       another: 'Import another file',
       otherDays: 'Sync other days',

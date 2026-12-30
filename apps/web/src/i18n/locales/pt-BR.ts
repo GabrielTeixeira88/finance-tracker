@@ -596,8 +596,14 @@ export const ptBR = {
       title_other: '{{count}} lançamentos importados',
       updated_one: '{{count}} valor atualizado',
       updated_other: '{{count}} valores atualizados',
-      description:
+      where: 'Estão em {{account}}.',
+      uncategorized:
         'Estão em {{account}}, sem categoria. Dá para escolher as categorias em Movimentações.',
+      allCategorized: 'Estão em {{account}}. As regras já categorizaram todos.',
+      someCategorized_one:
+        'Estão em {{account}}. As regras já categorizaram {{categorized}}; {{count}} ficou para você.',
+      someCategorized_other:
+        'Estão em {{account}}. As regras já categorizaram {{categorized}}; {{count}} ficaram para você.',
       seeTransactions: 'Ver lançamentos',
       another: 'Importar outro arquivo',
       otherDays: 'Sincronizar outros dias',
