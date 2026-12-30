@@ -3,6 +3,7 @@ import {
   addMonths,
   BUDGET_CURRENCY,
   type BudgetChanges,
+  type BudgetDay,
   type BudgetScope,
   type CategoryBudget,
   listMonths,
@@ -59,6 +60,29 @@ function spendingBetween(db: DatabaseSync, from: string, to: string) {
   const key = (categoryId: string | null, month: string) => `${month} ${categoryId ?? ''}`;
   const spent = new Map(rows.map((row) => [key(row.category_id, row.month), row.micros]));
   return (categoryId: string | null, month: string) => spent.get(key(categoryId, month)) ?? 0n;
+}
+
+/** What was spent each day of a month in the categories given, oldest day first. */
+function spendingByDay(db: DatabaseSync, month: string, categoryIds: Set<string>): BudgetDay[] {
+  const { from, to } = monthDays(month);
+  const rows = db
+    .prepare(
+      `SELECT date, category_id, SUM(amount_micros) AS micros FROM "transaction"
+       WHERE kind = 'expense' AND currency = ? AND date >= ? AND date <= ?
+         AND category_id IS NOT NULL
+       GROUP BY date, category_id
+       ORDER BY date`,
+    )
+    .all(BUDGET_CURRENCY, from, to) as unknown as {
+    date: string;
+    category_id: string;
+    micros: bigint;
+  }[];
+  const days = new Map<string, bigint>();
+  for (const { date, category_id, micros } of rows) {
+    if (categoryIds.has(category_id)) days.set(date, (days.get(date) ?? 0n) + micros);
+  }
+  return [...days].map(([date, micros]) => ({ date, spent: money(micros) }));
 }
 
 /**
@@ -130,6 +154,11 @@ export function getBudget(db: DatabaseSync, month: string): MonthBudget {
       carried: money(totals.carried),
       spentOutside: money(totals.outside),
     },
+    days: spendingByDay(
+      db,
+      month,
+      new Set(categories.filter(({ target }) => target).map(({ categoryId }) => categoryId)),
+    ),
   };
 }
 

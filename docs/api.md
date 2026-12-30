@@ -424,7 +424,8 @@ is always added up from the transactions, so transfers and income never count.
     "left": { "amount": "650.00", "currency": "BRL" },
     "carried": { "amount": "30.00", "currency": "BRL" },
     "spentOutside": { "amount": "-20.00", "currency": "BRL" }
-  }
+  },
+  "days": [{ "date": "2026-12-05", "spent": { "amount": "-350.00", "currency": "BRL" } }]
 }
 ```
 
@@ -435,6 +436,7 @@ is always added up from the transactions, so transfers and income never count.
 - `left` is the target plus what was carried, less what was spent.
 - `totals` counts only categories with a target, and its `left` leaves out what was `carried`.
   Everything else spent that month, with or without a category, is in `spentOutside`.
+- `days` splits `totals.spent` by day, leaving out days without spending.
 
 `PATCH /api/budgets/2026-12` changes the plan and answers the month again:
 
