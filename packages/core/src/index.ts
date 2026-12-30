@@ -19,6 +19,7 @@ export {
   BUDGET_CURRENCY,
   BUDGET_SCOPES,
   type BudgetChanges,
+  type BudgetDay,
   type BudgetScope,
   type BudgetTotals,
   type CategoryBudget,

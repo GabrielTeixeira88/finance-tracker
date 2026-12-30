@@ -20,6 +20,7 @@ import { buttonClass } from '../components/button.tsx';
 import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
 import { MoreLink, Section } from '../components/section.tsx';
+import { useFixedBills } from '../fixed-bills/queries.ts';
 import { formatDays, formatMonthName, localToday } from '../i18n/format-day.ts';
 import { TopBar } from '../layout/top-bar.tsx';
 import { filterParams } from '../transactions/filters.ts';
@@ -107,6 +108,7 @@ function Overview({ accounts, currency }: { accounts: Account[]; currency: Curre
   // Archived ones included: their expenses still happened.
   const categories = useCategories();
   const budget = useBudget(thisMonth);
+  const bills = useFixedBills(thisMonth);
   const recent = useTransactions({ to: today });
   const balances = useBalances(today);
   const months = listMonths(addMonths(thisMonth, 1 - HISTORY_MONTHS), thisMonth);
@@ -185,9 +187,14 @@ function Overview({ accounts, currency }: { accounts: Account[]; currency: Curre
             title={t('overview.budget.title', { month: formatMonthName(thisMonth, i18n.language) })}
             action={<MoreLink to="/budget">{t('overview.budget.more')}</MoreLink>}
           >
-            <Loaded queries={[budget, categories]}>
+            <Loaded queries={[budget, categories, bills]}>
               {budget.data && (
-                <BudgetCard budget={budget.data} categories={categories.data ?? []} today={today} />
+                <BudgetCard
+                  budget={budget.data}
+                  categories={categories.data ?? []}
+                  bills={bills.data ?? []}
+                  today={today}
+                />
               )}
             </Loaded>
           </Section>

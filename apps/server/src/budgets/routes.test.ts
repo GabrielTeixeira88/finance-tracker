@@ -91,7 +91,7 @@ describe('GET /api/budgets/:month', () => {
       amount: brl('200'),
     });
 
-    const { categories, uncategorized, totals } = await budget('2026-12');
+    const { categories, uncategorized, totals, days } = await budget('2026-12');
 
     expect(categories).toMatchObject([
       { categoryId: leisure.id, target: null, spent: brl('-80.00'), left: null },
@@ -103,6 +103,10 @@ describe('GET /api/budgets/:month', () => {
       },
     ]);
     expect(uncategorized).toEqual(brl('-20.00'));
+    expect(days).toEqual([
+      { date: '2026-12-01', spent: brl('-300.10') },
+      { date: '2026-12-31', spent: brl('-49.90') },
+    ]);
     // Leisure has no target, so it counts outside, along with the uncategorized expense.
     expect(totals).toEqual({
       target: brl('1000.00'),

@@ -131,11 +131,12 @@ describe('the budget on the overview', () => {
       'MercadoR$ 1.100,00 de R$ 1.000,00',
       'SaúdeR$ 50,00 de R$ 250,00',
     ]);
-    expect(card.getByText('1 categoria acima da meta')).toBeTruthy();
+    // Day 21 of 31 allows R$ 812,90 of the R$ 1.200,00, and R$ 1.150,00 is gone.
+    expect(card.getByText('Acima do ritmo')).toBeTruthy();
+    expect(textOf(card.getByText(/acima do previsto$/))).toBe('R$ 337,10 acima do previsto');
     expect(card.getByText('Dia 21 / 31')).toBeTruthy();
-    expect(card.getByText(/restante de/).textContent?.replaceAll(/\s/g, ' ')).toBe(
-      'restante de R$ 1.200,00 · gasto R$ 1.150,00',
-    );
+    expect(textOf(card.getByText(/restante de/))).toBe('restante de R$ 1.200,00 neste mês');
+    expect(textOf(card.getByText('Previsão').nextElementSibling as Element)).toBe('R$ 1.697,62');
     expect(card.getByRole('link', { name: 'Gerenciar' }).getAttribute('href')).toBe('/budget');
   });
 

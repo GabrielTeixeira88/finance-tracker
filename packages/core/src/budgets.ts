@@ -54,6 +54,15 @@ export interface MonthBudget {
   /** Expenses without a category. Negative, or zero. */
   uncategorized: MoneyJSON;
   totals: BudgetTotals;
+  /** What `totals.spent` is made of, oldest first. Days without spending are left out. */
+  days: BudgetDay[];
+}
+
+/** One day's spending in categories with a target. */
+export interface BudgetDay {
+  date: string;
+  /** Negative like the expenses. */
+  spent: MoneyJSON;
 }
 
 const target = moneyInput.superRefine((money, ctx) => {
