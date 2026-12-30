@@ -417,3 +417,21 @@ decision 20.
   two modes themselves.
 
 Nothing is copied from Wealthfolio, as decision 20 says.
+
+## 24. Budgets are monthly targets by category
+
+_2026-12-29_
+
+A budget says how much someone plans to spend in an expense category each month. It does not hand
+out the money in the accounts, as envelope budgeting does, and never creates a transaction.
+
+- **Targets keep their history.** A target is stored with the month it starts, and holds until a
+  later one. Changing it in December leaves November as it was planned. A target can also be for
+  one month alone.
+- **Only the plan is stored.** What was spent, what is left and what was carried over are added up
+  from the transactions every time, so correcting an old transaction corrects the budget too.
+- **Leftovers are optional.** Each category can carry what is left, or what went over, to the next
+  month. Turning that off forgets what had been carried, in past months as well.
+- **Totals compare like with like.** They count only categories with a target. Other spending is
+  shown apart, because adding it would make every plan look exceeded until all categories have a
+  target.
