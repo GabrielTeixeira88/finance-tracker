@@ -331,6 +331,7 @@ export const en: Messages = {
       amount: 'Amount (R$)',
       amountInvalid: 'Enter an amount, such as 42.50.',
       amountNotPositive: 'Enter an amount greater than zero.',
+      amountTooSmall: 'Too small an amount for {{count}} installments.',
       date: 'Date',
       dateInvalid: 'Enter a valid date.',
       account: 'Account',
@@ -347,6 +348,12 @@ export const en: Messages = {
         income: 'Such as: December salary',
         transfer: 'Such as: credit card bill',
       },
+      descriptionNeeded: 'Say what was bought, to keep its installments together.',
+      installments: 'Installments',
+      inFull: 'In full',
+      evenParts: '{{count}}× {{amount}}',
+      // When the total can't be split evenly, the first part takes what is left over.
+      unevenParts: '1× {{first}} + {{count}}× {{amount}}',
       transferNote:
         'Paying a credit card bill or moving money to savings is a transfer: it is neither spending nor income.',
       create: 'Add',

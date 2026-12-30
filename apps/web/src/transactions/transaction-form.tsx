@@ -1,11 +1,15 @@
 import {
   type Account,
   type Category,
+  canSplit,
+  formatMoney,
   isoDate,
+  MAX_PURCHASE_NAME,
   Money,
   type MoneyJSON,
   parseAmount,
   type SingleTransaction,
+  splitAmount,
   type Transaction,
   type Transfer,
 } from '@finance-tracker/core';
@@ -26,7 +30,7 @@ import { localToday } from '../i18n/format-day.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
 import { amountText } from './amount-text.ts';
 import { DeleteConfirmation } from './delete-confirmation.tsx';
-import { useSaveTransaction, useSaveTransfer } from './queries.ts';
+import { useAddInstallments, useSaveTransaction, useSaveTransfer } from './queries.ts';
 
 /**
  * The kinds people choose between. A new transaction can also be a transfer; an existing one
@@ -35,6 +39,10 @@ import { useSaveTransaction, useSaveTransfer } from './queries.ts';
 const NEW_KINDS = ['expense', 'income', 'transfer'] as const;
 const ENTRY_KINDS = ['expense', 'income'] as const;
 type ChosenKind = (typeof NEW_KINDS)[number];
+
+/** In how many parts an expense is paid; "1" is all at once. */
+const PART_COUNTS = ['1', '2', '3', '4', '5', '6', '10', '12'] as const;
+type PartCount = (typeof PART_COUNTS)[number];
 
 /** API errors shown under the field they concern rather than below the form. */
 const ACCOUNT_ERRORS = new Set(['unknown_account', 'account_archived', 'opening_balance_exists']);
@@ -109,8 +117,12 @@ export function TransactionForm({
   // Where a transfer goes.
   const [toAccountId, setToAccountId] = useState(transfer?.toAccountId ?? draft?.toAccountId ?? '');
   const [description, setDescription] = useState(editing?.description ?? draft?.description ?? '');
-  const [errors, setErrors] = useState<{ amount?: string; date?: string }>({});
+  const [partCount, setPartCount] = useState<PartCount>('1');
+  const [errors, setErrors] = useState<{ amount?: string; date?: string; description?: string }>(
+    {},
+  );
   const saveTransaction = useSaveTransaction(transaction);
+  const addInstallments = useAddInstallments();
   const saveTransfer = useSaveTransfer(transfer);
   const [deleting, setDeleting] = useState(false);
   const deleteRef = useRef<HTMLButtonElement>(null);
@@ -119,7 +131,11 @@ export function TransactionForm({
 
   const isOpening = kind === 'opening_balance';
   const isTransfer = kind === 'transfer';
-  const save = isTransfer ? saveTransfer : saveTransaction;
+  // Only a new expense is split. Each part is then an expense of its own.
+  const splits = kind === 'expense' && !editing;
+  const parts = splits ? Number(partCount) : 1;
+  const save = isTransfer ? saveTransfer : parts > 1 ? addInstallments : saveTransaction;
+  const currency = accounts.find((account) => account.id === accountId)?.currency ?? 'BRL';
   // A transfer goes to another account: the one chosen, or else the first one.
   const toChoices = accountChoices.filter((account) => account.id !== accountId);
   const toId = toChoices.some((account) => account.id === toAccountId)
@@ -159,16 +175,20 @@ export function TransactionForm({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const currency = accounts.find((account) => account.id === accountId)?.currency ?? 'BRL';
     const parsed = parseAmount(amount, currency);
     const found: typeof errors = {};
     if (!parsed) found.amount = t('transactions.form.amountInvalid');
     else if (!isOpening && !parsed.isPositive()) {
       found.amount = t('transactions.form.amountNotPositive');
+    } else if (parts > 1 && !canSplit(parsed, parts)) {
+      found.amount = t('transactions.form.amountTooSmall', { count: parts });
+    }
+    if (parts > 1 && !description.trim()) {
+      found.description = t('transactions.form.descriptionNeeded');
     }
     if (!isoDate.safeParse(date).success) found.date = t('transactions.form.dateInvalid');
     setErrors(found);
-    if (!parsed || found.amount || found.date) return;
+    if (!parsed || Object.keys(found).length > 0) return;
 
     if (isTransfer) {
       if (!toId) return;
@@ -179,6 +199,20 @@ export function TransactionForm({
           date,
           amount: parsed.toJSON(),
           description: description.trim(),
+        },
+        { onSuccess: onDone },
+      );
+      return;
+    }
+    if (parts > 1) {
+      addInstallments.mutate(
+        {
+          accountId,
+          date,
+          amount: parsed.negate().toJSON(),
+          categoryId: categoryId || null,
+          description: description.trim(),
+          count: parts,
         },
         { onSuccess: onDone },
       );
@@ -298,9 +332,24 @@ export function TransactionForm({
           label={t('transactions.form.description')}
           value={description}
           onChange={setDescription}
-          maxLength={200}
+          maxLength={parts > 1 ? MAX_PURCHASE_NAME : 200}
           placeholder={kind === 'opening_balance' ? '' : t(`transactions.form.examples.${kind}`)}
+          error={errors.description}
         />
+        {splits && (
+          <div>
+            <PillOptions<PartCount>
+              label={t('transactions.form.installments')}
+              options={PART_COUNTS.map((value) => ({
+                value,
+                label: value === '1' ? t('transactions.form.inFull') : `${value}×`,
+              }))}
+              value={partCount}
+              onChange={setPartCount}
+            />
+            <PartAmounts amount={parseAmount(amount, currency)} count={parts} />
+          </div>
+        )}
 
         {formError && (
           <p role="alert" className={FIELD_ERROR_CLASS}>
@@ -342,6 +391,27 @@ export function TransactionForm({
         </PanelFooter>
       )}
     </form>
+  );
+}
+
+/** What each part of a purchase costs, once there is an amount to split. */
+function PartAmounts({ amount, count }: { amount: Money | null; count: number }) {
+  const { t, i18n } = useTranslation();
+  if (count < 2 || !amount?.isPositive() || !canSplit(amount, count)) return null;
+  const [first, each] = splitAmount(amount, count);
+  if (!first || !each) return null;
+  const text = (money: Money) => formatMoney(money, i18n.language);
+
+  return (
+    <p className="mt-2 text-muted text-sm tabular-nums">
+      {first.equals(each)
+        ? t('transactions.form.evenParts', { count, amount: text(each) })
+        : t('transactions.form.unevenParts', {
+            count: count - 1,
+            first: text(first),
+            amount: text(each),
+          })}
+    </p>
   );
 }
 
