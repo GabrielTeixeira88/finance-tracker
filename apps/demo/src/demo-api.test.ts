@@ -113,4 +113,16 @@ describe('the online demo', () => {
       expect(balance?.balance).toEqual(spent.toJSON());
     }
   });
+
+  it('has a target for every expense category, in every month', async () => {
+    const api = await openDemo();
+
+    for (const month of MONTHS) {
+      const { categories } = await api.budgets.get(month);
+      expect(categories).toHaveLength(9);
+      expect(categories.every(({ target }) => target !== null)).toBe(true);
+    }
+    const { totals } = await api.budgets.get('2026-12');
+    expect(totals.target).toEqual({ amount: '5285.00', currency: 'BRL' });
+  });
 });

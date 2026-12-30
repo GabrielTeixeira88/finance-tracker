@@ -35,6 +35,19 @@ function between(random: () => number, min: string, max: string): Money {
   return from.plus(Money.fromMicros(step * MICROS_PER_CENT, 'BRL'));
 }
 
+/** The expense categories and what the household plans to spend in each one, every month. */
+const BUDGET: { name: string; target: string; rollover?: boolean }[] = [
+  { name: 'Moradia', target: '2450.00' },
+  { name: 'Mercado', target: '1450.00' },
+  { name: 'Restaurantes', target: '350.00' },
+  { name: 'Transporte', target: '120.00', rollover: true },
+  { name: 'Contas da casa', target: '320.00' },
+  { name: 'Saúde', target: '180.00', rollover: true },
+  { name: 'Lazer', target: '100.00' },
+  { name: 'Assinaturas', target: '65.00' },
+  { name: 'Compras', target: '250.00' },
+];
+
 interface DemoAccounts {
   checking: string;
   savings: string;
@@ -67,19 +80,15 @@ export async function seedDemo(api: Api, today: string): Promise<void> {
     categories.set(name, (await api.categories.create({ name, kind })).id);
   };
   for (const name of ['Salário', 'Freelas', 'Rendimentos']) await category(name, 'income');
-  for (const name of [
-    'Moradia',
-    'Mercado',
-    'Restaurantes',
-    'Transporte',
-    'Contas da casa',
-    'Saúde',
-    'Lazer',
-    'Assinaturas',
-    'Compras',
-  ]) {
-    await category(name, 'expense');
-  }
+  for (const { name } of BUDGET) await category(name, 'expense');
+  await api.budgets.update(firstMonth, {
+    scope: 'onward',
+    categories: BUDGET.map(({ name, target, rollover = false }) => ({
+      categoryId: categories.get(name) ?? '',
+      target: brl(target).toJSON(),
+      rollover,
+    })),
+  });
 
   let cardSpentLastMonth = Money.zero('BRL');
   for (const [index, month] of listMonths(firstMonth, monthOf(today)).entries()) {
