@@ -51,6 +51,15 @@
   --color-spend: light-dark(#046c46, #368d64);
   --color-spend-top: light-dark(#2f5d47, #4f8a6c);
   --color-spend-bottom: light-dark(#9cbdac, #1f3a2d);
+
+  /* What each class of asset is drawn in, always in the same one. */
+  --color-series-1: light-dark(#046c46, #368d64);
+  --color-series-2: light-dark(#cba553, #bc9744);
+  --color-series-3: light-dark(#437bb3, #558dc6);
+  --color-series-4: light-dark(#c16d45, #d0774e);
+  --color-series-5: light-dark(#945a8f, #9b5e96);
+  --color-series-6: light-dark(#75a869, #78ab6c);
+  --color-series-7: light-dark(#635fa3, #7471b6);
 }
 
 @layer base {

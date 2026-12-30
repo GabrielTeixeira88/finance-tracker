@@ -4,6 +4,7 @@ import {
   formatMoney,
   Money,
   type MoneyJSON,
+  type Portfolio,
 } from '@finance-tracker/core';
 import { Landmark, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -15,6 +16,8 @@ import { LoadError } from '../components/load-error.tsx';
 import { PageHeader } from '../components/page-header.tsx';
 import { localToday } from '../i18n/format-day.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
+import { investedIn } from '../portfolio/invested-in.ts';
+import { usePortfolio } from '../portfolio/queries.ts';
 import { useBalances } from '../transactions/queries.ts';
 import { AccountForm } from './account-form.tsx';
 import { ACCOUNT_ICONS } from './account-icons.ts';
@@ -25,6 +28,7 @@ export function AccountsPage() {
   const accounts = useAccounts();
   // As of today, like a bank's balance: transactions dated later do not count yet.
   const balances = useBalances(localToday());
+  const portfolio = usePortfolio(localToday());
   // 'new' while creating an account, the account while editing one, null when closed.
   const [editing, setEditing] = useState<Account | 'new' | null>(null);
 
@@ -52,7 +56,12 @@ export function AccountsPage() {
               <LoadError error={balances.error} onRetry={() => void balances.refetch()} />
             </div>
           )}
-          <AccountLists accounts={accounts.data} balances={balances.data} onEdit={setEditing} />
+          <AccountLists
+            accounts={accounts.data}
+            balances={balances.data}
+            portfolio={portfolio.data}
+            onEdit={setEditing}
+          />
         </>
       )}
 
@@ -74,12 +83,20 @@ interface AccountListsProps {
   accounts: Account[];
   /** Left out while loading, or when they could not be loaded. */
   balances: AccountBalance[] | undefined;
+  /** What an investment account's assets are worth, which its balance does not have. */
+  portfolio: Portfolio | undefined;
   onEdit: (account: Account) => void;
 }
 
-function AccountLists({ accounts, balances, onEdit }: AccountListsProps) {
+function AccountLists({ accounts, balances, portfolio, onEdit }: AccountListsProps) {
   const { t, i18n } = useTranslation();
   const balanceOf = new Map(balances?.map(({ accountId, balance }) => [accountId, balance]));
+  for (const { id, type } of accounts) {
+    if (type !== 'investment') continue;
+    // Its cash alone would look like all there is.
+    if (portfolio) balanceOf.set(id, investedIn(portfolio, id));
+    else balanceOf.delete(id);
+  }
   const sorted = sortByName(accounts, i18n.language);
   const active = sorted.filter((account) => !account.archived);
   const archived = sorted.filter((account) => account.archived);

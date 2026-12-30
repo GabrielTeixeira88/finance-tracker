@@ -86,7 +86,9 @@ describe('the online demo', () => {
     const api = await openDemo();
     const accounts = await api.accounts.list();
     const days = [...new Set((await allTransactions(api)).map((transaction) => transaction.date))];
-    const cashAccounts = accounts.filter((account) => account.type !== 'credit_card');
+    const cashAccounts = accounts.filter(
+      ({ type }) => type !== 'credit_card' && type !== 'investment',
+    );
 
     expect(cashAccounts).toHaveLength(3);
     for (const date of days) {
@@ -162,6 +164,16 @@ describe('the online demo', () => {
     const rules = await api.categoryRules.list();
     expect(rules).toHaveLength(4);
     expect(rules.every(({ appliedCount }) => appliedCount > 0)).toBe(true);
+  });
+
+  it('has investments, with a price for each one and cash at the broker', async () => {
+    const api = await openDemo();
+    const { positions, closed, cash, totals } = await api.portfolio.get({ date: TODAY });
+    expect(positions).toHaveLength(12);
+    expect(positions.every(({ priceDate }) => priceDate === TODAY)).toBe(true);
+    expect(closed).toMatchObject([{ result: { amount: '124.00' } }]);
+    expect(cash.every(({ balance }) => !Money.fromJSON(balance).isNegative())).toBe(true);
+    expect(totals).toHaveLength(1);
   });
 
   it('has paid every fixed bill of the past months', async () => {

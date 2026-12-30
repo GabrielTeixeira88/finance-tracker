@@ -1,6 +1,10 @@
 import type {
   Account,
   AccountBalance,
+  Activity,
+  Asset,
+  AssetPrice,
+  AssetPriceInput,
   Backup,
   BackupList,
   BalancesQuery,
@@ -14,6 +18,8 @@ import type {
   CategoryRule,
   CategorySpending,
   CreateAccountInput,
+  CreateActivityInput,
+  CreateAssetInput,
   CreateCategoryInput,
   CreateCategoryRuleInput,
   CreateConnectionInput,
@@ -37,6 +43,7 @@ import type {
   PluggyConnection,
   PluggyConnectionDetails,
   PluggyStatus,
+  Portfolio,
   RuleMatches,
   RuleMatchesQuery,
   SelectionResult,
@@ -48,6 +55,8 @@ import type {
   TransactionSummary,
   Transfer,
   UpdateAccountInput,
+  UpdateActivityInput,
+  UpdateAssetInput,
   UpdateBudgetInput,
   UpdateCategoryRuleInput,
   UpdateFixedBillInput,
@@ -208,6 +217,29 @@ export function createApi(send: Send = browserFetch) {
       /** Every account's balance at the end of `date`, or across all transactions. */
       list: (query: BalancesQuery = {}) =>
         request<AccountBalance[]>('GET', withQuery('/balances', query)),
+    },
+    /** What people invest in. */
+    assets: {
+      list: () => request<Asset[]>('GET', '/assets'),
+      create: (input: CreateAssetInput) => request<Asset>('POST', '/assets', input),
+      update: (assetId: string, changes: UpdateAssetInput) =>
+        request<Asset>('PATCH', `/assets/${id(assetId)}`, changes),
+      delete: (assetId: string) => request<undefined>('DELETE', `/assets/${id(assetId)}`),
+      /** Says what one of it was worth on a day. */
+      savePrice: (assetId: string, date: string, input: AssetPriceInput) =>
+        request<AssetPrice>('PUT', `/assets/${id(assetId)}/prices/${id(date)}`, input),
+    },
+    /** What was bought, sold and received in the investment accounts. */
+    activities: {
+      list: () => request<Activity[]>('GET', '/activities'),
+      create: (input: CreateActivityInput) => request<Activity>('POST', '/activities', input),
+      update: (activityId: string, changes: UpdateActivityInput) =>
+        request<Activity>('PATCH', `/activities/${id(activityId)}`, changes),
+      delete: (activityId: string) => request<undefined>('DELETE', `/activities/${id(activityId)}`),
+    },
+    portfolio: {
+      /** The investments at the end of a day. */
+      get: (query: { date: string }) => request<Portfolio>('GET', withQuery('/portfolio', query)),
     },
     /** What is planned for each expense category in a month such as "2026-12". */
     budgets: {
