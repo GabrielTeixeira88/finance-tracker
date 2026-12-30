@@ -56,4 +56,5 @@ export const updateAccountInput = z
 export type CreateAccountInput = z.input<typeof createAccountInput>;
 /** The validated values, with defaults filled in. */
 export type NewAccount = z.output<typeof createAccountInput>;
+export type UpdateAccountInput = z.input<typeof updateAccountInput>;
 export type AccountChanges = z.output<typeof updateAccountInput>;

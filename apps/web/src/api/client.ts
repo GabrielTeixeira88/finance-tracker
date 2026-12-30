@@ -1,10 +1,10 @@
 import type {
   Account,
   AccountBalance,
-  AccountChanges,
   Backup,
   BackupList,
   BalancesQuery,
+  CardStatement,
   CashFlowMonth,
   CashFlowQuery,
   CategorizeTransactionsInput,
@@ -46,6 +46,7 @@ import type {
   TransactionPage,
   TransactionSummary,
   Transfer,
+  UpdateAccountInput,
   UpdateBudgetInput,
   UpdateCategoryRuleInput,
   UpdateFixedBillInput,
@@ -136,8 +137,13 @@ export function createApi(send: Send = browserFetch) {
         request<Account[]>('GET', withQuery('/accounts', { includeArchived })),
       get: (accountId: string) => request<Account>('GET', `/accounts/${id(accountId)}`),
       create: (input: CreateAccountInput) => request<Account>('POST', '/accounts', input),
-      update: (accountId: string, changes: AccountChanges) =>
+      update: (accountId: string, changes: UpdateAccountInput) =>
         request<Account>('PATCH', `/accounts/${id(accountId)}`, changes),
+    },
+    cards: {
+      /** The bills of each active credit card with its days, as they stand on `date`. */
+      list: ({ date }: { date: string }) =>
+        request<CardStatement[]>('GET', withQuery('/cards', { date })),
     },
     categories: {
       list: ({
