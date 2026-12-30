@@ -7,6 +7,7 @@ import {
   Money,
   monthDays,
   monthOf,
+  type RuleMatch,
 } from '@finance-tracker/core';
 import type { Api } from '@finance-tracker/web/api-client';
 
@@ -73,6 +74,14 @@ const FIXED_BILLS: {
   account,
   paymentMethod,
 }));
+
+/** The rules that categorize some of the transactions below, by their description. */
+const RULES: { match: RuleMatch; text: string; category: string }[] = [
+  { match: 'contains', text: 'supermercado', category: 'Mercado' },
+  { match: 'contains', text: 'padaria', category: 'Mercado' },
+  { match: 'contains', text: 'corrida de app', category: 'Transporte' },
+  { match: 'starts_with', text: 'streaming', category: 'Assinaturas' },
+];
 
 interface DemoAccounts {
   checking: string;
@@ -145,7 +154,9 @@ export async function seedDemo(api: Api, today: string): Promise<void> {
           description: item.description,
         });
       } else {
-        const categoryId = item.category ? categories.get(item.category) : undefined;
+        // Those a rule is for arrive without a category, as from a bank.
+        const byRule = RULES.some(({ text }) => item.description.toLowerCase().includes(text));
+        const categoryId = item.category && !byRule ? categories.get(item.category) : undefined;
         await api.transactions.create({
           accountId: item.accountId,
           kind: item.kind,
@@ -156,6 +167,15 @@ export async function seedDemo(api: Api, today: string): Promise<void> {
         });
       }
     }
+  }
+
+  for (const { match, text, category } of RULES) {
+    await api.categoryRules.create({
+      match,
+      text,
+      categoryId: categories.get(category) ?? '',
+      applyToExisting: true,
+    });
   }
 }
 

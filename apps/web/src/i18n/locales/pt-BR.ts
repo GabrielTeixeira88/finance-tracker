@@ -243,6 +243,7 @@ export const ptBR = {
     title: 'Movimentações',
     new: 'Novo lançamento',
     import: 'Importar',
+    rules: 'Regras',
     loadMore: 'Carregar mais',
     empty: {
       title: 'Nenhum lançamento ainda',
@@ -273,6 +274,7 @@ export const ptBR = {
       removeCategory: 'Tirar a categoria',
       actions: 'Ações',
       actionsOf: 'Ações de {{name}}',
+      makeRule: 'Criar regra com esta descrição',
       origins: {
         manual: 'Lançado à mão',
         file: 'Importado de {{name}}',
@@ -594,8 +596,14 @@ export const ptBR = {
       title_other: '{{count}} lançamentos importados',
       updated_one: '{{count}} valor atualizado',
       updated_other: '{{count}} valores atualizados',
-      description:
+      where: 'Estão em {{account}}.',
+      uncategorized:
         'Estão em {{account}}, sem categoria. Dá para escolher as categorias em Movimentações.',
+      allCategorized: 'Estão em {{account}}. As regras já categorizaram todos.',
+      someCategorized_one:
+        'Estão em {{account}}. As regras já categorizaram {{categorized}}; {{count}} ficou para você.',
+      someCategorized_other:
+        'Estão em {{account}}. As regras já categorizaram {{categorized}}; {{count}} ficaram para você.',
       seeTransactions: 'Ver lançamentos',
       another: 'Importar outro arquivo',
       otherDays: 'Sincronizar outros dias',

@@ -184,3 +184,42 @@ describe('RulesPage', () => {
     expect((await categoriesOf(api)).at(-1)).toEqual(['PADARIA PAO DOCE', foodId]);
   });
 });
+
+describe('a rule from a transaction', () => {
+  it('starts with its description and category', async () => {
+    const { api, router, user } = await renderApp('/transactions', { seed: seedRules });
+
+    await user.click(await screen.findByRole('button', { name: 'Ações de PADARIA PAO DOCE' }));
+    await user.click(await screen.findByRole('button', { name: 'Criar regra com esta descrição' }));
+    const panel = within(await screen.findByRole('dialog', { name: 'Nova regra' }));
+    const text = await panel.findByLabelText<HTMLInputElement>('Texto');
+    expect(text.value).toBe('PADARIA PAO DOCE');
+    expect(panel.getByLabelText<HTMLSelectElement>('Então a categoria é').value).toBe(foodId);
+    await user.click(panel.getByRole('button', { name: 'Criar regra' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await api.categoryRules.list()).toHaveLength(3);
+    await user.click(screen.getByRole('link', { name: 'Regras' }));
+    expect(router.state.location.pathname).toBe(RULES);
+  });
+
+  it('is not offered for transfers', async () => {
+    const { user } = await renderApp('/transactions', {
+      seed: async (api) => {
+        await seedTransactions(api);
+        const other = await api.accounts.create({ name: 'Poupança', type: 'savings' });
+        await api.transfers.create({
+          fromAccountId: accountId,
+          toAccountId: other.id,
+          date: '2026-12-10',
+          amount: brl('100'),
+          description: 'Reserva',
+        });
+      },
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Ações de Reserva' }));
+    expect(await screen.findByRole('button', { name: 'Editar' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Criar regra com esta descrição' })).toBeNull();
+  });
+});

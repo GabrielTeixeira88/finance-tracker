@@ -1,11 +1,12 @@
-import type { Account, Category, Transaction } from '@finance-tracker/core';
-import { ArrowLeftRight, FileUp, Plus } from 'lucide-react';
+import type { Account, Category, SingleTransaction, Transaction } from '@finance-tracker/core';
+import { ArrowLeftRight, FileUp, Plus, WandSparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useAccounts } from '../accounts/queries.ts';
 import { errorMessage } from '../api/error-message.ts';
 import { useCategories } from '../categories/queries.ts';
+import { RulePanel, type RuleTarget } from '../category-rules/rule-panel.tsx';
 import { Button, buttonClass } from '../components/button.tsx';
 import { Dialog } from '../components/dialog.tsx';
 import { FIELD_ERROR_CLASS } from '../components/form-styles.ts';
@@ -43,6 +44,7 @@ export function TransactionsPage() {
   // 'new' while adding a transaction, the transaction while editing one, null when closed.
   const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Transaction[] | null>(null);
+  const [rule, setRule] = useState<RuleTarget | null>(null);
 
   return (
     <>
@@ -50,6 +52,10 @@ export function TransactionsPage() {
         title={t('transactions.title')}
         actions={
           <>
+            <Link to="/settings/categories/rules" className={buttonClass('ghost')}>
+              <WandSparkles aria-hidden className="size-4" />
+              {t('transactions.rules')}
+            </Link>
             <Link to="/import" className={buttonClass('secondary')}>
               <FileUp aria-hidden className="size-4" />
               {t('transactions.import')}
@@ -62,7 +68,13 @@ export function TransactionsPage() {
         }
       />
       <div className="px-4 pt-1.5 pb-12 md:px-7">
-        <TransactionsContent onEdit={setEditing} onDelete={setDeleting} />
+        <TransactionsContent
+          onEdit={setEditing}
+          onMakeRule={({ description, categoryId }) =>
+            setRule({ draft: { text: description, categoryId } })
+          }
+          onDelete={setDeleting}
+        />
       </div>
 
       <SidePanel
@@ -81,6 +93,7 @@ export function TransactionsPage() {
           onDone={() => setEditing(null)}
         />
       </SidePanel>
+      <RulePanel target={rule} onClose={() => setRule(null)} />
       <DeleteDialog transactions={deleting} onClose={() => setDeleting(null)} />
     </>
   );
@@ -172,6 +185,8 @@ function FormWithChoices({ transaction, onDone }: FormWithChoicesProps) {
 
 interface RowHandlers {
   onEdit: (transaction: Transaction) => void;
+  /** Starts a category rule from its description. */
+  onMakeRule: (transaction: SingleTransaction) => void;
   /** Asks before deleting them. */
   onDelete: (transactions: Transaction[]) => void;
 }
@@ -208,6 +223,7 @@ function FilteredTransactions({
   accounts,
   categories,
   onEdit,
+  onMakeRule,
   onDelete,
 }: FilteredTransactionsProps) {
   const { t } = useTranslation();
@@ -280,6 +296,7 @@ function FilteredTransactions({
             selected={chosen}
             onSelect={select}
             onEdit={onEdit}
+            onMakeRule={onMakeRule}
             onDelete={(transaction) => onDelete([transaction])}
           />
         )}

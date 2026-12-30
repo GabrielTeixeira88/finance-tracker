@@ -126,6 +126,20 @@ describe('the online demo', () => {
     expect(totals.target).toEqual({ amount: '5285.00', currency: 'BRL' });
   });
 
+  it('leaves only presents without a category, once its rules were applied', async () => {
+    const api = await openDemo();
+    const uncategorized = (await allTransactions(api)).filter(
+      ({ kind, categoryId }) => (kind === 'income' || kind === 'expense') && categoryId === null,
+    );
+
+    expect(new Set(uncategorized.map(({ description }) => description))).toEqual(
+      new Set(['Presente de aniversário']),
+    );
+    const rules = await api.categoryRules.list();
+    expect(rules).toHaveLength(4);
+    expect(rules.every(({ appliedCount }) => appliedCount > 0)).toBe(true);
+  });
+
   it('has paid every fixed bill of the past months', async () => {
     const api = await openDemo();
 

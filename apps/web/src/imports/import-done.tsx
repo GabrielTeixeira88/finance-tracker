@@ -18,6 +18,8 @@ interface ImportDoneProps {
 export function ImportDone({ result, account, source, onImportAnother }: ImportDoneProps) {
   const { t } = useTranslation();
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const { categorizedCount: categorized, uncategorizedCount: left } = result;
+  const where = { account: account.name };
 
   // The button that was focused is gone; reading goes on from here.
   useEffect(() => titleRef.current?.focus(), []);
@@ -35,7 +37,11 @@ export function ImportDone({ result, account, source, onImportAnother }: ImportD
       )}
       {result.rowCount > 0 && (
         <p className="mt-1 text-sm text-muted">
-          {t('imports.done.description', { account: account.name })}
+          {left === 0
+            ? t(categorized > 0 ? 'imports.done.allCategorized' : 'imports.done.where', where)
+            : categorized === 0
+              ? t('imports.done.uncategorized', where)
+              : t('imports.done.someCategorized', { ...where, categorized, count: left })}
         </p>
       )}
       <div className="mt-4 flex flex-wrap justify-center gap-2">
