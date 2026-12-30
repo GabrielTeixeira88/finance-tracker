@@ -11,6 +11,7 @@ import {
   type RuleMatch,
 } from '@finance-tracker/core';
 import type { Api } from '@finance-tracker/web/api-client';
+import { seedInvestments } from './seed-investments.ts';
 
 /** How many months of history the demo has, the current one included. */
 export const DEMO_MONTHS = 6;
@@ -201,6 +202,8 @@ export async function seedDemo(api: Api, today: string): Promise<void> {
       applyToExisting: true,
     });
   }
+
+  await seedInvestments(api, { firstMonth, today });
 }
 
 type PlanItem =
