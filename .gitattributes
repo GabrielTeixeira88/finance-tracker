@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# One finished page, not code to read: kept out of the language statistics.
+apps/demo/design/** linguist-generated

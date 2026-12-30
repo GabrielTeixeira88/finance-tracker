@@ -535,6 +535,7 @@ export const ptBR = {
   demo: {
     notice:
       'Demonstração com dados fictícios. O que você mudar fica só nesta aba e some ao recarregar a página.',
+    design: 'Ver o design da versão 1.0',
     source: 'Código no GitHub',
   },
   errors: {

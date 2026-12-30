@@ -2,50 +2,53 @@
 
 [![CI](https://github.com/GabrielTeixeira88/finance-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/GabrielTeixeira88/finance-tracker/actions/workflows/ci.yml)
 
-A local-first personal finance tracker. Your financial data stays on your own computer: no
-cloud database, no accounts to create, no telemetry.
+A personal finance app that runs on your own computer: no cloud database, no sign-up, no
+telemetry. Built for how money works in Brazil, in Portuguese with English as an option.
 
-> **Status: early development.** The project skeleton is in place and features are being
-> added in small, reviewed pull requests. See the [roadmap](#roadmap).
+**[Try the app](https://gabrielteixeira88.github.io/finance-tracker/)** ·
+**[See the 1.0 design](https://gabrielteixeira88.github.io/finance-tracker/design/)** ·
+[Em português](#em-português)
 
-**[Try the online demo](https://gabrielteixeira88.github.io/finance-tracker/)**, filled with
-invented data. It runs entirely in your browser: what you change stays in that tab.
+Both links run in your browser on invented data. The first is the real app, with everything you
+change kept in that tab. The second is an interactive prototype of where it is going.
 
-_Em português: [veja abaixo](#em-português)._
+![Painel: what was spent this month, where it went, and what the accounts hold](docs/images/painel.jpg)
 
-## Principles
+![Movimentações: the month's transactions, with search, filters and categories](docs/images/movimentacoes.jpg)
 
-- **Local first.** Data lives in a single SQLite file on your machine. The API listens
-  only on `127.0.0.1` unless you choose otherwise.
-- **Exact money.** Amounts are never stored or calculated as floating-point numbers.
-- **Portuguese first.** The interface is in Brazilian Portuguese, with English as an option.
-  Amounts are in Brazilian reais (BRL) for now.
+## What works today
 
-## Roadmap
+- **Painel**: spending by day, week or month, compared with the period before, by category.
+- **Movimentações**: search, filters, categories changed in the list, several at once.
+- **Accounts and transfers**, where paying a card bill is never counted as spending.
+- **Bank import** from OFX files, with a preview that catches duplicates, and optional
+  [sync with banks through Pluggy](docs/pluggy.md).
+- **Automatic backups**, light and dark mode, Portuguese and English.
 
-Steps to the first usable version (MVP), in order:
+## Worth a look in the code
 
-- [x] Project setup: workspace, API and web app skeletons, translations, CI
-- [x] Exact money type
-- [x] Database: SQLite, migrations, transactions
-- [x] Accounts API
-- [x] Categories API
-- [x] App layout, with screens for accounts and categories
-- [x] Transactions: income and expenses, opening balances and account balances
-- [x] Transfers between accounts
-- [x] Dashboard: balances, monthly income and expenses, spending by category
-- [ ] Nubank import (CSV and OFX), with a preview and duplicate detection
-- [ ] Pluggy sync: optional import from connected banks, with the same preview and duplicate
-      checks
-- [x] Everyday use: one command that runs the built app, plus backups
-- [x] Online demo: a public link to the app filled with invented data
-- [ ] Release v0.1.0
+- **Exact money.** Amounts are integers in millionths, never floating point, from the database
+  to the charts: [`money.ts`](packages/core/src/money.ts).
+- **One API, two places.** The online demo is the same server code running inside the browser on
+  SQLite compiled to WebAssembly: [`apps/demo`](apps/demo/src).
+- **Decisions written down**, with what was turned down and why:
+  [`docs/decisions.md`](docs/decisions.md).
+- **Tested** on Linux and Windows for every change, with the web tests running against the real
+  API instead of a fake one.
 
-Also planned:
+## On the way to 1.0
 
-- The interface of the chosen design ([decision 21](docs/decisions.md)), one area at a time
-- A Windows program to download and a Docker image ([decision 22](docs/decisions.md))
-- Budgets, investments and fixed income (CDB, Tesouro Direto), net worth, and goals
+Version 1.0 is everything in [the design](https://gabrielteixeira88.github.io/finance-tracker/design/):
+
+- [x] Accounts, categories, transactions and transfers
+- [x] OFX import, Pluggy sync and backups
+- [x] Painel and Movimentações in the new design
+- [ ] Importar and Configurações in the new design
+- [ ] Nubank's CSV files
+- [ ] Release v0.1.0, with a Windows program to download
+- [ ] Budgets, category rules and card bills
+- [ ] Investments: portfolio, allocation, returns and income
+- [ ] Net worth and goals
 
 ## Tech stack
 
@@ -144,10 +147,11 @@ dados financeiros ficam com você: sem banco de dados na nuvem, sem cadastro e s
 - Os valores são em reais (BRL) e nunca são calculados com números de ponto flutuante.
 - Os dados ficam em um único arquivo SQLite na pasta de dados do seu usuário (no Windows,
   `%APPDATA%\finance-tracker`).
-- O projeto está no começo: a estrutura está pronta e as funcionalidades (contas, lançamentos,
-  painel, importação do Nubank, conexão com bancos pelo Pluggy, uma demonstração online com
-  dados fictícios e, depois, investimentos e renda fixa) estão sendo construídas em pull
-  requests pequenos.
+- Já funcionam: painel de gastos, movimentações com busca e filtros, contas, transferências,
+  importação de extratos OFX, conexão com bancos pelo Pluggy e cópias de segurança.
+- Até a versão 1.0: orçamentos, regras, faturas do cartão, investimentos, patrimônio e metas.
+  O [protótipo do design](https://gabrielteixeira88.github.io/finance-tracker/design/) mostra
+  como vai ficar.
 
 Para experimentar sem instalar nada, abra a
 [demonstração online](https://gabrielteixeira88.github.io/finance-tracker/), com dados
