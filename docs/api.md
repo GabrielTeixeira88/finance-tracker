@@ -459,6 +459,66 @@ is always added up from the transactions, so transfers and income never count.
   it off forgets what had been carried.
 - Either every change is saved or none is.
 
+## Fixed bills
+
+Expenses expected every month or every year, such as rent and subscriptions. They are forecasts:
+none of them creates a transaction.
+
+`GET /api/fixed-bills?month=2026-12` lists every bill as it stands in that month, by day, with
+yearly bills of other months last:
+
+```json
+[
+  {
+    "id": "01a25140-2b6e-7d1c-9f3a-0c5e8b7d4a21",
+    "description": "Aluguel",
+    "amount": { "amount": "1950.00", "currency": "BRL" },
+    "day": 8,
+    "yearlyMonth": null,
+    "accountId": "01a25140-1c3d-7a90-8b2f-5d6e7f8a9b0c",
+    "categoryId": null,
+    "paymentMethod": "boleto",
+    "createdAt": "2026-12-07T12:00:00.000Z",
+    "updatedAt": "2026-12-07T12:00:00.000Z",
+    "dueDate": "2026-12-08",
+    "payment": {
+      "transactionId": "01a25140-9e8d-7c6b-a5f4-3e2d1c0b9a87",
+      "date": "2026-12-08",
+      "amount": { "amount": "-1950.00", "currency": "BRL" }
+    }
+  }
+]
+```
+
+- `dueDate` is the bill's `day`, or the last day of a shorter month. It is `null` for a yearly
+  bill of another month.
+- `payment` is the first expense of the month, in the bill's account, whose description has the
+  bill's `description`, whatever the case and accents. Its amount may differ from what was
+  expected. An expense pays one bill at most, the one with the longest description it has.
+
+`POST /api/fixed-bills` creates a bill and answers it with status 201:
+
+```json
+{
+  "description": "Aluguel",
+  "amount": { "amount": "1950.00", "currency": "BRL" },
+  "day": 8,
+  "yearlyMonth": null,
+  "accountId": "01a25140-1c3d-7a90-8b2f-5d6e7f8a9b0c",
+  "categoryId": null,
+  "paymentMethod": "boleto"
+}
+```
+
+- `amount` is what is expected, always positive.
+- `yearlyMonth`, from 1 to 12, makes it a yearly bill. `null` or left out, it is monthly.
+- `categoryId` is an expense category, or `null`.
+- `paymentMethod` is `boleto`, `direct_debit`, `pix` or `card`.
+
+`GET /api/fixed-bills/:id` answers one bill, without `dueDate` and `payment`.
+`PATCH /api/fixed-bills/:id` changes any of the same fields. `DELETE /api/fixed-bills/:id`
+answers 204 and stops expecting the bill; the payments already made stay.
+
 ## Imports
 
 Bank files are imported in two steps: a preview that saves nothing, then the import itself.
