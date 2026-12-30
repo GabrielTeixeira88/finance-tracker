@@ -1,26 +1,29 @@
 import {
   type Account,
+  type ActivityType,
   type Asset,
   type Currency,
   formatMoney,
   Money,
   type Portfolio,
 } from '@finance-tracker/core';
-import { Briefcase, Search } from 'lucide-react';
+import { Banknote, Briefcase, Minus, Plus, Search, Tag } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useAccounts } from '../accounts/queries.ts';
 import { formatChange } from '../budget/amounts.ts';
-import { buttonClass } from '../components/button.tsx';
+import { Button, buttonClass } from '../components/button.tsx';
 import { EmptyState } from '../components/item-list.tsx';
 import { LoadError } from '../components/load-error.tsx';
 import { PillOptions } from '../components/pill-options.tsx';
+import type { RowMenuItem } from '../components/row-menu.tsx';
 import { localToday } from '../i18n/format-day.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
 import { TopBar } from '../layout/top-bar.tsx';
 import { ClosedTable } from './closed-table.tsx';
-import { GROUPINGS, type Grouping, groupPositions } from './groups.ts';
+import { GROUPINGS, type Grouping, groupPositions, type PositionRow } from './groups.ts';
+import { usePortfolioPanels } from './portfolio-panels.tsx';
 import { PositionsTable } from './positions-table.tsx';
 import { useAssets, usePortfolio } from './queries.ts';
 import { gainColor } from './table-parts.tsx';
@@ -37,6 +40,7 @@ export function PortfolioPage() {
   const portfolio = usePortfolio(localToday());
   const assets = useAssets();
   const accounts = useAccounts();
+  const { panels, onAdd, onPrice } = usePortfolioPanels();
   const failed = [portfolio, assets, accounts].find((query) => query.isError && !query.data);
   const hasAccount = accounts.data?.some(
     ({ type, archived }) => type === 'investment' && !archived,
@@ -44,7 +48,17 @@ export function PortfolioPage() {
 
   return (
     <>
-      <TopBar title={t('portfolio.title')} />
+      <TopBar
+        title={t('portfolio.title')}
+        actions={
+          hasAccount && (
+            <Button variant="primary" onClick={() => onAdd()}>
+              <Plus aria-hidden className="size-4" />
+              {t('portfolio.add')}
+            </Button>
+          )
+        }
+      />
       <div className="px-4 pt-2 pb-10 md:px-7">
         {failed ? (
           <LoadError error={failed.error} onRetry={() => void failed.refetch()} />
@@ -61,9 +75,32 @@ export function PortfolioPage() {
             </Link>
           </EmptyState>
         ) : (
-          <Positions portfolio={portfolio.data} assets={assets.data} accounts={accounts.data} />
+          <Positions
+            portfolio={portfolio.data}
+            assets={assets.data}
+            accounts={accounts.data}
+            menuOf={({ position, asset }) => {
+              const add = (type: ActivityType) => () =>
+                onAdd({ type, assetId: asset.id, accountId: position.accountId });
+              return [
+                {
+                  icon: Tag,
+                  label: t('portfolio.menu.price'),
+                  onPress: () => onPrice(asset, position),
+                },
+                { icon: Plus, label: t('portfolio.menu.buy'), onPress: add('buy') },
+                { icon: Minus, label: t('portfolio.menu.sell'), onPress: add('sell') },
+                {
+                  icon: Banknote,
+                  label: t('portfolio.menu.income'),
+                  onPress: add(asset.class === 'real_estate_fund' ? 'income' : 'dividend'),
+                },
+              ];
+            }}
+          />
         )}
       </div>
+      {panels}
     </>
   );
 }
@@ -72,9 +109,10 @@ interface PositionsProps {
   portfolio: Portfolio;
   assets: Asset[];
   accounts: Account[];
+  menuOf: (row: PositionRow) => RowMenuItem[];
 }
 
-function Positions({ portfolio, assets, accounts }: PositionsProps) {
+function Positions({ portfolio, assets, accounts, menuOf }: PositionsProps) {
   const { t, i18n } = useTranslation();
   const [view, setView] = useState<View>('open');
   const [grouping, setGrouping] = useState<Grouping>('class');
@@ -141,7 +179,7 @@ function Positions({ portfolio, assets, accounts }: PositionsProps) {
         <Nothing text={t(search.trim() ? 'portfolio.noneFound' : 'portfolio.noneOpen')} />
       ) : (
         <>
-          <PositionsTable groups={groups} grouping={grouping} total={total} />
+          <PositionsTable groups={groups} grouping={grouping} total={total} menuOf={menuOf} />
           {totals && (
             <p className="mt-2.5 flex flex-wrap justify-between gap-x-4 px-1 text-muted text-sm">
               <span>{t('portfolio.positionsCount', { count: portfolio.positions.length })}</span>

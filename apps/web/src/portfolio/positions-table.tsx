@@ -2,6 +2,7 @@ import { type Asset, formatMoney, formatQuantity, Money } from '@finance-tracker
 import { ArrowDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { formatChange } from '../budget/amounts.ts';
+import { RowMenu, type RowMenuItem } from '../components/row-menu.tsx';
 import { formatShortDay } from '../i18n/format-day.ts';
 import { formatPercent } from '../overview/format-percent.ts';
 import { AssetBadge, CashBadge } from './asset-badge.tsx';
@@ -14,10 +15,12 @@ interface PositionsTableProps {
   grouping: Grouping;
   /** What every position and the cash are worth, which the weights are parts of. */
   total: Money;
+  /** What can be done with a position, from the menu in its row. */
+  menuOf: (row: PositionRow) => RowMenuItem[];
 }
 
 /** The open positions and the cash, under a row with the totals of each group. */
-export function PositionsTable({ groups, grouping, total }: PositionsTableProps) {
+export function PositionsTable({ groups, grouping, total, menuOf }: PositionsTableProps) {
   const { t } = useTranslation();
   const number = `${HEAD_CELL} text-right`;
   const values = groups.flatMap(({ positions, cash }) => [
@@ -55,6 +58,9 @@ export function PositionsTable({ groups, grouping, total }: PositionsTableProps)
           <th scope="col" className={number}>
             {t('portfolio.columns.totalReturn')}
           </th>
+          <th scope="col" className={`${HEAD_CELL} w-12`}>
+            <span className="sr-only">{t('transactions.list.actions')}</span>
+          </th>
         </tr>
       </thead>
       {groups.map((group) => (
@@ -66,6 +72,7 @@ export function PositionsTable({ groups, grouping, total }: PositionsTableProps)
               row={row}
               total={total}
               largest={largest}
+              menu={menuOf(row)}
             />
           ))}
           {group.cash.map((row) => (
@@ -119,6 +126,7 @@ function GroupRow({ group, grouping, total }: GroupRowProps) {
       <td className="whitespace-nowrap px-3.5 py-1.5 text-right">
         {positions.length > 0 && <Return amount={group.totalReturn} cost={group.cost} />}
       </td>
+      <td />
     </tr>
   );
 }
@@ -130,7 +138,11 @@ interface RowProps<T> {
   largest: Money;
 }
 
-function PositionTableRow({ row, total, largest }: RowProps<PositionRow>) {
+interface PositionTableRowProps extends RowProps<PositionRow> {
+  menu: RowMenuItem[];
+}
+
+function PositionTableRow({ row, total, largest, menu }: PositionTableRowProps) {
   const { t, i18n } = useTranslation();
   const { position, asset, account } = row;
   const money = (amount: Money) => formatMoney(amount, i18n.language);
@@ -179,6 +191,9 @@ function PositionTableRow({ row, total, largest }: RowProps<PositionRow>) {
           cost={Money.fromJSON(position.cost)}
         />
       </td>
+      <td className="px-2 text-right">
+        <RowMenu label={t('transactions.list.actionsOf', { name: asset.code })} items={menu} />
+      </td>
     </tr>
   );
 }
@@ -209,6 +224,7 @@ function CashTableRow({ row: { account, balance }, total, largest }: RowProps<Ca
         <Weight part={balance} total={total} largest={largest} />
       </td>
       <td className={`${CELL} text-right text-muted`}>–</td>
+      <td />
     </tr>
   );
 }

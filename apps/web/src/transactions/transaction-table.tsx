@@ -10,7 +10,6 @@ import {
 } from '@finance-tracker/core';
 import {
   ArrowLeftRight,
-  EllipsisVertical,
   FileText,
   Pencil,
   PencilLine,
@@ -23,6 +22,7 @@ import { errorMessage } from '../api/error-message.ts';
 import { Checkbox } from '../components/checkbox.tsx';
 import { OptionList } from '../components/option-list.tsx';
 import { Popover } from '../components/popover.tsx';
+import { RowMenu } from '../components/row-menu.tsx';
 import { formatHeadingDay, localToday } from '../i18n/format-day.ts';
 import { sortByName } from '../i18n/sort-by-name.ts';
 import { netTotals } from './net-totals.ts';
@@ -34,9 +34,6 @@ const AMOUNT_COLORS: Record<TransactionKind, string> = {
   opening_balance: 'text-muted',
   transfer: 'text-muted',
 };
-
-const MENU_ITEM_CLASS =
-  'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors hover:bg-line focus-visible:bg-line focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink focus-visible:ring-inset';
 
 interface TransactionTableProps {
   /** Newest first, each transfer once, as the API lists them. */
@@ -241,56 +238,29 @@ function TransactionRow({
         {formatMoney(money, i18n.language)}
       </td>
       <td className="px-2 text-right">
-        <Popover
+        <RowMenu
           label={t('transactions.list.actionsOf', { name })}
-          aria-label={t('transactions.list.actionsOf', { name })}
-          align="end"
-          className="inline-grid size-6.5 place-items-center rounded-full text-muted transition-colors hover:bg-line hover:text-ink focus-visible:outline-2 focus-visible:outline-ink aria-expanded:bg-line"
-          trigger={<EllipsisVertical aria-hidden className="size-4" />}
-        >
-          {(close) => (
-            <div className="w-76 p-1.5">
-              {/* Closed first, so the dialog gives the focus back to the row. */}
-              <button
-                type="button"
-                className={MENU_ITEM_CLASS}
-                onClick={() => {
-                  close();
-                  onEdit(transaction);
-                }}
-              >
-                <Pencil aria-hidden className="size-4 text-muted" />
-                {t('common.edit')}
-              </button>
-              {transaction.kind !== 'transfer' &&
-                transaction.kind !== 'opening_balance' &&
-                transaction.description && (
-                  <button
-                    type="button"
-                    className={MENU_ITEM_CLASS}
-                    onClick={() => {
-                      close();
-                      onMakeRule(transaction);
-                    }}
-                  >
-                    <WandSparkles aria-hidden className="size-4 text-muted" />
-                    {t('transactions.list.makeRule')}
-                  </button>
-                )}
-              <button
-                type="button"
-                className={`${MENU_ITEM_CLASS} text-loss`}
-                onClick={() => {
-                  close();
-                  onDelete(transaction);
-                }}
-              >
-                <Trash2 aria-hidden className="size-4" />
-                {t('common.delete')}
-              </button>
-            </div>
-          )}
-        </Popover>
+          items={[
+            { icon: Pencil, label: t('common.edit'), onPress: () => onEdit(transaction) },
+            ...(transaction.kind !== 'transfer' &&
+            transaction.kind !== 'opening_balance' &&
+            transaction.description
+              ? [
+                  {
+                    icon: WandSparkles,
+                    label: t('transactions.list.makeRule'),
+                    onPress: () => onMakeRule(transaction),
+                  },
+                ]
+              : []),
+            {
+              icon: Trash2,
+              label: t('common.delete'),
+              onPress: () => onDelete(transaction),
+              danger: true,
+            },
+          ]}
+        />
       </td>
     </tr>
   );

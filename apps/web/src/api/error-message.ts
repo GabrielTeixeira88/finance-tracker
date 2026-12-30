@@ -36,6 +36,15 @@ const TRANSLATED_CODES = [
   'link_changed',
   'backup_failed',
   'backups_unavailable',
+  'not_a_credit_card',
+  'card_paid_by_card',
+  'account_has_activities',
+  'not_an_investment_account',
+  'asset_code_taken',
+  'asset_in_use',
+  'unknown_asset',
+  'oversold',
+  'value_too_large',
 ] as const;
 type TranslatedCode = (typeof TRANSLATED_CODES)[number];
 
