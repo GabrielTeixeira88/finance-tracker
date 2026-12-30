@@ -8,6 +8,8 @@ export const ptBR = {
       apply: 'Aplicar',
       unusable: 'Escolha duas datas em ordem, com até dez anos entre elas.',
     },
+    previousMonth: 'Mês anterior',
+    nextMonth: 'Próximo mês',
     loading: 'Carregando…',
     retry: 'Tentar de novo',
     cancel: 'Cancelar',
@@ -140,10 +142,6 @@ export const ptBR = {
       transfers: 'transferências',
       uncategorized: '{{count}} para categorizar',
       allCategorized: 'Tudo categorizado',
-    },
-    month: {
-      previous: 'Mês anterior',
-      next: 'Próximo mês',
     },
     list: {
       notSpending: 'não conta como gasto',

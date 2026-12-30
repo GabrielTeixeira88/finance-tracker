@@ -10,6 +10,8 @@ export const en: Messages = {
       apply: 'Apply',
       unusable: 'Pick two dates in order, at most ten years apart.',
     },
+    previousMonth: 'Previous month',
+    nextMonth: 'Next month',
     loading: 'Loading…',
     retry: 'Try again',
     cancel: 'Cancel',
@@ -138,10 +140,6 @@ export const en: Messages = {
       transfers: 'transfers',
       uncategorized: '{{count}} to categorize',
       allCategorized: 'All categorized',
-    },
-    month: {
-      previous: 'Previous month',
-      next: 'Next month',
     },
     list: {
       notSpending: 'not spending',

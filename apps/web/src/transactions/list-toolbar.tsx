@@ -8,19 +8,12 @@ import {
   monthOf,
   type TransactionSummary,
 } from '@finance-tracker/core';
-import {
-  ArrowLeftRight,
-  ChevronLeft,
-  ChevronRight,
-  CircleCheck,
-  Search,
-  Tag,
-  X,
-} from 'lucide-react';
+import { ArrowLeftRight, CircleCheck, Search, Tag, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { formatMonth, localToday } from '../i18n/format-day.ts';
+import { MonthStepper } from '../components/month-stepper.tsx';
+import { localToday } from '../i18n/format-day.ts';
 import { FilterChips } from './filter-chips.tsx';
 import {
   type FiltersChange,
@@ -110,9 +103,6 @@ function SearchField({ value, onChange }: { value: string; onChange: (value: str
   );
 }
 
-const STEP_CLASS =
-  'grid size-6.5 place-items-center rounded-full border border-line bg-page text-muted shadow-sm transition-colors hover:bg-line hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-40';
-
 interface MonthSwitcherProps {
   filters: TransactionListFilters;
   onChange: FiltersChange;
@@ -121,7 +111,6 @@ interface MonthSwitcherProps {
 
 /** The month on screen, and the ones next to it. Hidden while other days were chosen. */
 function MonthSwitcher({ filters, onChange, overall }: MonthSwitcherProps) {
-  const { t, i18n } = useTranslation();
   const today = localToday();
   const month = shownMonth(filters, today);
   if (!month) return null;
@@ -133,28 +122,12 @@ function MonthSwitcher({ filters, onChange, overall }: MonthSwitcherProps) {
     onChange({ ...filters, month: next === thisMonth ? undefined : next });
 
   return (
-    <div className="ml-auto flex items-center gap-1">
-      <button
-        type="button"
-        aria-label={t('transactions.month.previous')}
-        disabled={month <= first}
-        onClick={() => show(addMonths(month, -1))}
-        className={STEP_CLASS}
-      >
-        <ChevronLeft aria-hidden className="size-4" />
-      </button>
-      <h2 className="min-w-36 text-center font-medium text-sm first-letter:uppercase">
-        {formatMonth(month, i18n.language)}
-      </h2>
-      <button
-        type="button"
-        aria-label={t('transactions.month.next')}
-        disabled={month >= thisMonth && month >= last}
-        onClick={() => show(addMonths(month, 1))}
-        className={STEP_CLASS}
-      >
-        <ChevronRight aria-hidden className="size-4" />
-      </button>
+    <div className="ml-auto">
+      <MonthStepper
+        month={month}
+        onPrevious={month > first ? () => show(addMonths(month, -1)) : undefined}
+        onNext={month < thisMonth || month < last ? () => show(addMonths(month, 1)) : undefined}
+      />
     </div>
   );
 }
