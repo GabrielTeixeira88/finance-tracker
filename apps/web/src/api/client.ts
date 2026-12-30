@@ -27,6 +27,7 @@ import type {
   ImportPreview,
   LinkAccountInput,
   ListTransactionsQuery,
+  MonthBudget,
   PluggyConnection,
   PluggyConnectionDetails,
   PluggyStatus,
@@ -38,6 +39,7 @@ import type {
   TransactionPage,
   TransactionSummary,
   Transfer,
+  UpdateBudgetInput,
   UpdateTransactionInput,
   UpdateTransferInput,
 } from '@finance-tracker/core';
@@ -177,6 +179,12 @@ export function createApi(send: Send = browserFetch) {
         request<AccountBalance[]>('GET', withQuery('/balances', query)),
     },
     /** Figures calculated from the transactions, such as each month's income and expenses. */
+    /** What is planned for each expense category in a month such as "2026-12". */
+    budgets: {
+      get: (month: string) => request<MonthBudget>('GET', `/budgets/${id(month)}`),
+      update: (month: string, changes: UpdateBudgetInput) =>
+        request<MonthBudget>('PATCH', `/budgets/${id(month)}`, changes),
+    },
     reports: {
       cashFlow: (query: CashFlowQuery) =>
         request<CashFlowMonth[]>('GET', withQuery('/reports/cash-flow', query)),

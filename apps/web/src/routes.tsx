@@ -1,5 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { AccountsPage } from './accounts/accounts-page.tsx';
+import { BudgetPage } from './budget/budget-page.tsx';
+import { EditBudgetPage } from './budget/edit-budget-page.tsx';
 import { CategoriesPage } from './categories/categories-page.tsx';
 import { ConnectionsPage } from './connections/connections-page.tsx';
 import { ImportPage } from './imports/import-page.tsx';
@@ -19,6 +21,8 @@ export const routes: RouteObject[] = [
     Component: AppLayout,
     children: [
       { index: true, Component: OverviewPage },
+      { path: 'budget', Component: BudgetPage },
+      { path: 'budget/edit', Component: EditBudgetPage },
       { path: 'transactions', Component: TransactionsPage },
       { path: 'import', Component: ImportPage },
       {

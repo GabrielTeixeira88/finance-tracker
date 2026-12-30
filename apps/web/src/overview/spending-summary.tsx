@@ -5,8 +5,17 @@ import { KICKER_CLASS } from '../components/kicker.ts';
 import type { Flow } from './flow.ts';
 import { formatPercent } from './format-percent.ts';
 
+interface HeroAmountProps {
+  amount: Money;
+  /** Its size, when it is not the page's main figure. */
+  className?: string;
+}
+
 /** An amount in large type, its cents lighter. */
-export function HeroAmount({ amount }: { amount: Money }) {
+export function HeroAmount({
+  amount,
+  className = 'text-[2rem] leading-[1.1] tracking-[-0.035em]',
+}: HeroAmountProps) {
   const { i18n } = useTranslation();
   const text = formatMoney(amount, i18n.language);
   const { decimals } = CURRENCIES[amount.currency];
@@ -14,7 +23,7 @@ export function HeroAmount({ amount }: { amount: Money }) {
   const cut = decimals > 0 ? text.length - decimals - 1 : text.length;
 
   return (
-    <p className="font-semibold text-[2rem] leading-[1.1] tracking-[-0.035em]">
+    <p className={`whitespace-nowrap font-semibold ${className}`}>
       {text.slice(0, cut)}
       <span className="text-faint">{text.slice(cut)}</span>
     </p>
