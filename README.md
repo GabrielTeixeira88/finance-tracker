@@ -51,7 +51,8 @@ Version 1.0 is everything in [the design](https://gabrielteixeira88.github.io/fi
 - [x] Monthly budgets by category and fixed bills
 - [x] Category rules
 - [x] Card bills and installments
-- [ ] Investments: portfolio, allocation, returns and income
+- [x] Investments: portfolio, buys, sales and income
+- [ ] Investment analysis: allocation, returns and income over time
 - [ ] Net worth and goals
 
 ## Tech stack
@@ -152,9 +153,10 @@ dados financeiros ficam com você: sem banco de dados na nuvem, sem cadastro e s
 - Os dados ficam em um único arquivo SQLite na pasta de dados do seu usuário (no Windows,
   `%APPDATA%\finance-tracker`).
 - Já funcionam: painel de gastos, movimentações com busca e filtros, orçamento por categoria,
-  contas fixas, regras de categorias, faturas do cartão, contas, transferências, importação de
-  extratos OFX, conexão com bancos pelo Pluggy e cópias de segurança.
-- Até a versão 1.0: investimentos, patrimônio e metas.
+  contas fixas, regras de categorias, faturas do cartão, parcelas, carteira de investimentos,
+  contas, transferências, importação de extratos OFX, conexão com bancos pelo Pluggy e cópias
+  de segurança.
+- Até a versão 1.0: análises dos investimentos, patrimônio e metas.
   O [protótipo do design](https://gabrielteixeira88.github.io/finance-tracker/design/) mostra
   como vai ficar.
 

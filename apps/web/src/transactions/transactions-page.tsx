@@ -26,6 +26,7 @@ import { useTransactionSummary, useTransactions } from './queries.ts';
 import { SelectionBar } from './selection-bar.tsx';
 import { type RowHandlers, useTransactionPanels } from './transaction-panels.tsx';
 import { TransactionTable } from './transaction-table.tsx';
+import { TransactionTabs } from './transaction-tabs.tsx';
 import { useSelection } from './use-selection.ts';
 
 /** How many transactions load at a time: more than most months have. */
@@ -42,6 +43,7 @@ export function TransactionsPage() {
     <>
       <TopBar
         title={t('transactions.title')}
+        tabs={<TransactionTabs />}
         actions={
           <>
             {hasCard && (
