@@ -663,18 +663,23 @@ It answers `201` with the import:
   "fileName": "extrato.ofx",
   "createdAt": "2026-12-08T14:02:11.540Z",
   "rowCount": 2,
-  "updatedCount": 0
+  "updatedCount": 0,
+  "categorizedCount": 1,
+  "uncategorizedCount": 1
 }
 ```
 
 - The server reads and matches the file again; nothing from the preview is trusted.
-- A row becomes income if its amount is positive and an expense if negative, with no category.
+- A row becomes income if its amount is positive and an expense if negative, with the
+  category of the [rule](#category-rules) it matches, if any.
 - With `transferAccountId`, the row becomes a transfer with that other account instead: money
   leaving the file's account goes to it, money arriving comes from it. This is how a credit
   card bill paid from a checking account is imported without counting it twice.
 - Each transaction made remembers the import, and the file's account keeps the row's bank id, so
   a later preview shows the row as a `duplicate`.
 - `rowCount` counts the rows imported, and `updatedCount` the transactions given a new amount.
+  Of the income and expenses imported, `categorizedCount` got a category from a rule and
+  `uncategorizedCount` are still without one.
 - `rows` names each row at most once. An index the file doesn't have, or a transfer with the
   file's own account, is `invalid_input`. A `duplicate` row is refused with `already_imported`,
   as is a `changed` one chosen as a transfer; a `possible_duplicate` is imported when chosen.

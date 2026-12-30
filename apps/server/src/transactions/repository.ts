@@ -177,6 +177,8 @@ export interface Provenance {
   importId: string;
   /** The bank's own id, kept only on the transaction from the file's account. */
   externalId: string | null;
+  /** The rule that chose its category, if one did (decision 26). */
+  categoryRuleId?: string | null;
 }
 
 /**
@@ -367,8 +369,8 @@ function insertRow(
     () =>
       db
         .prepare(
-          `INSERT INTO "transaction" (${COLUMNS}, import_id, external_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO "transaction" (${COLUMNS}, import_id, external_id, category_rule_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           id,
@@ -384,6 +386,7 @@ function insertRow(
           timestamp,
           provenance?.importId ?? null,
           provenance?.externalId ?? null,
+          provenance?.categoryRuleId ?? null,
         ),
     conflict,
   );
